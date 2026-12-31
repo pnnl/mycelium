@@ -1,4 +1,4 @@
-"""Test contract: SessionRunner wires agent_loop logging and owns lifecycle tools.
+"""Test contract: SessionRunner wires agent_loop logging, hands a turn's prepared updates to the agent, and owns lifecycle tools.
 
 How: replace executor construction and agent_loop with recording fakes, then
 assert the workspace log path and the ordered SessionManager lifecycle effects.
@@ -9,6 +9,7 @@ core_utils validator; this file verifies only SessionRunner wiring and dispatch.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -205,3 +206,45 @@ def test_session_runner_defers_idle_and_end_until_after_assistant_recording(
         ("end", "jeff", None),
     ]
     assert runner.session_closed
+
+
+class _SittingSessionManager(_FakeSessionManager):
+    """A manager whose first user turn starts a sitting, so recording it returns the message its pull showed.
+
+    Later turns belong to the same sitting and return an empty string, as the production manager does.
+    """
+
+    PREPARED = "Welcome back. Saturated lipids rise at 48 hours. Run the membrane stain next."
+
+    def record_user_turn(self, user_id: str, message: str) -> str:
+        starts_sitting = not any(event[0] == "user" for event in self.events)
+        super().record_user_turn(user_id, message)
+        return self.PREPARED if starts_sitting else ""
+
+
+def test_session_runner_hands_a_turns_prepared_updates_to_the_agent(tmp_path, monkeypatch):
+    """Run one turn against a manager whose record_user_turn returns a prepared message, as a turn that starts
+    a sitting does. The pull has already marked that message shown, so the agent loop must receive it with
+    the user's message, and the message must stay in the history the next turn's loop receives. Each loop's
+    whole input holds the message once, so the second turn does not deliver it again. A fake agent loop stands
+    in for the model, so this proves only that the text reaches the model's input, not that the model presents
+    it."""
+    received = []
+    deliveries = []
+
+    def fake_agent_loop(**kwargs):
+        received.append([message["content"] for message in kwargs["messages"] if message["role"] == "user"])
+        whole_input = json.dumps([kwargs["system_prompt"], kwargs["messages"]])
+        deliveries.append(whole_input.count(_SittingSessionManager.PREPARED))
+        return "ok"
+
+    monkeypatch.setattr(session_runner, "agent_loop", fake_agent_loop)
+    runner = _build_runner(tmp_path, monkeypatch, _SittingSessionManager())
+
+    runner.start()
+    runner.turn("Back again. Where were we?")
+    runner.turn("Then start with glucose.")
+
+    assert _SittingSessionManager.PREPARED in received[0][-1]
+    assert _SittingSessionManager.PREPARED in received[1][0]
+    assert deliveries == [1, 1]

@@ -48,10 +48,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from opal.background_investigator import TaskScope  # noqa: E402
+from opal.agentic_analysis.background_investigator import TaskScope  # noqa: E402
 from opal.core_utils import server_llm_scope        # noqa: E402
-from opal.investigation_factory import make_investigator  # noqa: E402
-from opal.knowledge_store import KnowledgeStore    # noqa: E402
+from opal.agentic_analysis.investigation_factory import make_investigator  # noqa: E402
+from opal.knowledge.knowledge_store import KnowledgeStore    # noqa: E402
 from opal.tool_executors import (                  # noqa: E402
     BACKGROUND_TOOL_DEFS,
     background_finding_normalizer,

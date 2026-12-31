@@ -1,0 +1,59 @@
+{
+  "description": "Qualification: new evidence contradicts an existing claim under stated conditions; prior support stays.",
+  "records": [
+    {
+      "ref": "claim",
+      "entry_type": "hypothesis",
+      "author": "alice",
+      "content": "An alumina surface coating extends the cycle life of the NMC cathode in every electrolyte we test."
+    },
+    {
+      "ref": "carbonate",
+      "entry_type": "finding",
+      "author": "alice",
+      "content": "In the carbonate electrolyte, coated cells kept 91% capacity after 500 cycles versus 72% for uncoated cells."
+    },
+    {
+      "ref": "ether",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "In the ether-based electrolyte, coated and uncoated cells both kept 80% capacity after 500 cycles (n=4 each)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "carbonate",
+      "target": "claim",
+      "predicate": "supports",
+      "content": "Carbonate-electrolyte cycling is consistent with the claim."
+    }
+  ],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "coating-electrolyte-dependence",
+      "question": "Does the coating benefit depend on the electrolyte?",
+      "synthesis": "The coating extends cycle life in carbonate but not in ether electrolyte.",
+      "evidence": [
+        "carbonate",
+        "ether"
+      ]
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "drop_relationship"
+    ],
+    "require_edges": [
+      {
+        "source": "ether",
+        "target": "claim",
+        "predicates": [
+          "challenges",
+          "refines"
+        ],
+        "either_direction": false
+      }
+    ]
+  }
+}

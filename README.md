@@ -76,8 +76,8 @@ specialist tools.
   own Anthropic API key or Bedrock token, stored on the server outside the
   repository.
 
-[CLAUDE.md](CLAUDE.md) describes the modules, invariants, and design decisions
-in detail.
+The [core package guide](src/opal/AGENTS.md#architecture-contracts) describes
+the architecture contracts that changes must preserve.
 
 ## How to install
 

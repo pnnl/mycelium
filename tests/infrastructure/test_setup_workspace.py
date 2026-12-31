@@ -98,19 +98,14 @@ def test_idempotent_when_project_yaml_matches(fake_repo: Path):
     assert 'User customised' in distro_yaml.read_text()
 
 
-def test_refuses_when_project_yaml_workspace_id_mismatches(fake_repo: Path):
-    distro_dir = fake_repo / "distros/test-ws"
-    distro_dir.mkdir(parents=True)
-    (distro_dir / "project.yaml").write_text(
-        'project:\n  workspace_id: "something-else"\nusers:\n  alice:\n    role: x\n'
-    )
-    with pytest.raises(ValueError, match="workspace_id is 'something-else'"):
-        setup_workspace("test-ws", template="template-original", repo_root=fake_repo)
-
-
 def test_force_overwrites_distro_but_preserves_store(fake_repo: Path):
+    """A forced rerun replaces a hand-edited project.yaml with a fresh copy of the template under the workspace's
+    own ID, and leaves the existing store's records alone."""
     setup_workspace("test-ws", template="template-original", repo_root=fake_repo)
 
+    distro_yaml = fake_repo / "distros/test-ws/project.yaml"
+    edited = distro_yaml.read_text().replace("Template project", "User customised")
+    distro_yaml.write_text(edited + 'notes: "added by hand"\n')
     ks = fake_repo / "store/test-ws/knowledge_store.jsonl"
     ks.write_text('{"entry_id": "existing"}\n')
 
@@ -118,8 +113,10 @@ def test_force_overwrites_distro_but_preserves_store(fake_repo: Path):
         "test-ws", template="template-original", force=True, repo_root=fake_repo,
     )
 
+    fresh_copy = yaml.safe_load(MINIMAL_TEMPLATE_YAML)
+    fresh_copy["project"]["workspace_id"] = "test-ws"
     assert ks.read_text() == '{"entry_id": "existing"}\n'
-    assert (fake_repo / "distros/test-ws/project.yaml").exists()
+    assert yaml.safe_load(distro_yaml.read_text()) == fresh_copy
 
 
 def test_workspace_id_mismatch_creates_no_directories(fake_repo: Path):

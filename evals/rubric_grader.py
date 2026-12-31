@@ -72,12 +72,15 @@ def grade_rubric(
 def _parse(raw: str, criterion: str) -> RubricGrade:
     text = _strip_json_fences(raw)
     parsed = _parse_json_object(text)
-    score = int(parsed["score"])
-    if score not in (0, 1, 2):
+    score = parsed["score"]
+    if isinstance(score, bool) or score not in (0, 1, 2):
         raise ValueError(f"rubric grader returned score={score!r}; expected 0/1/2")
+    rationale = parsed.get("rationale")
+    if not isinstance(rationale, str) or not rationale.strip():
+        raise ValueError(f"rubric grader returned no rationale for {criterion!r}")
     return RubricGrade(
-        score=score,
-        rationale=str(parsed.get("rationale", "")).strip(),
+        score=int(score),
+        rationale=rationale.strip(),
         criterion=criterion,
     )
 
@@ -121,7 +124,7 @@ def _parse_first_json_object(text: str) -> dict | None:
 
 
 def _parse_malformed_score_object(text: str) -> dict | None:
-    score_match = re.search(r'"score"\s*:\s*([012])\b', text)
+    score_match = re.search(r'"score"\s*:\s*([012])\s*(?=[,}"]|$)', text)
     if not score_match:
         return None
 

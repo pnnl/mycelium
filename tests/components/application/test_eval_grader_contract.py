@@ -38,6 +38,16 @@ def test_grader_validation_accepts_each_requested_criterion_exactly_once() -> No
         ]}, "duplicates"),
         ({"grades": [
             {"criterion": "fidelity", "passed": True, "rationale": "ok"},
+            {"criterion": "citation", "passed": True, "rationale": "present"},
+            {"criterion": "fidelity", "passed": True, "rationale": "again"},
+        ]}, "duplicates"),
+        ({"grades": [
+            {"criterion": "fidelity", "passed": True, "rationale": "ok"},
+            {"criterion": "extra", "passed": True, "rationale": "wrong"},
+        ]}, "extra"),
+        ({"grades": [
+            {"criterion": "fidelity", "passed": True, "rationale": "ok"},
+            {"criterion": "citation", "passed": True, "rationale": "present"},
             {"criterion": "extra", "passed": True, "rationale": "wrong"},
         ]}, "extra"),
     ],
@@ -46,7 +56,11 @@ def test_grader_validation_rejects_empty_partial_duplicate_and_extra_results(
     payload,
     match,
 ) -> None:
-    """A grader cannot silently omit, repeat, or invent criterion results."""
+    """A grader cannot silently omit, repeat, or invent criterion results.
+
+    Repeated and invented results are tried both in place of a missing result
+    and beside a complete set, so enforcing coverage alone is not enough.
+    """
     with pytest.raises(ValueError, match=match):
         _validated_grades(payload, CRITERIA)
 
@@ -55,11 +69,16 @@ def test_grader_validation_rejects_empty_partial_duplicate_and_extra_results(
     "grade, match",
     [
         ({"criterion": "fidelity", "passed": 1, "rationale": "ok"}, "non-boolean"),
+        ({"criterion": "fidelity", "passed": "false", "rationale": "ok"}, "non-boolean"),
+        ({"criterion": "fidelity", "passed": None, "rationale": "ok"}, "non-boolean"),
         ({"criterion": "fidelity", "passed": True, "rationale": ""}, "no rationale"),
+        ({"criterion": "fidelity", "passed": True, "rationale": " \n"}, "no rationale"),
+        ({"criterion": "fidelity", "passed": True, "rationale": ["ok"]}, "no rationale"),
     ],
 )
 def test_grader_validation_rejects_invalid_verdict_or_rationale(grade, match) -> None:
-    """Every accepted grade carries a boolean decision and non-empty explanation."""
+    """Every accepted grade carries a boolean decision and a written explanation,
+    so a truthy string, a null verdict and a blank rationale are all rejected."""
     companion = {"criterion": "citation", "passed": True, "rationale": "present"}
 
     with pytest.raises(ValueError, match=match):
@@ -70,6 +89,16 @@ def test_assert_all_pass_rejects_an_empty_grade_list() -> None:
     """The final assertion cannot turn an absent grader response into a green test."""
     with pytest.raises(pytest.fail.Exception, match="no criterion results"):
         assert_all_pass([])
+
+
+@pytest.mark.parametrize("failed_position", [0, 1])
+def test_assert_all_pass_rejects_one_failed_grade(failed_position) -> None:
+    """One failed criterion fails the test and is named, wherever it is listed."""
+    grades = [GradeResult("fidelity", True, "Matches evidence.")]
+    grades.insert(failed_position, GradeResult("citation", False, "Missing ID."))
+
+    with pytest.raises(pytest.fail.Exception, match="citation"):
+        assert_all_pass(grades)
 
 
 def test_assert_all_pass_accepts_non_empty_successes() -> None:

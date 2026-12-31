@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import stat
 import sys
 import tarfile
@@ -170,12 +171,36 @@ def test_project_yaml_carries_description_objectives_and_conditions(tmp_path):
 
 
 def test_definition_rejects_unknown_specialist_capability_pack(tmp_path):
-    """A workspace cannot enable an uninstalled specialist capability pack."""
+    """A workspace cannot enable an uninstalled specialist capability pack, even
+    when the installed packs listed on either side of it are valid."""
     definition = _definition_dict()
-    definition["workspace"]["specialist_capabilities"] = ["imaginary_domain"]
+    definition["workspace"]["specialist_capabilities"] = [
+        "tabular_analysis", "imaginary_domain", "biocyc"
+    ]
 
     with pytest.raises(DefinitionError, match="unknown pack"):
         load_definition(_write_definition(tmp_path, definition))
+
+
+def test_an_omitted_capability_list_enables_no_opt_in_pack(tmp_path):
+    """A definition that says nothing about specialist packs gives the
+    investigator, as read back through ProjectConfig, the same tools as a
+    project.yaml that says nothing: the legacy tabular, pathway-graph and BioCyc
+    selection. An opt-in pack such as genome-scale modeling is never enabled
+    without review."""
+    from opal.capability_registry import background_capabilities
+    from opal.project_config import ProjectConfig
+
+    definition = _definition_dict()
+    del definition["workspace"]["specialist_capabilities"]
+    distro = tmp_path / "distro"
+    distro.mkdir()
+    (distro / "project.yaml").write_text(
+        render_project_yaml(load_definition(_write_definition(tmp_path, definition)))
+    )
+    selected = ProjectConfig(str(distro)).specialist_capability_packs
+
+    assert background_capabilities(selected) == background_capabilities(None)
 
 
 def test_workspace_credential_reference_reaches_project_yaml(tmp_path):
@@ -202,15 +227,21 @@ def test_definition_rejects_an_inline_key_in_place_of_a_credential_name(tmp_path
         load_definition(_write_definition(tmp_path, definition))
 
 
-def test_readiness_blocks_when_the_named_credential_is_not_stored(tmp_path, monkeypatch):
-    """Readiness reads the named credential the way the server will, so a
-    workspace whose credential file was never stored is not ready, and the
-    blocker names the credential."""
+def test_readiness_blocks_when_the_named_credential_is_not_stored(
+    tmp_path, repo_root, loose_input, monkeypatch
+):
+    """Readiness reads the named credential the way the server will, so an
+    otherwise ready workspace whose credential file was never stored is not
+    ready, and the blocker names the credential."""
     monkeypatch.setenv("OPAL_CREDENTIALS_DIR", str(tmp_path / "empty-credentials"))
     definition = _definition_dict()
     definition["workspace"]["llm"] = {"provider": "anthropic", "credential": "team_a"}
+    definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    definition["tools"][0]["status"] = "ready"
+    _prepare(tmp_path, repo_root, definition)
+    _write_schema(repo_root)
 
-    report = check_readiness(load_definition(_write_definition(tmp_path, definition)), repo_root=tmp_path)
+    report = check_readiness(load_definition(_write_definition(tmp_path, definition)), repo_root=repo_root)
 
     assert report.recommendation == "not_ready"
     assert any("LLM credential unusable" in reason and "'team_a'" in reason for reason in report.blockers())
@@ -283,9 +314,9 @@ def test_enabling_pollinate_without_objectives_is_rejected(tmp_path):
 def test_every_user_gets_an_instruction_file_with_exact_ids(
     tmp_path, repo_root, loose_input
 ):
-    """One instruction file per declared user, each containing that user's own id
-    and the workspace id, and none retaining the FILL_IN placeholders that the
-    runtime template ships with.
+    """One instruction file per declared user, each identifying its reader by that
+    user's own id and the workspace id, and none retaining the FILL_IN
+    placeholders that the runtime template ships with.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
@@ -296,7 +327,12 @@ def test_every_user_gets_an_instruction_file_with_exact_ids(
     assert rendered == {"user_a", "user_b"}
     for path in result.instruction_files:
         text = path.read_text()
-        assert WORKSPACE_ID in text
+        user_id = path.stem.replace("project_instructions_", "")
+        identity = [
+            line for line in text.splitlines()
+            if line.startswith(("workspace_id:", "user_id:"))
+        ]
+        assert sorted(identity) == [f"user_id: {user_id}", f"workspace_id: {WORKSPACE_ID}"]
         assert "FILL_IN_YOUR_WORKSPACE_ID" not in text
         assert "FILL_IN_YOUR_USER_ID" not in text
 
@@ -306,20 +342,47 @@ def test_every_user_gets_an_instruction_file_with_exact_ids(
 # --------------------------------------------------------------------------
 
 
+def _tree_contents(root: Path) -> dict[Path, bytes | None]:
+    """Every path under root with its bytes; directories map to None."""
+    return {p: p.read_bytes() if p.is_file() else None for p in root.rglob("*")}
+
+
 def test_dry_run_writes_nothing_at_all(tmp_path, repo_root, loose_input):
-    """A dry run validates the definition and reports the plan, but leaves the
-    repo root byte-for-byte unchanged — no distro, no data, no store.
+    """A dry run validates the definition and names every file it would create,
+    but leaves the repo root byte-for-byte unchanged — no distro, no data, no
+    store. A forced dry run over the prepared workspace is just as inert, even
+    though the revised definition would replace its data, rewrite its
+    configuration and manifest, delete a removed user's instructions, and publish
+    its objectives.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
 
-    before = sorted(p for p in repo_root.rglob("*"))
+    before = _tree_contents(repo_root)
     result = _prepare(tmp_path, repo_root, definition, dry_run=True)
-    after = sorted(p for p in repo_root.rglob("*"))
 
     assert result.dry_run is True
-    assert before == after
+    assert _tree_contents(repo_root) == before
     assert not (repo_root / "distros" / WORKSPACE_ID).exists()
+    assert [item.relative_name for item in result.staged] == ["omics.csv"]
+    for planned_name in (
+        "omics.csv",
+        "project.yaml",
+        "project_instructions_user_a.md",
+        "project_instructions_user_b.md",
+        "manifest.json",
+    ):
+        assert planned_name in result.summary()
+
+    _prepare(tmp_path, repo_root, definition)
+    loose_input.write_bytes(b"revised data\n")
+    del definition["users"]["user_b"]
+    prepared = _tree_contents(repo_root)
+    _prepare(
+        tmp_path, repo_root, definition, dry_run=True, force=True, publish_objectives=True
+    )
+
+    assert _tree_contents(repo_root) == prepared
 
 
 def test_dry_run_prints_full_hashes_for_every_staged_input(
@@ -407,21 +470,22 @@ def test_divergent_project_yaml_is_refused_without_force(
     tmp_path, repo_root, loose_input
 ):
     """If someone hand-edited the generated project.yaml, preparing again raises
-    ConflictError instead of silently discarding the edit. --force is the
-    explicit way to overwrite it.
+    ConflictError and leaves the edited file exactly as it was. --force is the
+    explicit way to restore the generated content.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
     result = _prepare(tmp_path, repo_root, definition)
-    result.project_yaml.write_text(
-        result.project_yaml.read_text() + "\n# hand edit\n"
-    )
+    generated = result.project_yaml.read_text()
+    hand_edited = generated + "\n# hand edit\n"
+    result.project_yaml.write_text(hand_edited)
 
     with pytest.raises(ConflictError, match="different content"):
         _prepare(tmp_path, repo_root, definition)
 
+    assert result.project_yaml.read_text() == hand_edited
     _prepare(tmp_path, repo_root, definition, force=True)
-    assert "# hand edit" not in result.project_yaml.read_text()
+    assert result.project_yaml.read_text() == generated
 
 
 def test_edited_instruction_file_is_refused_without_force(
@@ -693,7 +757,174 @@ def test_directory_input_keeps_folder_layout_so_repeated_names_do_not_collide(
         "raw_data/260917/frame_0000.ibw",
         "raw_data/260919/frame_0000.ibw",
     ]
-    assert manifest["inputs"][1]["sha256"] == hashlib.sha256(b"day two").hexdigest()
+    assert [item["sha256"] for item in manifest["inputs"]] == [
+        hashlib.sha256(b"day one").hexdigest(),
+        hashlib.sha256(b"day two").hexdigest(),
+    ]
+
+
+def _manifest_matches_staged_bytes(repo_root: Path) -> dict[str, bool]:
+    """Map each input the manifest names to whether its staged file has the recorded hash."""
+    manifest_path = repo_root / "store" / WORKSPACE_ID / "readiness" / "manifest.json"
+    data_root = repo_root / "data" / WORKSPACE_ID
+    matches = {}
+    for item in json.loads(manifest_path.read_text())["inputs"]:
+        staged = data_root / item["relative_name"]
+        matches[item["relative_name"]] = (
+            staged.is_file()
+            and hashlib.sha256(staged.read_bytes()).hexdigest() == item["sha256"]
+        )
+    return matches
+
+
+@pytest.mark.parametrize("rewritten", ["omics.csv", "raw_data/260919/frame_0000.ibw"])
+def test_manifest_never_vouches_for_bytes_that_were_not_staged(
+    tmp_path, repo_root, loose_input, monkeypatch, rewritten
+):
+    """A source rewritten after preparation planned it either stops preparation
+    or is recorded truthfully. The workspace is prepared once cleanly, then again
+    without --force while one source changes between planning and copying: the
+    loose file in one case, the second day's file inside the directory input in
+    the other. The rewrite reverses the bytes, so the size stays the same and
+    only the content shows the change. Either way the manifest left behind must
+    still name all three inputs, and each one must be on disk with the hash the
+    manifest records."""
+    from setup_workspace import ensure_layout
+
+    definition = _definition_dict()
+    definition["inputs"] = [
+        {"source": str(loose_input), "kind": "file"},
+        {"source": str(_instrument_export(tmp_path)), "kind": "directory"},
+    ]
+    _prepare(tmp_path, repo_root, definition)
+
+    def rewrite_the_source_then_create_layout(*args, **kwargs):
+        source = tmp_path / rewritten
+        source.write_bytes(bytes(reversed(source.read_bytes())))
+        return ensure_layout(*args, **kwargs)
+
+    monkeypatch.setattr("prepare_workspace.ensure_layout", rewrite_the_source_then_create_layout)
+    try:
+        _prepare(tmp_path, repo_root, definition)
+    except (ConflictError, DefinitionError):
+        pass
+
+    assert _manifest_matches_staged_bytes(repo_root) == {
+        "omics.csv": True,
+        "raw_data/260917/frame_0000.ibw": True,
+        "raw_data/260919/frame_0000.ibw": True,
+    }
+
+
+def _staged_names(repo_root: Path) -> list[str]:
+    data_root = repo_root / "data" / WORKSPACE_ID
+    return sorted(path.name for path in data_root.iterdir())
+
+
+def test_staging_keeps_an_unrelated_hidden_file_beside_the_input(
+    tmp_path, repo_root, loose_input
+):
+    """Staging omics.csv leaves a hidden file already in the data directory with
+    its own content. Its name is the one a temporary copy could plausibly take."""
+    definition = _definition_dict()
+    definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    data_root = repo_root / "data" / WORKSPACE_ID
+    data_root.mkdir(parents=True)
+    (data_root / ".omics.csv.incoming").write_bytes(b"unrelated")
+
+    _prepare(tmp_path, repo_root, definition)
+
+    assert _staged_names(repo_root) == [".omics.csv.incoming", "omics.csv"]
+    assert (data_root / ".omics.csv.incoming").read_bytes() == b"unrelated"
+    assert (data_root / "omics.csv").read_bytes() == DATA_BYTES
+
+
+def test_staging_does_not_write_through_a_symlink_beside_the_input(
+    tmp_path, repo_root, loose_input
+):
+    """A hidden symlink in the data directory that points outside the workspace
+    is neither followed nor moved: the outside file keeps its content, the link
+    stays, and omics.csv is staged as a regular file."""
+    definition = _definition_dict()
+    definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    outside = tmp_path / "outside.csv"
+    outside.write_bytes(b"outside")
+    data_root = repo_root / "data" / WORKSPACE_ID
+    data_root.mkdir(parents=True)
+    link = data_root / ".omics.csv.incoming"
+    link.symlink_to(outside)
+
+    _prepare(tmp_path, repo_root, definition)
+
+    assert outside.read_bytes() == b"outside"
+    assert link.is_symlink()
+    assert not (data_root / "omics.csv").is_symlink()
+    assert (data_root / "omics.csv").read_bytes() == DATA_BYTES
+
+
+def test_two_inputs_whose_names_differ_only_by_temporary_affixes_both_stage(
+    tmp_path, repo_root, loose_input
+):
+    """Declaring both `.omics.csv.incoming` and `omics.csv` stages both, each with
+    the bytes the manifest records, so staging one never consumes the other."""
+    hidden_input = tmp_path / ".omics.csv.incoming"
+    hidden_input.write_bytes(b"second input")
+    definition = _definition_dict()
+    definition["inputs"] = [
+        {"source": str(hidden_input), "kind": "file"},
+        {"source": str(loose_input), "kind": "file"},
+    ]
+
+    _prepare(tmp_path, repo_root, definition)
+
+    assert _manifest_matches_staged_bytes(repo_root) == {
+        ".omics.csv.incoming": True,
+        "omics.csv": True,
+    }
+
+
+def test_an_input_with_the_longest_allowed_file_name_is_staged(tmp_path, repo_root):
+    """A 255-character name, the usual file-system limit, stages like any other,
+    so a temporary copy may not need a longer name than its destination."""
+    long_name = "n" * 251 + ".csv"
+    source = tmp_path / long_name
+    source.write_bytes(DATA_BYTES)
+    definition = _definition_dict()
+    definition["inputs"] = [{"source": str(source), "kind": "file"}]
+
+    try:
+        _prepare(tmp_path, repo_root, definition)
+    except OSError as exc:
+        failure = exc
+    else:
+        failure = None
+
+    assert failure is None
+    assert _manifest_matches_staged_bytes(repo_root) == {long_name: True}
+
+
+def test_an_interrupted_copy_leaves_no_partial_file(
+    tmp_path, repo_root, loose_input, monkeypatch
+):
+    """A copy that fails after writing part of its bytes raises its own error and
+    leaves the data directory as it was: the unrelated file already there, no
+    omics.csv, and no temporary file."""
+    definition = _definition_dict()
+    definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    data_root = repo_root / "data" / WORKSPACE_ID
+    data_root.mkdir(parents=True)
+    (data_root / "notes.txt").write_bytes(b"unrelated")
+
+    def write_part_then_fail(source, destination, **kwargs):
+        Path(destination).write_bytes(DATA_BYTES[:5])
+        raise OSError("disk full")
+
+    monkeypatch.setattr(shutil, "copy2", write_part_then_fail)
+    with pytest.raises(OSError, match="disk full"):
+        _prepare(tmp_path, repo_root, definition)
+
+    assert _staged_names(repo_root) == ["notes.txt"]
+    assert (data_root / "notes.txt").read_bytes() == b"unrelated"
 
 
 def test_reference_dataset_naming_a_staged_folder_counts_as_staged(tmp_path, repo_root):
@@ -773,10 +1004,11 @@ def test_readiness_reports_not_ready_when_declared_data_is_absent(
 ):
     """A definition declaring omics.csv with no matching input leaves the file
     missing, and readiness reports not_ready naming that file rather than
-    reporting success on an empty workspace.
+    reporting success on an empty workspace, even though its tools are ready.
     """
     definition = _definition_dict()
     definition["inputs"] = []
+    definition["tools"][0]["status"] = "ready"
     _prepare(tmp_path, repo_root, definition)
 
     report = check_readiness(
@@ -816,10 +1048,12 @@ def _write_schema(
 def test_missing_schema_blocks_readiness(tmp_path, repo_root, loose_input):
     """Data present but never ingested is not ready: #100 makes a missing or
     ambiguous required schema a stop condition, so the absent schema is both
-    reported and blocking.
+    reported and, with data and tools in place, blocking on its own. The blocker
+    must name the file and say the schema is the problem, in any wording.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    definition["tools"][0]["status"] = "ready"
     _prepare(tmp_path, repo_root, definition)
 
     report = check_readiness(
@@ -829,21 +1063,30 @@ def test_missing_schema_blocks_readiness(tmp_path, repo_root, loose_input):
     assert report.missing_schemas == ["omics.csv"]
     assert report.missing_data == []
     assert report.recommendation == "not_ready"
-    assert "no generated schema for: omics.csv" in report.blockers()
+    assert any(
+        "omics.csv" in blocker and "schema" in blocker.lower()
+        for blocker in report.blockers()
+    )
 
 
 def test_expect_block_is_compared_against_the_generated_schema(
     tmp_path, repo_root, loose_input
 ):
-    """A sheet the protocol declares but the schema does not show is reported as
-    a mismatch and blocks readiness. This is the check that `expect` is actually
-    consumed rather than decorative.
+    """Each sheet, condition, identifier column, and column the protocol declares
+    but the schema does not show is reported as a mismatch, while the declared
+    values beside them that it does show are not, and the mismatches alone block
+    readiness. This is the check that `expect` is actually consumed rather than
+    decorative.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
     definition["datasets"]["omics"]["expect"] = {
-        "sheets": ["proteomics", "transcriptomics"]
+        "sheets": ["proteomics", "transcriptomics"],
+        "conditions": ["Glu_WT", "WT_Glu"],
+        "feature_id_columns": ["gene", "protein_id"],
+        "columns": ["symbol", "abundance"],
     }
+    definition["tools"][0]["status"] = "ready"
     _prepare(tmp_path, repo_root, definition)
     _write_schema(repo_root, sheet="proteomics")
 
@@ -851,9 +1094,14 @@ def test_expect_block_is_compared_against_the_generated_schema(
         load_definition(_write_definition(tmp_path, definition)), repo_root=repo_root
     )
 
-    assert report.expectation_mismatches == [
-        "datasets.omics.expect.sheets declares 'transcriptomics', "
-        "which the generated schema does not show"
+    assert sorted(report.expectation_mismatches) == [
+        f"datasets.omics.expect.{absent}, which the generated schema does not show"
+        for absent in (
+            "columns declares 'abundance'",
+            "conditions declares 'WT_Glu'",
+            "feature_id_columns declares 'protein_id'",
+            "sheets declares 'transcriptomics'",
+        )
     ]
     assert report.recommendation == "not_ready"
 
@@ -888,11 +1136,13 @@ def test_a_declared_condition_absent_from_the_schema_is_reported(
     tmp_path, repo_root, loose_input
 ):
     """Conditions are compared too, so a condition naming convention that the
-    reader did not reproduce surfaces instead of being silently normalized.
+    reader did not reproduce surfaces instead of being silently normalized, and
+    blocks readiness without any sheet mismatch beside it.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
     definition["datasets"]["omics"]["expect"] = {"conditions": ["WT_Glu"]}
+    definition["tools"][0]["status"] = "ready"
     _prepare(tmp_path, repo_root, definition)
     _write_schema(repo_root, conditions=["Glu_WT"])
 
@@ -901,6 +1151,7 @@ def test_a_declared_condition_absent_from_the_schema_is_reported(
     )
 
     assert "expect.conditions declares 'WT_Glu'" in report.expectation_mismatches[0]
+    assert report.recommendation == "not_ready"
 
 
 def test_reference_dataset_needs_no_schema(tmp_path, repo_root, loose_input):
@@ -932,7 +1183,7 @@ def test_reference_dataset_needs_no_schema(tmp_path, repo_root, loose_input):
 
 def test_reference_dataset_must_still_be_present(tmp_path, repo_root):
     """Reference material skips the schema check, not the presence check: a
-    declared file that never arrived still blocks readiness.
+    declared file that never arrived still blocks readiness on its own.
     """
     definition = _definition_dict()
     definition["inputs"] = []
@@ -940,6 +1191,7 @@ def test_reference_dataset_must_still_be_present(tmp_path, repo_root):
         "background": {"file": "thesis.pdf", "kind": "reference", "description": "x"}
     }
     definition["users"]["user_a"]["datasets"] = ["background"]
+    definition["tools"][0]["status"] = "ready"
     _prepare(tmp_path, repo_root, definition)
 
     report = check_readiness(
@@ -977,11 +1229,13 @@ def test_required_tool_that_is_not_ready_blocks_readiness(
     tmp_path, repo_root, loose_input, status
 ):
     """Every non-ready required-tool state blocks staging, not just `blocked`.
-    A tool still needing an adapter or an MCP wrapper is work outstanding, and
-    the report names it and its status rather than dropping it.
+    A tool still needing an adapter or an MCP wrapper is work outstanding, so it
+    blocks a workspace whose other required tool is ready, and the report names
+    it and its status rather than dropping it.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    definition["tools"][0]["status"] = "ready"
     definition["tools"].append({
         "name": "BRENDA regulation lookup",
         "interface": "api",
@@ -1028,32 +1282,138 @@ def test_non_required_tool_in_any_state_does_not_block_readiness(
     assert report.recommendation == "ready_for_staging"
 
 
+def _passing_evidence(probe: dict, **overrides) -> dict:
+    """The saved run of a declared probe that passed, as the probe harness writes it."""
+    evidence = {
+        "probe_id": probe["id"],
+        "question": probe["question"],
+        "must_call_any": probe["must_call_any"],
+        "tool_events": [
+            {"tool_name": probe["must_call_any"][0], "result": '{"stdout": "0 rows"}'}
+        ],
+        "grade_score": 2,
+        "grader_calibrated": True,
+        "calibration_error": None,
+        "verdict": "PASS",
+    }
+    evidence.update(overrides)
+    return evidence
+
+
 def test_dynamic_analysis_required_tool_stays_unproven_until_its_probe_passes(
     tmp_path, repo_root, loose_input
 ):
     """A tool claiming OPAL can already do the job through run_python is a claim,
-    not a fact. Readiness holds it as unproven until the probe named in
-    `exercised_by` has recorded a passing verdict, then clears.
+    not a fact. Readiness holds it as unproven with no evidence, after a pass on
+    a probe that does not exercise it, and while any probe named in
+    `exercised_by` has yet to pass, then clears once all of them have. The middle
+    one passes last, so neither the first nor the last named probe is enough.
     """
     definition = _definition_dict()
     definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    join_probes = [
+        {
+            "id": f"join_by_{key}",
+            "question": f"Which {key} values appear in both tabs?",
+            "pass_criteria": "Names exactly the shared values.",
+            "must_call_any": ["run_python"],
+        }
+        for key in ("gene", "condition", "timepoint")
+    ]
+    definition["probes"].extend(join_probes)
+    definition["tools"][0]["exercised_by"] = [probe["id"] for probe in join_probes]
     _prepare(tmp_path, repo_root, definition)
     _write_schema(repo_root)
     loaded = load_definition(_write_definition(tmp_path, definition))
-
-    before = check_readiness(loaded, repo_root=repo_root)
-    assert "Cross-tab join" in before.unproven_required_tools
-    assert before.recommendation == "not_ready"
-
     probes_dir = repo_root / "store" / WORKSPACE_ID / "readiness" / "probes"
     probes_dir.mkdir(parents=True, exist_ok=True)
-    (probes_dir / "transcript_absence.json").write_text(
-        json.dumps({"probe_id": "transcript_absence", "verdict": "PASS"})
-    )
+    declared_probes = {probe["id"]: probe for probe in definition["probes"]}
+
+    for next_passing_probe in (
+        "transcript_absence", "join_by_gene", "join_by_timepoint", "join_by_condition"
+    ):
+        before = check_readiness(loaded, repo_root=repo_root)
+        assert "Cross-tab join" in before.unproven_required_tools
+        assert before.recommendation == "not_ready"
+        (probes_dir / f"{next_passing_probe}.json").write_text(
+            json.dumps(_passing_evidence(declared_probes[next_passing_probe]))
+        )
 
     after = check_readiness(loaded, repo_root=repo_root)
     assert after.unproven_required_tools == {}
     assert after.recommendation == "ready_for_staging"
+
+
+def _readiness_with_saved_probe_run(tmp_path, repo_root, loose_input, **overrides):
+    """Readiness of an otherwise complete workspace whose one probe has a saved
+    run on disk: a pass, changed by `overrides`."""
+    definition = _definition_dict()
+    definition["inputs"] = [{"source": str(loose_input), "kind": "file"}]
+    _prepare(tmp_path, repo_root, definition)
+    _write_schema(repo_root)
+    evidence = _passing_evidence(definition["probes"][0], **overrides)
+    probes_dir = repo_root / "store" / WORKSPACE_ID / "readiness" / "probes"
+    probes_dir.mkdir(parents=True, exist_ok=True)
+    (probes_dir / f"{evidence['probe_id']}.json").write_text(json.dumps(evidence))
+    return check_readiness(
+        load_definition(_write_definition(tmp_path, definition)), repo_root=repo_root
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param(
+            {"grader_calibrated": False, "calibration_error": "clear-zero output graded as 2"},
+            id="grader failed its calibration samples",
+        ),
+        pytest.param({"question": "Which genes are in the file?"}, id="other question"),
+        pytest.param({"must_call_any": ["run_python", "store_read"]}, id="other required tools"),
+        pytest.param({"tool_events": [{"tool_name": "run_python"}]}, id="no result"),
+        pytest.param(
+            {"tool_events": [{"tool_name": "run_python", "result": None}]}, id="null result"
+        ),
+        pytest.param(
+            {"tool_events": [{"tool_name": "run_python", "result": " \n"}]}, id="blank result"
+        ),
+        pytest.param(
+            {"tool_events": [{"tool_name": "run_python", "result": '{"error": "Exit 1"}'}]},
+            id="error result",
+        ),
+    ],
+)
+def test_a_saved_pass_that_does_not_prove_the_declared_probe_is_refused(
+    tmp_path, repo_root, loose_input, overrides
+):
+    """A run already on disk with verdict PASS does not clear its required tool
+    when its grader failed calibration, when it asked another question or
+    accepted other tools than the probe now declares, or when the required tool
+    returned nothing usable. Nothing else in the workspace blocks readiness."""
+    report = _readiness_with_saved_probe_run(tmp_path, repo_root, loose_input, **overrides)
+
+    assert list(report.unproven_required_tools) == ["Cross-tab join"]
+    assert report.recommendation == "not_ready"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"grader_calibrated": False}, id="probe without calibration samples"),
+        pytest.param(
+            {"tool_events": [{"tool_name": "run_python", "result": "[]"}]}, id="empty list"
+        ),
+    ],
+)
+def test_a_saved_pass_with_a_disclosed_limit_still_clears_its_tool(
+    tmp_path, repo_root, loose_input, overrides
+):
+    """A probe without calibration samples is recorded as uncalibrated with no
+    error, and a tool may report an honest absence as an empty list. Neither
+    withdraws a pass."""
+    report = _readiness_with_saved_probe_run(tmp_path, repo_root, loose_input, **overrides)
+
+    assert report.unproven_required_tools == {}
+    assert report.recommendation == "ready_for_staging"
 
 
 def test_dynamic_analysis_tool_with_no_probe_is_unproven(
@@ -1084,33 +1444,39 @@ def test_dynamic_analysis_tool_with_no_probe_is_unproven(
 
 def test_two_prepared_workspaces_keep_separate_roots(tmp_path, repo_root):
     """Preparing two workspaces in the same repo gives each its own distro, data,
-    schema, and store directory, and neither one's data file appears under the
-    other's data root.
+    schema, and store directory. Each data root holds exactly its own files with
+    their own bytes, and each manifest records those hashes, including for
+    plate_map.csv, which both teams supply under the same name.
     """
-    first_input = tmp_path / "omics.csv"
-    first_input.write_bytes(DATA_BYTES)
-    second_input = tmp_path / "other.csv"
-    second_input.write_bytes(b"a,b\n1,2\n")
-
+    supplied = {
+        "pilot-one": {"omics.csv": DATA_BYTES, "plate_map.csv": b"well,strain\nA1,WT\n"},
+        "pilot-two": {"other.csv": b"a,b\n1,2\n", "plate_map.csv": b"well,strain\nA1,zwf\n"},
+    }
     first = _definition_dict("pilot-one")
-    first["inputs"] = [{"source": str(first_input), "kind": "file"}]
     second = _definition_dict("pilot-two")
     second["datasets"] = {"other": {"file": "other.csv", "description": "Other."}}
     second["users"]["user_a"]["datasets"] = ["other"]
-    second["inputs"] = [{"source": str(second_input), "kind": "file"}]
 
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    _prepare(tmp_path / "a", repo_root, first)
-    _prepare(tmp_path / "b", repo_root, second)
+    for definition in (first, second):
+        workspace_id = definition["workspace"]["id"]
+        source_dir = tmp_path / workspace_id
+        source_dir.mkdir()
+        for name, payload in supplied[workspace_id].items():
+            (source_dir / name).write_bytes(payload)
+            definition["inputs"].append({"source": str(source_dir / name), "kind": "file"})
+        _prepare(source_dir, repo_root, definition)
 
     for relative in ("distros", "data", "schemas", "store"):
         assert (repo_root / relative / "pilot-one").is_dir()
         assert (repo_root / relative / "pilot-two").is_dir()
-    assert (repo_root / "data" / "pilot-one" / "omics.csv").exists()
-    assert not (repo_root / "data" / "pilot-two" / "omics.csv").exists()
-    assert (repo_root / "data" / "pilot-two" / "other.csv").exists()
-    assert not (repo_root / "data" / "pilot-one" / "other.csv").exists()
+    for workspace_id, files in supplied.items():
+        data_root = repo_root / "data" / workspace_id
+        manifest_path = repo_root / "store" / workspace_id / "readiness" / "manifest.json"
+        recorded = json.loads(manifest_path.read_text())["inputs"]
+        assert {p.name: p.read_bytes() for p in data_root.rglob("*") if p.is_file()} == files
+        assert {item["relative_name"]: item["sha256"] for item in recorded} == {
+            name: hashlib.sha256(payload).hexdigest() for name, payload in files.items()
+        }
 
 
 # --------------------------------------------------------------------------
@@ -1154,3 +1520,75 @@ def test_workspace_id_that_escapes_the_data_root_is_rejected(tmp_path):
     """
     with pytest.raises(ValueError):
         load_definition(_write_definition(tmp_path, _definition_dict("../escape")))
+
+
+# --------------------------------------------------------------------------
+# Scientific-model settings and seed staging
+# --------------------------------------------------------------------------
+
+_SEED = {"items": [{"ref": "redox-balance", "kind": "concept", "basis": "explicit",
+                    "content": "Redox balance\nThe NADP+/NADPH ratio under each glucose condition.",
+                    "source_passages": ["Objective: rank regulators of NADP+/NADPH."]}]}
+
+
+def test_mycelium_model_settings_are_omitted_unless_the_definition_sets_them(tmp_path):
+    """Without a workspace.mycelium_model block the generated project.yaml has no such section, so existing
+    workspaces regenerate unchanged and stay disabled; a reviewed block is copied through as written."""
+    plain = yaml.safe_load(render_project_yaml(load_definition(_write_definition(tmp_path, _definition_dict()))))
+    definition = _definition_dict()
+    definition["workspace"]["mycelium_model"] = {"enabled": True, "max_threads_per_run": 4}
+    enabled = yaml.safe_load(render_project_yaml(load_definition(_write_definition(tmp_path, definition))))
+
+    assert "mycelium_model" not in plain
+    assert enabled["mycelium_model"] == {"enabled": True, "max_threads_per_run": 4}
+
+
+def test_reviewed_seed_is_validated_staged_and_recorded_without_touching_the_store(tmp_path, repo_root):
+    """A valid seed is staged under readiness/ and recorded in the manifest with its hash and item count;
+    preparation creates no knowledge_store.jsonl entries."""
+    (tmp_path / "seed.json").write_text(json.dumps(_SEED))
+
+    result = _prepare(tmp_path, repo_root, _definition_dict(scientific_model_seed="seed.json"))
+
+    staged = result.manifest_path.parent / "scientific_model_seed.json"
+    manifest = json.loads(result.manifest_path.read_text())["scientific_model_seed"]
+    assert json.loads(staged.read_text()) == _SEED
+    assert manifest["sha256"] == hashlib.sha256(staged.read_bytes()).hexdigest()
+    assert manifest["items"] == 1
+    store_file = repo_root / "store" / WORKSPACE_ID / "knowledge_store.jsonl"
+    assert not store_file.exists() or store_file.read_text() == ""
+
+
+def test_structurally_invalid_seed_is_refused_at_load(tmp_path):
+    """A seed whose concept lacks a definition line is refused before anything is prepared."""
+    broken = {"items": [dict(_SEED["items"][0], content="Redox balance")]}
+    (tmp_path / "seed.json").write_text(json.dumps(broken))
+
+    with pytest.raises(DefinitionError, match="name line followed by a definition"):
+        load_definition(_write_definition(tmp_path, _definition_dict(scientific_model_seed="seed.json")))
+
+
+def test_preparation_can_publish_a_reviewed_objective_list(tmp_path, repo_root):
+    """Explicit setup publication creates one revision carrying the declared objective
+    and citing this workspace's project.yaml. A later empty declaration retires it
+    while the revision still resolves to the same wording."""
+    from opal.knowledge.knowledge_store import KnowledgeStore
+    from opal.knowledge.workspace_objectives import current_objectives, objective_revision
+
+    definition = _definition_dict()
+    declared = {
+        "id": "connect-redox-evidence",
+        "outcome": "Connect proteomics to redox state.",
+        "priority": "high",
+        "success_criteria": ["Each link cites a measured NADPH ratio."],
+    }
+    definition["workspace"]["objectives"] = [declared]
+    _prepare(tmp_path, repo_root, definition, publish_objectives=True)
+    store = KnowledgeStore(str(repo_root / "store" / WORKSPACE_ID / "knowledge_store.jsonl"))
+    current, = current_objectives(store, WORKSPACE_ID, "user_a")
+    assert {key: current[key] for key in declared} == declared
+    assert current["source"].startswith(f"distros/{WORKSPACE_ID}/project.yaml")
+    definition["workspace"]["objectives"] = []
+    _prepare(tmp_path, repo_root, definition, publish_objectives=True, force=True)
+    assert current_objectives(store, WORKSPACE_ID, "user_a") == []
+    assert objective_revision(store, WORKSPACE_ID, "user_b", current["revision"]) == current

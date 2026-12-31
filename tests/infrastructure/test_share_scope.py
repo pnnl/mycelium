@@ -11,14 +11,14 @@ import pytest
 
 pytestmark = pytest.mark.gate
 
-from opal.knowledge_store import (
+from opal.knowledge.knowledge_store import (
     DEFAULT_HUB_ID,
     DEFAULT_SHARE_SCOPE,
     Entry,
     KnowledgeStore,
     VALID_SHARE_SCOPES,
 )
-from opal.project_memory import build_project_memory_view
+from opal.knowledge.project_memory import build_project_memory_view
 
 
 @pytest.fixture
@@ -74,8 +74,16 @@ def test_invalid_share_scope_fails_loudly(store):
 
 
 def test_all_documented_scopes_accepted(store):
-    for scope in VALID_SHARE_SCOPES:
+    """The five scopes the record schema documents are the only valid ones, and an entry written with each is still
+    in the store under that scope when the file is reopened."""
+    documented = ("private", "workspace", "org", "federation", "public")
+    assert VALID_SHARE_SCOPES == set(documented)
+
+    for scope in documented:
         store.write_entry("observation", f"e-{scope}", "jeff", share_scope=scope)
+
+    reopened = KnowledgeStore(str(store.store_path)).read_entries()
+    assert sorted((e.content, e.share_scope) for e in reopened) == sorted((f"e-{s}", s) for s in documented)
 
 
 # ── Backward compatibility ────────────────────────────────────────────────
@@ -183,12 +191,21 @@ def test_exact_visible_lookup_hides_missing_and_private_the_same_way(store):
 
 
 def test_viewer_filter_composes_with_other_filters(store):
+    """Filtering by type, author, parent record or time narrows what the viewer may see and never widens it. Jeff may
+    see his own two private entries and Lummy's shared finding, but neither of Lummy's private entries. Each filter
+    drops at least one entry Jeff may see and would admit at least one of Lummy's private ones."""
     store.write_entry("finding", "j-priv", "jeff", share_scope="private")
+    shared = store.write_entry("finding", "l-shared", "lummy")
+    j_obs = store.write_entry("observation", "j-obs", "jeff", share_scope="private", derived_from=[shared])
     store.write_entry("finding", "l-priv", "lummy", share_scope="private")
-    store.write_entry("observation", "l-obs", "lummy", share_scope="private")
+    store.write_entry("observation", "l-obs", "lummy", share_scope="private", derived_from=[shared])
+    visible_by_filter = [
+        ({"entry_type": "finding"}, ["j-priv", "l-shared"]),
+        ({"user": "lummy"}, ["l-shared"]),
+        ({"related_to": shared}, ["j-obs"]),
+        ({"since": store.get_entry(j_obs).timestamp}, ["j-obs"]),
+    ]
 
-    seen = store.read_entries(viewer="jeff", entry_type="finding")
-    contents = {e.content for e in seen}
-    # lummy's private finding hidden; lummy's obs hidden by entry_type;
-    # jeff's own private finding visible.
-    assert contents == {"j-priv"}
+    for filters, visible in visible_by_filter:
+        seen = store.read_entries(viewer="jeff", **filters)
+        assert sorted(e.content for e in seen) == visible, filters

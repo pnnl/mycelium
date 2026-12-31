@@ -1,0 +1,48 @@
+{
+  "description": "Materials: an incoming thread describes the phenomenon an existing concept already names, in different words.",
+  "records": [
+    {
+      "ref": "embrittlement",
+      "entry_type": "concept",
+      "author": "alice",
+      "content": "Hydrogen embrittlement of grain boundaries\nLoss of ductility when absorbed hydrogen segregates to grain boundaries in the nickel alloy, observed after electrochemical charging."
+    },
+    {
+      "ref": "cracking",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "After 24 h cathodic charging, fracture surfaces of alloy 718 coupons were predominantly intergranular, and elongation fell from 21% to 6%."
+    }
+  ],
+  "edges": [],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "charged-coupon-fracture",
+      "question": "Why do charged alloy 718 coupons fracture along boundaries?",
+      "synthesis": "Charged coupons lose elongation and fail intergranularly.",
+      "evidence": [
+        "cracking"
+      ]
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "add_concept",
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "require_edges": [
+      {
+        "source": "t",
+        "target": "embrittlement",
+        "predicates": [
+          "concerns",
+          "subtopic_of",
+          "related_to"
+        ],
+        "either_direction": false
+      }
+    ]
+  }
+}

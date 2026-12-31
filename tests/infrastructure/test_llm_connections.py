@@ -1,6 +1,7 @@
 """Test contract: calls through the configured LLM provider (Anthropic API or Bedrock) return usable responses.
 
-How: make live low-, medium-, and high-reasoning calls plus one JSON call.
+How: make live low- and high-reasoning calls plus one JSON call. Low and medium
+effort send the same request, so the low call stands for both.
 Out of scope: deterministic configuration parsing and Pollinate behavior.
 """
 
@@ -49,19 +50,6 @@ def test_reasoning_low():
     assert len(result) > 5
 
 
-def test_reasoning_medium():
-    """Medium reasoning call completes and returns non-empty text."""
-    t0 = time.time()
-    result = llm_call(
-        "Tell me a one-liner science joke.",
-        sys_prompt="You are a witty scientist. Reply with exactly one joke, nothing else.",
-        reasoning_effort="medium",
-    )
-    elapsed = time.time() - t0
-    print(f"  medium ({elapsed:.1f}s): {result}")
-    assert len(result) > 5
-
-
 def test_reasoning_high():
     """High reasoning call completes and returns non-empty text."""
     t0 = time.time()
@@ -76,12 +64,11 @@ def test_reasoning_high():
 
 
 def test_json_parsing():
-    """llm_call with parse_json=True returns a dict."""
+    """llm_call with parse_json=True returns exactly the requested object, one "greeting" key holding "hello"."""
     result = llm_call(
         'Return a JSON object with one key "greeting" and value "hello".',
         sys_prompt="You are a helpful assistant. Return only valid JSON, nothing else.",
         parse_json=True,
         reasoning_effort="low",
     )
-    assert isinstance(result, dict)
-    assert "greeting" in result
+    assert result == {"greeting": "hello"}

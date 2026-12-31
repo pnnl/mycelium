@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Build a private portable archive of the current scientific demo and its reviewed study records.
+
+The package uses an explicit frontend manifest and the Python service source.
+Only the curated projection enters the archive. A checksums file identifies the
+included version of each file, including local changes since the last commit.
+"""
+import argparse
+import json
+from hashlib import sha256
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from opal.optimization.demo_server import MAP_ASSETS
+from opal.optimization.science_demo_source import stage_science_evidence
+
+
+def package(destination, source, replay=None):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    files = {str(path.relative_to(ROOT)): path for path in (ROOT / "src/opal").rglob("*.py")}
+    for name in MAP_ASSETS:
+        path = ROOT / "apps/optimization" / name
+        files[str(path.relative_to(ROOT))] = path
+    files.update({"scripts/science-demo": ROOT / "scripts/science-demo",
+                  "scripts/share-science-demo": ROOT / "scripts/share-science-demo",
+                  "requirements.txt": ROOT / "requirements-science-demo.txt",
+                  "README.md": ROOT / "docs/yarrowia-demo.md"})
+    with TemporaryDirectory(dir=destination.parent) as temporary:
+        if replay:
+            validated = Path(temporary) / "operator-replay.json"
+            _verify_recording(replay, source, validated)
+            files["apps/mycelium-demo/science/operator-replay.json"] = validated
+        edition = Path(temporary) / "evidence.jsonl"
+        stage_science_evidence(source, edition)
+        files["apps/mycelium-demo/science/evidence.jsonl"] = edition
+        staged = Path(temporary) / "demo.zip"
+        staged.touch(mode=0o600)
+        with ZipFile(staged, "w", ZIP_DEFLATED) as archive:
+            manifest = []
+            for name, path in sorted(files.items()):
+                content = path.read_bytes()
+                archive.writestr("mycelium-yarrowia/" + name, content)
+                manifest.append(f"{sha256(content).hexdigest()}  {name}\n")
+            archive.writestr("mycelium-yarrowia/SHA256SUMS", "".join(manifest))
+        staged.replace(destination)
+
+
+def _check_against_store(store, manifest, recording):
+    """Compare each recorded publication with its live record, since a second capture repeats any omission."""
+    rows = {row["id"]: row for row in recording["publications"] + recording.get("support", [])}
+    if not {manifest[name] for name in ("expectation", "finding", "thread_version", "journal")} <= set(rows):
+        raise ValueError("The recording lacks a publication named by the live run.")
+    for key, row in rows.items():
+        entry, output, metadata = store.get_entry(key), row["output"], row["output"]["metadata"]
+        live = [entry.source_user, entry.entry_type, entry.derived_from]
+        recorded = [row["author"], output["entry_type"], output["derived_from"]]
+        for name in ("pending_review", "validation_status", "decision_gap", "remaining_gap", "open_question"):
+            live.append(entry.metadata.get(name))
+            recorded.append(metadata.get(name))
+        if entry.metadata.get("discovery"):
+            live.append(dict(entry.metadata["discovery"], operator_mode="replay"))
+            recorded.append(metadata.get("discovery"))
+        if key != manifest["journal"]:
+            live.append(entry.content)
+            recorded.append(output["content"])
+        elif not _keeps_review(json.loads(entry.content), json.loads(output["content"])):
+            raise ValueError("The recorded review differs from the one Germinate proposed.")
+        if recorded != live:
+            raise ValueError("The recording omits or changes part of a live publication.")
+
+
+def _keeps_review(live, recorded):
+    """A recording may leave out other steps, but each step it keeps is complete and marked as a replay."""
+    steps = [dict(step, operator_mode="replay") for step in live["steps"]]
+    return (bool(recorded["steps"]) and all(step in steps for step in recorded["steps"])
+            and dict(recorded, steps=[]) == dict(live, steps=[]))
+
+
+def _verify_recording(recording, source, destination):
+    from opal.optimization.impact_replay import capture_replay
+    from opal.optimization.science_demo_catalog import ScienceDemoCatalog, WORKSPACES
+
+    recording = recording.resolve(strict=True)
+    state = recording.parent.parent
+    ledger = recording.parent / "operator-attempt.json"
+    if recording.name != "operator-replay.json" or recording.parent.name != "verification" or not ledger.is_file():
+        raise ValueError("Supply the live launcher's recording from its original verified workspace.")
+    manifest = json.loads(ledger.read_text())
+    if not (state / "workspaces" / "store" / WORKSPACES[0] / "knowledge_store.jsonl").is_file():
+        raise ValueError("The live scientific workspace is missing.")
+    ctx = ScienceDemoCatalog(state / "workspaces", source).context(WORKSPACES[0])
+    capture_replay(ctx, manifest, destination)
+    if destination.read_bytes() != recording.read_bytes():
+        raise ValueError("The recording differs from its live publications.")
+    _check_against_store(ctx.store, manifest, json.loads(recording.read_text()))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--source-store", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--for-live-run", action="store_true",
+                      help="bootstrap a clean package for explicit credentialed generation")
+    mode.add_argument("--verified-replay", type=Path,
+                        help="recording captured by a successful packaged --live-impact run")
+    args = parser.parse_args()
+    package(args.destination, args.source_store, args.verified_replay)

@@ -25,10 +25,10 @@ from tests.components.application.conftest import (
 )
 
 
-# Y. lipolytica protein IDs in this file look like "YALI0_A12345g" or
-# similar. We accept the whole row-index value as truth — the regex is
-# only used to extract candidate IDs from free-text responses.
-_PROTEIN_ID_PATTERN = r"YALI0[A-Z_][0-9]{4,}[a-z]?"
+# Y. lipolytica protein IDs appear as "YALI0A12345g" or "YALI0_A12345g".
+# We accept the whole row-index value as truth — the regex is only used to
+# extract candidate IDs of either form from free-text responses.
+_PROTEIN_ID_PATTERN = r"YALI0_?[A-Z_][0-9]{4,}[a-z]?"
 
 
 pytestmark = [

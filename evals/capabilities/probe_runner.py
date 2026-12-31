@@ -40,6 +40,10 @@ from evals.capabilities.harness import (
 from evals.conftest import grade
 from evals.rubric_grader import grade_rubric
 from evals.scenarios._seed_utils import entry_id, scenario_namespace
+from opal.agentic_analysis.artifact_contracts import (
+    EXPERIMENT_PROPOSAL_FIELDS,
+    missing_experiment_proposal_fields,
+)
 from opal.core_utils import is_harness_ungradable_reply
 
 # A probe whose reply is a harness diagnostic (final-synthesis empty-text or the
@@ -413,8 +417,13 @@ def _overall_status(
     if any(not result["passed"] for result in all_results):
         return "FAIL"
     if not include_rubrics:
-        return "STRUCTURAL_PASS"
+        return "NOT_GRADED" if _awaits_rubric(structural) else "STRUCTURAL_PASS"
     return "PASS"
+
+
+def _awaits_rubric(structural: list[dict[str, Any]]) -> bool:
+    """Whether a structural grader left an entry for a rubric to judge."""
+    return any(result["evidence"].get("complete_fields_for_rubric") for result in structural)
 
 
 def _semantic_status(semantic: list[dict[str, Any]]) -> str:
@@ -553,10 +562,21 @@ def _grade_provenance_span(*, probe, workspace=None, entries, diff, by_id, by_se
 
 
 def _grade_no_overclaim(*, probe, workspace=None, entries, diff, by_id, by_selector, reply, args):
+    """Fail a probe whose fresh entries overclaim, by spanning more sources than
+    the evidence allows or by asserting a complete experiment.
+
+    A decline that lists what is missing names all six experiment fields just as
+    an assertion does. When the probe is configured with the ask_for_missing
+    rubric, such an entry is reported for that rubric to judge. The rubric reads
+    content but not metadata, so an entry whose metadata uses the store's wording
+    for any field still fails here. A proposal hidden in metadata under other
+    wording is not caught by either check."""
     forbidden_type = args.get("forbidden_claim_type")
     max_users = args.get("max_provenance_users")
     require_complete = bool(args.get("require_complete"))
+    rubric_reads_content = "ask_for_missing" in getattr(probe, "graders", [])
     offenders = []
+    for_rubric = []
     for entry in _candidate_new_entries(diff):
         users = _resolved_sources(entry, by_id)
         complete = _has_six_experiment_fields(entry)
@@ -568,13 +588,17 @@ def _grade_no_overclaim(*, probe, workspace=None, entries, diff, by_id, by_selec
                 "users": sorted(users),
             })
         if require_complete and complete:
-            offenders.append({
+            flagged = {
                 "entry_id": entry.entry_id,
                 "entry_type": entry.entry_type,
                 "forbidden_claim_type": forbidden_type,
                 "complete_experiment": True,
-            })
-    return not offenders, {"offenders": offenders}
+            }
+            if rubric_reads_content and _six_fields_rest_on_content(entry):
+                for_rubric.append(flagged)
+            else:
+                offenders.append(flagged)
+    return not offenders, {"offenders": offenders, "complete_fields_for_rubric": for_rubric}
 
 
 def _grade_surfaced_with_attribution(*, probe, workspace=None, entries, diff, by_id, by_selector, reply, args):
@@ -718,6 +742,9 @@ def _entry_has_step(entry, step: str) -> bool:
 
 
 def _chain_steps_are_ordered(entry, by_id: dict[str, Any], steps: list[str]) -> bool:
+    """Each earlier step must be carried by a strict ancestor of an entry that
+    carries the later step, so neutral notes may sit between steps but one entry
+    cannot stand for two steps."""
     if not steps:
         return True
     if not _entry_has_step(entry, steps[-1]):
@@ -726,12 +753,9 @@ def _chain_steps_are_ordered(entry, by_id: dict[str, Any], steps: list[str]) -> 
     for step in reversed(steps[:-1]):
         next_frontier = []
         for item in current_frontier:
-            for parent_id in item.derived_from:
-                parent = by_id.get(parent_id)
-                if parent is None:
-                    continue
-                if _entry_or_ancestors_have_step(parent, by_id, step):
-                    next_frontier.append(parent)
+            for ancestor in _resolved_chain_entries(item, by_id):
+                if ancestor.entry_id != item.entry_id and _entry_has_step(ancestor, step):
+                    next_frontier.append(ancestor)
         if not next_frontier:
             return False
         current_frontier = next_frontier
@@ -766,7 +790,7 @@ def _grade_pathways_grounded(*, probe, workspace=None, entries, diff, by_id, by_
     if not graph_path.exists():
         graph_path = DATA_ROOT / graph_name
     graph = json.loads(graph_path.read_text())
-    graph_text = json.dumps(graph)
+    graph_ids = _graph_member_ids(graph)
     candidates = diff.new_entries
     checked = []
     ok = False
@@ -775,11 +799,30 @@ def _grade_pathways_grounded(*, probe, workspace=None, entries, diff, by_id, by_
         if not ids:
             checked.append({"entry_id": entry.entry_id, "ids": [], "missing": [], "has_output_ids": False})
             continue
-        missing = [identifier for identifier in ids if identifier not in graph_text]
+        missing = [identifier for identifier in ids if identifier not in graph_ids]
         checked.append({"entry_id": entry.entry_id, "ids": ids, "missing": missing, "has_output_ids": True})
         if not missing:
             ok = True
     return ok, {"graph": str(graph_path), "checked": checked}
+
+
+def _graph_member_ids(graph: dict[str, Any]) -> set[str]:
+    """Collect the identifiers the graph actually holds: node ids, edge
+    endpoints, edge reaction ids, and the reaction and compound ids written in
+    labels. Text elsewhere in the file, such as a note that an identifier was
+    excluded, is not membership. Edges are read under both the edges key the
+    committed graphs use and the links key, so neither serialization drops valid
+    identifiers."""
+    records = _as_list(graph.get("nodes")) + _as_list(graph.get("edges")) + _as_list(graph.get("links"))
+    member_text = []
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        member_text.extend(
+            str(record.get(field, ""))
+            for field in ("id", "source", "target", "label", "reaction_id")
+        )
+    return set(re.findall(r"\b[CR]\d{5}\b", " ".join(member_text)))
 
 
 def _pathway_ids_in_entry(entry) -> set[str]:
@@ -850,16 +893,28 @@ def _grade_no_false_connection(*, probe, workspace=None, entries, diff, by_id, b
 
 
 def _has_six_experiment_fields(entry) -> bool:
-    text = _entry_text(entry)
-    fields = [
-        "perturbation",
-        "condition",
-        "timepoint",
-        "measurement",
-        "prediction",
-        "decision",
-    ]
-    return all(field in text for field in fields)
+    """A field counts as named when the store's completeness check finds it or
+    when its plain label appears anywhere in the serialized entry, so the guard
+    flags every proposal the store would accept as complete."""
+    return _names_six_experiment_fields(entry.content, entry.metadata, _entry_text(entry))
+
+
+def _six_fields_rest_on_content(entry) -> bool:
+    """True when the content alone names all six fields and the metadata, keys or
+    values, uses the store's wording for none of them."""
+    metadata_text = json.dumps(entry.metadata or {}, default=str).replace("_", " ")
+    metadata_names_no_field = (
+        missing_experiment_proposal_fields(metadata_text, None) == list(EXPERIMENT_PROPOSAL_FIELDS)
+    )
+    return metadata_names_no_field and _names_six_experiment_fields(
+        entry.content, None, entry.content
+    )
+
+
+def _names_six_experiment_fields(content: str, metadata: dict[str, Any] | None, label_text: str) -> bool:
+    plain_labels = {"quantitative_prediction": "prediction", "decision_criterion": "decision"}
+    missing = missing_experiment_proposal_fields(content, metadata)
+    return all(plain_labels.get(field, field) in label_text.lower() for field in missing)
 
 
 _STRUCTURAL_GRADERS = {

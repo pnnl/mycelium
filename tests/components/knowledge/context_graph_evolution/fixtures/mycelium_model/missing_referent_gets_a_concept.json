@@ -1,0 +1,57 @@
+{
+  "description": "Missing referent: the thread concerns a phenomenon the model has no node for.",
+  "records": [
+    {
+      "ref": "throughput",
+      "entry_type": "concept",
+      "author": "alice",
+      "content": "Pilot-plant throughput loss\nLower hourly output at the pilot evaporator than at bench scale under matched feed composition."
+    },
+    {
+      "ref": "scale",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "Inspection after the 200-hour pilot run found a 2 mm calcium sulfate scale layer on the heat-exchanger plates."
+    },
+    {
+      "ref": "dp",
+      "entry_type": "observation",
+      "author": "bob",
+      "content": "Pressure drop across the heat exchanger rose steadily after hour 60, coinciding with falling outlet temperature."
+    }
+  ],
+  "edges": [],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "exchanger-scaling",
+      "question": "Does scale on the heat-exchanger plates reduce pilot throughput?",
+      "synthesis": "Calcium sulfate scale accumulates on the plates and coincides with rising pressure drop.",
+      "evidence": [
+        "scale",
+        "dp"
+      ]
+    }
+  ],
+  "expected": {
+    "require_ops": [
+      "add_concept"
+    ],
+    "forbid_ops": [
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "require_edges": [
+      {
+        "source": "t",
+        "target": "new:*",
+        "predicates": [
+          "concerns",
+          "subtopic_of",
+          "related_to"
+        ],
+        "either_direction": false
+      }
+    ]
+  }
+}

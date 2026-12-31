@@ -158,6 +158,7 @@ phrased the request.
 - OPAL-owned clients record turns at the application boundary. Do not duplicate their logging calls.
 - External MCP hosts should send turn events through `session_record_turn`, using a stable `conversation_id` and unique `event_id` when host hooks are available. Retry with the same event ID and content after an uncertain response.
 - Without host hooks, use `session_record_turn` for user and assistant messages as the compatibility path. Only text actually sent is available: missing turns cannot be reconstructed from tool counts or prompt instructions.
+- If `session_record_turn` returns `prepared_updates`, present them as you would a greeting.
 - Recorded turns are reviewed asynchronously after quiet periods or in bounded intervals during long conversations. Users do not need to say goodbye or use hashtags for recorded work to become discoverable.
 - `session_mark_idle` requests an earlier flush. `session_end` closes a conversation and requests a flush. Both are optional signals, return before extraction finishes, and do not establish how many entries or investigations will result.
 - Keep the same `conversation_id` across lifecycle and capture calls for simultaneous conversations. Legacy calls use the default conversation. Session starts remain deterministic reads of prepared updates.

@@ -1,0 +1,15 @@
+[Unit]
+Description=Authorized Mycelium trial execution requests
+
+[Socket]
+ListenStream=/run/mycelium/trial.sock
+Accept=yes
+SocketUser=root
+SocketGroup=mycelium-worker
+SocketMode=0660
+DirectoryMode=0755
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

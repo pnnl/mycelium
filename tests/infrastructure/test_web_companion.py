@@ -3,25 +3,30 @@
 How: exercise token signing, join-page rendering, and the upload POST handler
 with a tiny Starlette app and temporary workspace directories. The tests assert
 that browser-uploaded bytes land through the shared workspace-file validation
-path and that forged or expired upload tokens are rejected.
-Out of scope: live ngrok, browser automation, and Claude Project creation.
+path and that forged or expired upload tokens are rejected. The script of a
+valid page is read as text and compared with the page's elements and the
+handlers' routes, never run.
+Out of scope: what a page does while its script runs, live ngrok, browser
+automation, and Claude Project creation.
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import tifffile
+from PIL import Image
 from starlette.applications import Starlette
-from starlette.responses import FileResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from opal.tool_executors import _sha256_bytes
 from opal.web_companion import (
     LOGO_PATH,
     build_download_url,
@@ -122,11 +127,19 @@ def test_file_explorer_token_verifies_scope_and_rejects_wrong_purpose() -> None:
 
 
 def test_join_page_renders_workspace_user_and_instruction_file(tmp_path: Path) -> None:
-    """The join page shows users and embeds only the selected user's generated instructions."""
+    """The join page shows users and embeds only the selected user's generated instructions.
+
+    Another user of the same workspace and the same user in another workspace also have instruction files,
+    and neither file's text may appear on the page.
+    """
     distros = tmp_path / "distros"
     distro = distros / "ws"
+    other_distro = distros / "other-ws"
     distro.mkdir(parents=True)
+    other_distro.mkdir()
     (distro / "project_instructions_lummy.md").write_text("workspace_id: ws\nuser_id: lummy\n")
+    (distro / "project_instructions_jeff.md").write_text("workspace_id: ws\nuser_id: jeff\n")
+    (other_distro / "project_instructions_lummy.md").write_text("workspace_id: other-ws\nuser_id: lummy\n")
     ctx = _fake_workspace(tmp_path, workspace_id="ws")
 
     response = render_join_page(
@@ -142,11 +155,13 @@ def test_join_page_renders_workspace_user_and_instruction_file(tmp_path: Path) -
     assert "/assets/mycelium_logo.png" in body
     assert "workspace_id: ws" in body
     assert "user_id: lummy" in body
+    assert "user_id: jeff" not in body
+    assert "workspace_id: other-ws" not in body
     assert "https://opal.example/sse" in body
 
 
 def test_upload_page_renders_valid_token_form() -> None:
-    """A valid upload token renders the browser form and keeps the token in client-side upload code."""
+    """A valid upload token renders an enabled form whose script keeps the token and names only the upload route."""
     token = make_upload_token(
         secret="secret",
         workspace_id="ws",
@@ -167,6 +182,7 @@ def test_upload_page_renders_valid_token_form() -> None:
     assert "Workspace <code>ws</code>" not in body
     assert "as <code>erin</code>" not in body
     assert token in body
+    _assert_controls_are_wired(body, _upload_test_app(secret="secret", ctx=None))
 
 
 def test_upload_page_rejects_invalid_token_before_showing_form() -> None:
@@ -178,10 +194,12 @@ def test_upload_page_rejects_invalid_token_before_showing_form() -> None:
     assert "Upload Link Unavailable" in body
     assert "upload token is malformed" in body
     assert "Drop a Workspace File" not in body
+    assert re.search(r"<(form|input|button)\b", body) is None
+    assert "/upload" not in body
 
 
 def test_file_explorer_page_renders_restricted_file_actions() -> None:
-    """A valid explorer token renders the browser surface for all supported file actions."""
+    """A valid explorer token renders the browser surface for all supported file actions, naming only file routes."""
     token = make_file_explorer_token(
         secret="secret",
         workspace_id="ws",
@@ -202,6 +220,7 @@ def test_file_explorer_page_renders_restricted_file_actions() -> None:
     assert "Workspace <code>ws</code>" not in body
     assert "erin" not in body
     assert token in body
+    _assert_controls_are_wired(body, _files_test_app(secret="secret", ctx=None))
 
 
 def test_file_explorer_page_rejects_invalid_token_before_showing_actions() -> None:
@@ -213,6 +232,8 @@ def test_file_explorer_page_rejects_invalid_token_before_showing_actions() -> No
     assert "File Explorer Unavailable" in body
     assert "file explorer token is malformed" in body
     assert "Workspace Files" not in body
+    assert re.search(r"<(form|input|button)\b", body) is None
+    assert "/files/" not in body
 
 
 def test_upload_post_writes_file_to_token_workspace(tmp_path: Path) -> None:
@@ -238,12 +259,15 @@ def test_upload_post_writes_file_to_token_workspace(tmp_path: Path) -> None:
     assert payload["workspace_id"] == "ws"
     assert payload["user_id"] == "erin"
     assert payload["file"] == "table.csv"
-    assert payload["sha256"] == _sha256_bytes(raw)
+    assert payload["sha256"] == hashlib.sha256(raw).hexdigest()
     assert (ctx.data_dir / "table.csv").read_bytes() == raw
 
 
 def test_upload_post_preserves_valid_ome_tiff_bytes_exactly(tmp_path: Path) -> None:
-    """Browser upload validates OME-TIFF structure and preserves every source byte."""
+    """Browser upload validates OME-TIFF structure and preserves every source byte.
+
+    Bytes that keep the TIFF signature but lack the image directory after it are refused and leave no file.
+    """
     secret = "secret"
     ctx = _fake_workspace(tmp_path, workspace_id="ws")
     token = make_upload_token(secret=secret, workspace_id="ws", user_id="erin")
@@ -257,14 +281,20 @@ def test_upload_post_preserves_valid_ome_tiff_bytes_exactly(tmp_path: Path) -> N
     )
     raw = buffer.getvalue()
 
+    refused = client.post(
+        f"/upload?t={token}",
+        files={"file": ("truncated.OME.TIFF", raw[:8], "image/tiff")},
+    )
     response = client.post(
         f"/upload?t={token}",
         files={"file": ("field.OME.TIFF", raw, "image/tiff")},
     )
 
     assert response.status_code == 200
-    assert response.json()["sha256"] == _sha256_bytes(raw)
+    assert response.json()["sha256"] == hashlib.sha256(raw).hexdigest()
     assert (ctx.data_dir / "field.OME.TIFF").read_bytes() == raw
+    assert refused.status_code == 400
+    assert [path.name for path in ctx.data_dir.iterdir()] == ["field.OME.TIFF"]
 
 
 def test_upload_post_rejects_token_for_another_secret(tmp_path: Path) -> None:
@@ -368,7 +398,7 @@ def test_files_upload_post_writes_file_and_returns_metadata(tmp_path: Path) -> N
     payload = response.json()
     assert payload["status"] == "uploaded"
     assert payload["file"] == "table.csv"
-    assert payload["sha256"] == _sha256_bytes(raw)
+    assert payload["sha256"] == hashlib.sha256(raw).hexdigest()
     assert (ctx.data_dir / "table.csv").read_bytes() == raw
 
 
@@ -397,9 +427,15 @@ def test_files_rename_post_renames_workspace_file(tmp_path: Path) -> None:
 
 
 def test_files_delete_post_deletes_workspace_file(tmp_path: Path) -> None:
-    """The explorer delete endpoint removes only the named workspace file."""
+    """The explorer delete endpoint removes only the named workspace file.
+
+    The neighbors sort before and after it, and two of them share its stem or its whole name as a prefix.
+    """
     secret = "secret"
     ctx = _fake_workspace(tmp_path, workspace_id="ws")
+    neighbors = {"keep.csv": b"a,b\n3,4\n", "remove.csv.md": b"# Notes\n", "remove_2.csv": b"a,b\n5,6\n"}
+    for name, content in neighbors.items():
+        (ctx.data_dir / name).write_bytes(content)
     (ctx.data_dir / "remove.csv").write_bytes(b"a,b\n1,2\n")
     token = make_file_explorer_token(
         secret=secret,
@@ -416,6 +452,7 @@ def test_files_delete_post_deletes_workspace_file(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "deleted"
     assert not (ctx.data_dir / "remove.csv").exists()
+    assert _file_contents(ctx) == neighbors
 
 
 def test_files_download_get_serves_workspace_file(tmp_path: Path) -> None:
@@ -460,15 +497,50 @@ def test_build_file_explorer_url_uses_token_query_parameter() -> None:
 
 
 def test_logo_static_route_serves_png_asset() -> None:
-    """The browser pages reference a logo path that the web route can serve as image/png bytes."""
-    asset_path = Path("src/opal/static/mycelium_logo.png")
-    client = TestClient(_static_asset_test_app(asset_path))
+    """The server's own app serves the logo path the pages reference as the whole repository PNG, which decodes."""
+    import server
+
+    asset = Path(__file__).resolve().parents[2] / "src" / "opal" / "static" / "mycelium_logo.png"
+    client = TestClient(server.mcp.sse_app())
 
     response = client.get(LOGO_PATH)
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
-    assert response.content.startswith(b"\x89PNG\r\n\x1a\n")
+    assert response.content == asset.read_bytes()
+    with Image.open(io.BytesIO(response.content)) as logo:
+        logo.load()
+        assert logo.format == "PNG"
+
+
+def _assert_controls_are_wired(page: str, app: Starlette) -> None:
+    """Check that a page's script names real elements and routes and that no control is marked disabled or hidden.
+
+    Each id the script looks up belongs to exactly one element, a label names the file input, no form, fieldset,
+    label, input or button carries a disabled or hidden attribute, and each path the script writes out in full is a
+    route of the app. Hiding a control through an enclosing element or CSS is not checked.
+    """
+    elements = []
+    parser = HTMLParser()
+    parser.handle_starttag = lambda tag, attributes: elements.append((tag, dict(attributes)))
+    # Without its tags the script is read as page text, so the file rows it builds count as elements too.
+    parser.feed(re.sub(r"</?script[^>]*>", "", page))
+    element_ids = [attributes.get("id") for _, attributes in elements]
+    file_inputs = {attributes.get("id") for _, attributes in elements if attributes.get("type") == "file"}
+    label_targets = {attributes["for"] for _, attributes in elements if "for" in attributes}
+    controls = [attributes for tag, attributes in elements if tag in ("form", "fieldset", "label", "input", "button")]
+    script = page.partition("<script")[2]
+    looked_up_ids = re.findall(r"""getElementById\(["'`]([^"'`]+)""", script)
+    script_paths = set(re.findall(r"""["'`](/[\w/-]*\w)["'`?]""", script))
+
+    assert [name for name in looked_up_ids if element_ids.count(name) != 1] == []
+    assert file_inputs and file_inputs <= label_targets
+    assert [control for control in controls if "disabled" in control or "hidden" in control] == []
+    assert script_paths <= {route.path for route in app.routes}
+
+
+def _file_contents(ctx) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in ctx.data_dir.iterdir()}
 
 
 def _fake_workspace(tmp_path: Path, workspace_id: str):
@@ -479,7 +551,11 @@ def _fake_workspace(tmp_path: Path, workspace_id: str):
     project_config = SimpleNamespace(
         project_name="OPAL Test Workspace",
         project_description="A test workspace.",
-        users={"jeff": {"role": "experimentalist"}, "lummy": {"role": "computational biologist"}},
+        users={
+            "erin": {"role": "experimentalist"},
+            "jeff": {"role": "experimentalist"},
+            "lummy": {"role": "computational biologist"},
+        },
         datasets={"table": {"file": "table.csv"}},
     )
     return SimpleNamespace(
@@ -555,13 +631,6 @@ def _files_test_app(*, secret: str, ctx):
         Route("/files/delete", delete, methods=["POST"]),
         Route("/files/download", download, methods=["GET"]),
     ])
-
-
-def _static_asset_test_app(asset_path: Path):
-    async def logo(_request):
-        return FileResponse(asset_path)
-
-    return Starlette(routes=[Route(LOGO_PATH, logo, methods=["GET"])])
 
 
 def _workspace_or_error(workspace_id: str, ctx):

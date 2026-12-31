@@ -21,7 +21,9 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from build_client_installer import build_package, client_conf  # noqa: E402
 
-from opal.capability_registry import MCP_PUBLIC, capabilities_for  # noqa: E402
+from opal.mcp_registration import PUBLIC_CAPABILITY_DECLARATIONS  # noqa: E402
+
+CLIENT_SCRIPTS = REPO_ROOT / "client-install"
 
 
 def _parse(conf: str) -> dict[str, str]:
@@ -30,11 +32,12 @@ def _parse(conf: str) -> dict[str, str]:
 
 
 def test_tool_list_is_the_public_mcp_surface():
-    """The policy grants exactly the tools the server exposes, so TOOLS must equal
-    the registry's public audience, with nothing added or missing."""
+    """The policy grants exactly the tools the server exposes, so TOOLS must name each
+    tool the server declares once, with nothing added or missing."""
     conf = _parse(client_conf("https://opal.example.org/sse", "mycelium-mcp", "mycelium", ""))
 
-    assert set(conf["TOOLS"].split()) == set(capabilities_for(MCP_PUBLIC))
+    declared = [declaration.name for declaration in PUBLIC_CAPABILITY_DECLARATIONS]
+    assert sorted(conf["TOOLS"].split()) == sorted(declared)
 
 
 @pytest.mark.parametrize(
@@ -79,17 +82,34 @@ def test_gateway_choice_is_recorded_for_the_installer():
     assert without["GATEWAY_URL"] == ""
 
 
-def test_package_holds_every_script_executable_and_no_key(tmp_path):
-    """The zip carries client.conf, the README and both platforms' scripts, marks
-    the macOS scripts executable, and its client.conf holds no key setting."""
+def test_package_holds_every_script_executable_and_no_key(tmp_path, monkeypatch):
+    """The zip carries client.conf and every file under client-install, each once and
+    nothing else, and marks the macOS scripts executable. Its client.conf holds the
+    owner's choices and no other field, and no member holds the provider credentials
+    set where the package was built."""
+    for credential in ("ANTHROPIC_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"):
+        monkeypatch.setenv(credential, "owner-credential")
+    scripts = [path.relative_to(CLIENT_SCRIPTS).as_posix() for path in CLIENT_SCRIPTS.rglob("*")
+               if path.is_file() and path.name != ".DS_Store"]
     conf = client_conf("https://opal.example.org/sse", "mycelium-mcp", "mycelium", "https://gateway.example.org")
 
     out = build_package(conf, tmp_path / "client.zip")
 
     with zipfile.ZipFile(out) as archive:
-        names = set(archive.namelist())
+        names = archive.namelist()
         shell_modes = {i.filename: (i.external_attr >> 16) & 0o777 for i in archive.infolist() if i.filename.endswith(".sh")}
         packaged_conf = archive.read("mycelium-client/client.conf").decode()
-    assert {"mycelium-client/client.conf", "mycelium-client/README.md", "mycelium-client/macos/install.sh", "mycelium-client/windows/Install.cmd"} <= names
+        leaking = [name for name in names if b"owner-credential" in archive.read(name)]
+    fields = _parse(packaged_conf)
+    assert {"README.md", "macos/install.sh", "windows/Install.cmd"} <= set(scripts)
+    assert sorted(names) == sorted(f"mycelium-client/{name}" for name in ["client.conf", *scripts])
     assert shell_modes and all(mode == 0o755 for mode in shell_modes.values())
-    assert "KEY" not in "".join(_parse(packaged_conf))
+    assert fields.pop("TOOLS")
+    assert fields == {
+        "SERVER_NAME": "mycelium-mcp",
+        "SERVER_URL": "https://opal.example.org/sse",
+        "PLUGIN_NAME": "mycelium",
+        "NGROK_HEADER": "0",
+        "GATEWAY_URL": "https://gateway.example.org",
+    }
+    assert leaking == []

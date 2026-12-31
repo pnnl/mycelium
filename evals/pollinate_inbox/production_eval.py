@@ -16,10 +16,10 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from opal import pollinate as pollinate_module
+from opal.networking import pollinate as pollinate_module
 from opal import core_utils
-from opal.knowledge_store import Entry
-from opal.pollinate_delivery import (
+from opal.knowledge.knowledge_store import Entry
+from opal.networking.pollinate_delivery import (
     RecipientContext,
     build_recipient_contexts,
     material_version_for_thread,
@@ -214,7 +214,7 @@ def _recipient_contexts(
         user.user_id: set(user.aware_entry_ids)
         for user in users
     }
-    return build_recipient_contexts(entries, profiles, prepared, awareness)
+    return build_recipient_contexts(entries, profiles, prepared, awareness, notes={})
 
 
 def _git_sha() -> str:

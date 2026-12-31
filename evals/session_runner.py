@@ -28,7 +28,9 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from opal.artifact_contracts import artifact_completion_corrective
+from opal.distributed.federation_access import unverified_caller
+from opal.distributed.federation_readers import shared_work
+from opal.agentic_analysis.artifact_contracts import artifact_completion_corrective
 from opal.core_utils import agent_loop, server_llm_scope
 from opal.tool_executors import (
     SESSION_LIFECYCLE_TOOL_NAMES,
@@ -101,6 +103,8 @@ class SessionRunner:
         conversation_id: str = "default",
     ):
         self._workspace = workspace
+        from opal.knowledge.knowledge_store import KnowledgeStore
+        self._federation_store = workspace.store if isinstance(workspace.store, KnowledgeStore) else None
         workspace.session_mgr.enable_automatic_review()
         self._user_id = user_id
         self._conversation_id = conversation_id
@@ -172,15 +176,27 @@ class SessionRunner:
         clock window."""
         return self._workspace.session_mgr.active_session_id(self._user_id, **self._conversation_arguments)
 
+    def _check_transport(self):
+        if self._federation_store is None:
+            return
+        with self._federation_store.locked():
+            if self._federation_store._index.has_protected_editions():
+                self._messages.clear()
+                self._start_greeting = None
+                raise PermissionError("Workspace unavailable on this transport")
+
+    @unverified_caller()
     def start(self) -> str | None:
         """Open the session. Returns the greeting, or None if no prior history."""
         if self._started:
             raise RuntimeError(f"Session already started for {self._user_id}.")
+        self._check_transport()
         self._started = True
         with server_llm_scope(self.workspace_id):
             self._start_greeting = self._workspace.session_mgr.start_session(self._user_id, **self._conversation_arguments)
         return self._start_greeting
 
+    @shared_work
     def turn(self, user_message: str) -> str:
         """Process one user message, return OPAL's response.
 
@@ -198,14 +214,17 @@ class SessionRunner:
         if self._closed:
             raise RuntimeError(f"Session for {self._user_id} is already closed.")
 
-        self._workspace.session_mgr.record_user_turn(self._user_id, user_message, **self._conversation_arguments)
-        from opal.context_execution import initial_context, context_message
+        self._check_transport()
+        prepared_updates = self._workspace.session_mgr.record_user_turn(
+            self._user_id, user_message, **self._conversation_arguments)
+        from opal.agentic_analysis.context_execution import initial_context, context_message
         packet = initial_context(self._workspace.store, self._user_id, user_message)
         self.last_context_packet = packet
         self._messages = _bounded_completed_history(self._messages)
-        user_record = {"role": "user", "content": user_message}
+        received = _with_prepared_updates(user_message, prepared_updates)
+        user_record = {"role": "user", "content": received}
         self._messages.append(user_record)
-        user_record['content'] = user_message + '\n\n' + context_message(packet)
+        user_record['content'] = received + '\n\n' + context_message(packet)
         self._record_context_packet('initial')
         self._declared_assistant_response = None
         current_turn_start = len(self._messages)
@@ -227,8 +246,8 @@ class SessionRunner:
             self._record_context_packet('failed')
             raise
         finally:
-            user_record['content'] = user_message
-        from opal.context_execution import record_context_use
+            user_record['content'] = received
+        from opal.agentic_analysis.context_execution import record_context_use
         record_context_use(packet, final_answer=response or '')
         self._record_context_packet('completed')
         self._align_current_turn_history(current_turn_start, response)
@@ -351,6 +370,19 @@ class SessionRunner:
         if not isinstance(content, str) or not content.strip():
             return
         self._declared_assistant_response = content
+
+
+def _with_prepared_updates(user_message: str, prepared_updates: str) -> str:
+    """The user's message as the agent receives it, followed by any prepared updates the turn's pull showed.
+
+    The pull has already marked them shown, and in production the chat model reads them in
+    session_record_turn's result. Here the runner records the turn itself, so it hands them to the agent with
+    the message, where they stay in the history as a tool result would.
+    """
+    if not prepared_updates:
+        return user_message
+    return (user_message + '\n\nsession_record_turn returned prepared_updates for this turn. Present them as you '
+            'would a greeting:\n' + prepared_updates)
 
 
 def _bounded_completed_history(messages: list[dict]) -> list[dict]:

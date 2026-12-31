@@ -1,0 +1,1 @@
+{"label":"M1","type":"method","author":"pnnl:methods-lead","audience":"joint-project","text":"Report the arithmetic mean of two Orion readings per run. The procedure sheet specifies no blank subtraction.","applicability":"Orion paired runs only.","statistic":"arithmetic_mean","readings_per_run":2,"subtract_blank_units":0,"unit":"units"}

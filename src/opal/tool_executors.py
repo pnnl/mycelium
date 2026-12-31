@@ -88,7 +88,7 @@ def _diff_snapshots(
             changed.append(rel)
     return sorted(changed)
 
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore, revised_text
 from opal.capability_registry import (
     CHAT,
     MCP_PUBLIC,
@@ -97,23 +97,24 @@ from opal.capability_registry import (
     normalize_specialist_finding,
     specialist_instructions,
 )
-from opal.context_retrieval import get_context as resolve_context
-from opal.image_inspection import (
+from opal.knowledge.context_retrieval import get_context as resolve_context
+from opal.agentic_analysis.image_inspection import (
     MAX_VISION_IMAGE_SIZE,
     inspect_image as inspect_workspace_image,
     is_supported_image_name,
     validate_image_bytes,
 )
-from opal.document_inspection import (
+from opal.agentic_analysis.document_inspection import (
     inspect_document as inspect_workspace_document,
     validate_document_bytes,
 )
-from opal.literature_search import literature_search as run_literature_search
-from opal.investigation_notebook import read_investigation_notebook
-from opal.project_memory import CONTEXT_PREFIX, build_project_memory_view
-from opal.data_sensemaker import ingest_file, load_schema
-from opal import file_profiles
-from opal.task_executor import (
+from opal.agentic_analysis.literature_search import literature_search as run_literature_search
+from opal.agentic_analysis.investigation_notebook import read_investigation_notebook
+from opal.knowledge.project_memory import CONTEXT_PREFIX, build_project_memory_view
+from opal.knowledge import mycelium_model
+from opal.agentic_analysis.data_sensemaker import ingest_file, load_schema
+from opal.agentic_analysis import file_profiles
+from opal.agentic_analysis.task_executor import (
     differential_abundance,
     find_features_by_annotation,
     pca_analysis,
@@ -121,16 +122,16 @@ from opal.task_executor import (
     temporal_clustering,
     cross_omics_correlation,
 )
-from opal.analysis_capture import capture_analysis, analysis_input_scope, analysis_inputs_changed
-from opal.artifact_contracts import missing_experiment_proposal_fields
-from opal.pollinate import run_pollinate_impl
-from opal.reference_enrichment import (
+from opal.agentic_analysis.analysis_capture import capture_analysis, analysis_input_scope, analysis_inputs_changed
+from opal.agentic_analysis.artifact_contracts import missing_experiment_proposal_fields
+from opal.networking.pollinate import run_pollinate_impl
+from opal.knowledge.reference_enrichment import (
     enrich_reference_metadata,
     infer_dataset_derived_from,
     should_enrich_entry_type,
 )
-from opal.tag_taxonomy import TAG_ENTRY_TYPE, normalize_tag
-from opal import pathway_seeker
+from opal.knowledge.tag_taxonomy import TAG_ENTRY_TYPE, normalize_tag
+from opal.agentic_analysis import pathway_seeker
 
 
 @dataclass(frozen=True)
@@ -164,6 +165,10 @@ class ImageBearingToolResult:
 
 
 _TASK_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+# A full read lists the newest links that challenge or refine the record, each rationale cut short.
+MAX_QUALIFYING_LINKS = 3
+MAX_QUALIFYING_RATIONALE_CHARS = 300
 
 SESSION_LIFECYCLE_TOOL_NAMES = frozenset({
     "session_start",
@@ -595,7 +600,11 @@ def _write_workspace_file(
 
 
 def _redact_url_for_log(url: str) -> str:
-    parsed = urllib.parse.urlparse(url)
+    """Keep the scheme and network location; an unparseable URL becomes a marker so its call is still logged."""
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except ValueError:
+        return "<unparseable URL>"
     return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, "", "", "", ""))
 
 
@@ -622,7 +631,7 @@ def _list_workspace_files(data_dir: str, schema_dir: str) -> list[dict]:
                 "has_schema": has_schema,
                 # profile_state is domain-neutral (unlike has_schema, which
                 # is tabular-only) — every file gets one, per the file
-                # profile lifecycle in opal.file_profiles.
+                # profile lifecycle in opal.agentic_analysis.file_profiles.
                 "profile_state": file_profiles.state_for_hash(sha256_hex, schema_dir=schema_dir),
                 "size_bytes": os.path.getsize(full_path),
                 "sha256":     sha256_hex,
@@ -775,7 +784,7 @@ def file_profile_op(
         candidates  → none beyond file_path
 
     Resolves file_path via _resolve_data_path and delegates all envelope
-    persistence/validation to opal.file_profiles — this function only does
+    persistence/validation to opal.agentic_analysis.file_profiles — this function only does
     path resolution, JSON (de)serialization, and op dispatch.
     """
     resolved = _resolve_data_path(file_path, data_dir)
@@ -1455,6 +1464,12 @@ def build_tool_executors(
         `metadata.pending_review=True` so the user is aware of agent-
         generated artifacts before downstream agents consume them.
         """
+        from opal.distributed.linux_execution import require_scoped_python
+        if require_scoped_python() or store is None:
+            return json.dumps({"error": "declared_trial_inputs_required"})
+        with store.locked():
+            if store._index.has_protected_editions():
+                return json.dumps({"error": "declared_trial_inputs_required"})
         pre = _snapshot_data_dir(data_dir)
         try:
             result = subprocess.run(
@@ -1520,6 +1535,8 @@ def build_tool_executors(
         validate_store_write_type(entry_type)
         refs = _parse_derived_from(derived_from)
         metadata = json.loads(metadata_json) if metadata_json else {}
+        if not isinstance(metadata, dict) or any(key.startswith('federation_') for key in metadata):
+            raise ValueError("Record audience metadata is assigned by the trusted writer")
         # Artifact-contract floor (#74): a chat-created experiment_proposal must
         # name all six fields. Reject loudly without writing if any are missing
         # — the agent sees the named gaps and can correct or decline. Scoped to
@@ -1553,6 +1570,8 @@ def build_tool_executors(
                 metadata=metadata,
                 project_config=project_config,
             )
+        from opal.distributed.federation_readers import shared_basis
+        metadata.update(shared_basis(store))
         entry_id = store.write_entry(
             entry_type=entry_type, content=content,
             source_user=source_user, derived_from=refs, metadata=metadata, viewer=user_id or source_user,
@@ -1564,15 +1583,15 @@ def build_tool_executors(
         })
 
     def _exec_discover(task: str, user_id: str = '', mode: str = 'network') -> str:
-        from opal.network_context import discover
+        from opal.knowledge.network_context import discover
         return json.dumps(discover(store, user_id, task, mode=mode))
 
     def _exec_read_entries(context_ids: list[str], user_id: str = '', mode: str = 'network') -> str:
-        from opal.network_context import read_context_entries
+        from opal.knowledge.network_context import read_context_entries
         return json.dumps(read_context_entries(store, user_id, context_ids, mode=mode))
 
     def _exec_get_network_context(task: str, user_id: str = '', mode: str = 'network') -> str:
-        from opal.network_context import get_network_context
+        from opal.knowledge.network_context import get_network_context
         return json.dumps(get_network_context(store, user_id, task,
                                              workspace_id=store.store_path.parent.name, mode=mode))
 
@@ -1589,7 +1608,33 @@ def build_tool_executors(
             return json.dumps({
                 "error": {"code": "not_found", "message": "Entry not found."}
             })
-        return json.dumps(entry.to_dict(), indent=2)
+        payload = entry.to_dict()
+        _add_qualified_by(payload, entry.entry_id, user_id)
+        return json.dumps(payload, indent=2, sort_keys=True)
+
+    def _add_qualified_by(payload: dict, entry_id: str, user_id: str) -> None:
+        """Add `qualified_by` when later evidence challenges or refines the record, after the lower
+        layer has built the read, so retrieval modules never import the scientific model."""
+        from opal.knowledge.scientific_premises import premise_state
+        payload.update(premise_state(store).qualification(entry_id, user_id))
+        links = mycelium_model.qualification_index(store, user_id).get(entry_id)
+        if not links:
+            return
+        payload["qualified_by"] = {
+            "links": [_qualifying_link(link) for link in links[:MAX_QUALIFYING_LINKS]],
+            "more": len(links) > MAX_QUALIFYING_LINKS,
+        }
+
+    def _qualifying_link(link: dict) -> dict:
+        rendered = {
+            "relationship_id": link["relationship_id"],
+            "predicate": link["predicate"],
+            "source": CONTEXT_PREFIX + link["source_id"],
+            "rationale": link["rationale"][:MAX_QUALIFYING_RATIONALE_CHARS],
+        }
+        if link["pending_review"]:
+            rendered["pending_review"] = True
+        return rendered
 
     def _exec_store_read(
         user_id: str = "",
@@ -1606,7 +1651,10 @@ def build_tool_executors(
         )
         entries.sort(key=lambda entry: (entry.timestamp, entry.entry_id), reverse=True)
         bounded_limit = _bounded_read_limit(limit, default=100, maximum=500)
-        return json.dumps([e.to_dict() for e in entries[:bounded_limit]], indent=2)
+        from opal.knowledge.scientific_premises import premise_state
+        premises = premise_state(store)
+        return json.dumps([{**e.to_dict(), **premises.qualification(e.entry_id, user_id)}
+                           for e in entries[:bounded_limit]], indent=2, sort_keys=True)
 
     def _exec_store_get(entry_id: str, user_id: str = "") -> str:
         return _visible_entry_result(entry_id, user_id)
@@ -1645,7 +1693,8 @@ def build_tool_executors(
 
         Filters:
           - contains:    optional case-insensitive substring; binary
-                         include/exclude against tldr + content
+                         include/exclude against tldr + content + any
+                         revised wording
           - entry_type:  default "finding"
           - source_user: optional ("system", "jeff", "lummy")
           - since:       ISO8601 — only entries newer than this
@@ -1653,7 +1702,8 @@ def build_tool_executors(
 
         Returns:
           List of {entry_id, entry_type, source_user, timestamp, tldr,
-          metadata: {task_id, notebook_path, tool_chain, runtime_seconds}}
+          metadata: {task_id, notebook_path, tool_chain, runtime_seconds},
+          and revised when its author's merge reworded a hypothesis or question}
           sorted by timestamp DESC (most recent first). Stale entries
           excluded. The full TLDR is returned uncapped — that's the
           ranking signal.
@@ -1676,11 +1726,12 @@ def build_tool_executors(
                 continue
             md   = e.metadata or {}
             tldr = md.get("tldr") or ""
+            revision = revised_text(e.entry_type, md)
             if needle:
-                haystack = f"{tldr}\n{e.content}".lower()
+                haystack = f"{tldr}\n{e.content}\n{revision}".lower()
                 if needle not in haystack:
                     continue
-            rows.append({
+            row = {
                 "entry_id":    e.entry_id,
                 "entry_type":  e.entry_type,
                 "source_user": e.source_user,
@@ -1697,10 +1748,27 @@ def build_tool_executors(
                     "tag":             md.get("tag"),
                     "origin":          md.get("origin"),
                 },
-            })
+            }
+            # A tldr was written from the original wording, so an author's revision travels beside it.
+            if revision:
+                row["revised"] = revision
+            if e.source_user == "remote_import":
+                from opal.distributed.relay_import import mirror_origin
+                origin = mirror_origin(e)
+                if origin:
+                    row["origin"] = origin
+                    row["tldr"] = e.content
+            rows.append(row)
         rows.sort(key=lambda r: r["timestamp"], reverse=True)
         bounded_limit = _bounded_read_limit(limit, default=50, maximum=100)
-        return json.dumps(rows[:bounded_limit], indent=2)
+        returned = rows[:bounded_limit]
+        qualified_ids = mycelium_model.qualification_index(store, user_id)
+        from opal.knowledge.scientific_premises import premise_state
+        premises = premise_state(store)
+        for row in returned:
+            row.update(premises.qualification(row["entry_id"], user_id))
+        _mark_qualified(returned, qualified_ids, lambda row: row["entry_id"])
+        return json.dumps(returned, indent=2)
 
     def _exec_get_finding(entry_id: str, user_id: str = "") -> str:
         """Full content + metadata for a single finding. Use after
@@ -1708,10 +1776,39 @@ def build_tool_executors(
         return _visible_entry_result(entry_id, user_id)
 
     def _exec_get_project_memory(user_id: str = "", limit: int = 200) -> str:
-        return json.dumps(
-            build_project_memory_view(store, user_id, limit=limit),
-            indent=2,
-        )
+        view = build_project_memory_view(store, user_id, limit=limit)
+        qualified_ids = mycelium_model.qualification_index(store, user_id)
+        _mark_qualified(view["records"], qualified_ids, _context_entry_id)
+        _mark_qualified(view["thread_frontier"]["threads"], qualified_ids, _context_entry_id)
+        return json.dumps(view, indent=2)
+
+    def _context_entry_id(row: dict) -> str:
+        return row["context_id"].removeprefix(CONTEXT_PREFIX)
+
+    def _mark_qualified(rows: list[dict], qualified_ids, entry_id_of) -> None:
+        """Flag each row whose record later evidence challenges or refines, so a reader opens it first."""
+        for row in rows:
+            if entry_id_of(row) in qualified_ids:
+                row["qualified"] = True
+
+    def _exec_get_scientific_model(user_id: str = "", format: str = "json", topic: str = "") -> str:
+        """Read the viewer-scoped scientific model from current records and current objectives."""
+        from opal.knowledge.planning_report import observe_model_view
+
+        if format not in ("json", "markdown"):
+            return json.dumps({"error": {"code": "invalid_format", "message": "format must be json or markdown"}})
+        current_config = project_config.reload() if project_config is not None else None
+        with store.locked():
+            view = mycelium_model.build_model_view(store, current_config, user_id)
+            if topic:
+                try:
+                    view = mycelium_model.topic_view(view, topic.removeprefix(CONTEXT_PREFIX))
+                except mycelium_model.ModelError as error:
+                    return json.dumps({"error": {"code": "not_found", "message": str(error)}})
+            observe_model_view(store, view)
+        if format == "markdown":
+            return mycelium_model.render_model_markdown(view)
+        return json.dumps(mycelium_model.model_view_json(view), indent=2)
 
     def _exec_get_context(
         context_id: str,
@@ -1724,7 +1821,9 @@ def build_tool_executors(
             context_id,
             include_provenance=include_provenance,
         )
-        return json.dumps(result, indent=2)
+        if "entry" in result:
+            _add_qualified_by(result, result["entry"]["entry_id"], user_id)
+        return json.dumps(result, indent=2, sort_keys=True)
 
     def _exec_get_context_evidence(
         context_id: str,
@@ -1800,28 +1899,31 @@ def build_tool_executors(
         )
 
     def _exec_review_entry(entry_id: str, user_id: str, note: str = "") -> str:
-        """ADR-008: clear pending_review on a system-generated entry.
-        Stamps reviewed_by + reviewed_at; refuses if the entry is missing
-        or was never pending_review (no-op rather than error)."""
-        from datetime import datetime as _dt, timezone as _tz
-        try:
-            entry = store.get_visible_entry(entry_id, user_id)
-        except KeyError:
-            return json.dumps({"status": "error", "reason": f"no entry {entry_id}"})
-        if entry is None:
-            return json.dumps({"status": "error", "reason": f"no entry {entry_id}"})
-        if not (entry.metadata or {}).get("pending_review"):
-            return json.dumps({
-                "status": "no-op", "entry_id": entry_id,
-                "reason": "entry is not pending review",
-            })
-        updates = dict(pending_review=False, reviewed_by=user_id, reviewed_at=_dt.now(_tz.utc).isoformat())
-        if note:
-            updates['review_note'] = note[:500]
-        store.update_entry_metadata_fields(entry_id, updates)
-        return json.dumps({
-            "status": "reviewed", "entry_id": entry_id, "reviewed_by": user_id,
-        })
+        """Acknowledge a visible pending entry and bind an authorized local review to its exact version."""
+        from opal.knowledge.authoritative_changes import can_clear_finding, effective_version
+
+        with store.locked():
+            try:
+                entry = store.get_visible_entry(entry_id, user_id)
+            except KeyError:
+                entry = None
+            if entry is None:
+                return json.dumps({"status": "error", "reason": f"no entry {entry_id}"})
+            if entry.source_user == "remote_import" and entry.metadata.get("remote"):
+                return json.dumps({"status": "no-op", "entry_id": entry_id,
+                                   "reason": "the origin controls review of this mirror"})
+            if not entry.metadata.get("pending_review"):
+                return json.dumps({"status": "no-op", "entry_id": entry_id,
+                                   "reason": "entry is not pending review"})
+            updates = dict(pending_review=False, reviewed_by=user_id, reviewed_at=datetime.now(timezone.utc).isoformat())
+            if note:
+                updates["review_note"] = note[:500]
+            clearance = None
+            if can_clear_finding(store, project_config, user_id, entry):
+                clearance = dict(kind="review_entry", actor=user_id, version=effective_version(entry),
+                                 at=updates["reviewed_at"])
+            store.update_entry_metadata_fields(entry_id, updates, change_context=clearance)
+        return json.dumps({"status": "reviewed", "entry_id": entry_id, "reviewed_by": user_id})
 
     def _exec_tag_entry(
         tag: str,
@@ -1889,8 +1991,8 @@ def build_tool_executors(
         return json.dumps(ack, indent=2)
 
     def _exec_run_investigation(question: str, user_id: str) -> str:
-        from opal.background_investigator import TaskScope
-        from opal.investigation_factory import make_investigator
+        from opal.agentic_analysis.background_investigator import TaskScope
+        from opal.agentic_analysis.investigation_factory import make_investigator
 
         investigator_cfg = getattr(project_config, "background_investigator", {}) or {}
         workspace_instructions = background_tool_instructions(project_config)
@@ -1947,14 +2049,14 @@ def build_tool_executors(
         })
 
     def _exec_biocyc_query(question: str) -> str:
-        from opal.external_skill import run_biocyc_query
+        from opal.agentic_analysis.external_skill import run_biocyc_query
 
         workspace_root = store.store_path.parent
         tool_log_path = workspace_root / "external_tools" / "biocyc.jsonl"
         return run_biocyc_query(question, tool_log_path=tool_log_path)
 
     def _exec_genome_scale_modeling(question: str) -> str:
-        from opal.external_skill import run_genome_scale_modeling
+        from opal.agentic_analysis.external_skill import run_genome_scale_modeling
 
         workspace_root = store.store_path.parent
         tool_log_path = (
@@ -1967,7 +2069,7 @@ def build_tool_executors(
         )
 
     def _exec_afm_pfm(question: str) -> str:
-        from opal.external_skill import run_afm_pfm
+        from opal.agentic_analysis.external_skill import run_afm_pfm
 
         workspace_root = store.store_path.parent
         tool_log_path = workspace_root / "external_tools" / "afm_pfm.jsonl"
@@ -2012,6 +2114,7 @@ def build_tool_executors(
         "search_findings":            _exec_search_findings,
         "get_finding":                _exec_get_finding,
         "get_project_memory":         _exec_get_project_memory,
+        "get_scientific_model":       _exec_get_scientific_model,
         "get_context":                _exec_get_context,
         "get_context_evidence":       _exec_get_context_evidence,
         "get_investigation_notebook": _exec_get_investigation_notebook,
@@ -2108,6 +2211,7 @@ def wrap_for_session(
                 "search_findings",
                 "get_finding",
                 "get_project_memory",
+                "get_scientific_model",
                 "get_context",
                 "get_context_evidence",
             }:
@@ -2176,7 +2280,7 @@ CAPABILITY_DEFINITIONS: list[dict] = [
         }, "required": ["task"]}}},
     {"type": "function", "function": {
         "name": "read_entries",
-        "description": "Read a bounded set of authoritative context sources by known ctx keys or entry IDs; unavailable and over-budget records are explicit.",
+        "description": "Read a bounded set of authoritative context sources by known ctx keys or entry IDs; unavailable and over-budget records are explicit. A hypothesis or question its author reworded carries `revised`, its current wording, beside the original content.",
         "parameters": {"type": "object", "properties": {
             "context_ids": {"type": "array", "items": {"type": "string"}, "description": "At most 100 known source IDs."}
         }, "required": ["context_ids"]}}},
@@ -2620,7 +2724,7 @@ CAPABILITY_DEFINITIONS: list[dict] = [
         "name": "store_write",
         "description": "Write a typed entry to the shared project knowledge store.",
         "parameters": {"type": "object", "properties": {
-            "entry_type": {"type": "string", "description": "One of: dataset, observation, interpretation, hypothesis, finding, open_question, recommendation, experiment_proposal, task, relationship. background_task is reserved for the scheduler; preserve deferred requests as recorded turns or open_question entries."},
+            "entry_type": {"type": "string", "description": "One of: dataset, observation, interpretation, hypothesis, finding, open_question, recommendation, experiment_proposal, task, relationship, concept. A concept's first content line is its name; the rest defines its meaning and scope. background_task is reserved for the scheduler; preserve deferred requests as recorded turns or open_question entries."},
             "content": {"type": "string"},
             "source_user": {"type": "string", "description": "Who produced this (jeff, lummy, system)."},
             "derived_from": {"type": "string", "description": "Comma-separated existing knowledge-store entry IDs only. Never pass filenames or paths; name raw source files in content and omit this field when no dataset entry exists.", "default": ""},
@@ -2645,7 +2749,13 @@ CAPABILITY_DEFINITIONS: list[dict] = [
     }},
     {"type": "function", "function": {
         "name": "store_get",
-        "description": "Get a single entry by ID from the knowledge store.",
+        "description": (
+            "Get a single entry by ID from the knowledge store. "
+            "When later evidence challenges or refines the record, qualified_by "
+            "lists up to three of the newest such links, each with its source ctx "
+            "key, and more says whether there are others; check them before "
+            "presenting the record as current."
+        ),
         "parameters": {"type": "object", "properties": {
             "entry_id": {"type": "string"},
         }, "required": ["entry_id"]},
@@ -2957,7 +3067,9 @@ CAPABILITY_DEFINITIONS: list[dict] = [
             "TLDR + metadata. This is a structured-filter primitive, NOT "
             "a search engine: no scoring, no semantic ranking — that's "
             "your job. Read the returned TLDRs and decide relevance using "
-            "the user's question and conversation context. Each candidate "
+            "the user's question and conversation context. A hypothesis or "
+            "question its author reworded carries `revised`, its current "
+            "wording, which supersedes its TLDR. Each candidate "
             "includes an entry_id; resolve selected current candidates with "
             "get_context(context_id='ctx:<entry_id>') for authoritative content. "
             "Do not use get_finding for ordinary current retrieval; it is a "
@@ -2965,10 +3077,12 @@ CAPABILITY_DEFINITIONS: list[dict] = [
             "Request provenance only when relationships help, then call "
             "get_context_evidence(context_id='ctx:<entry_id>') when stored "
             "notebook evidence is available. ALWAYS call this before answering a 'what did we "
-            "find / conclude' question."
+            "find / conclude' question. "
+            "A row carries qualified=true when later evidence challenges or "
+            "refines its record; open it before relying on it."
         ),
         "parameters": {"type": "object", "properties": {
-            "contains":    {"type": "string", "default": "", "description": "Optional case-insensitive substring filter against tldr + content. Binary include/exclude (no scoring). Leave empty to get all entries matching the structured filters."},
+            "contains":    {"type": "string", "default": "", "description": "Optional case-insensitive substring filter against tldr + content + any revised wording. Binary include/exclude (no scoring). Leave empty to get all entries matching the structured filters."},
             "entry_type":  {"type": "string", "default": "finding", "description": "Filter by entry type. Default 'finding'."},
             "source_user": {"type": "string", "default": "", "description": "Filter by source_user (e.g. 'jeff', 'system')."},
             "since":       {"type": "string", "default": "", "description": "ISO8601 timestamp; only return entries newer than this."},
@@ -2983,7 +3097,11 @@ CAPABILITY_DEFINITIONS: list[dict] = [
             "legacy finding-record shape. For candidates returned by "
             "search_findings, use get_context(context_id='ctx:<entry_id>') "
             "so current visibility, staleness, attribution, and bounded "
-            "provenance remain connected."
+            "provenance remain connected. "
+            "When later evidence challenges or refines the record, qualified_by "
+            "lists up to three of the newest such links, each with its source ctx "
+            "key, and more says whether there are others; check them before "
+            "presenting the record as current."
         ),
         "parameters": {"type": "object", "properties": {
             "entry_id": {"type": "string"},
@@ -2998,10 +3116,30 @@ CAPABILITY_DEFINITIONS: list[dict] = [
             "A separate thread_frontier contains at most 20 latest Pollinate "
             "thread routes without displacing records; resolve a selected "
             "thread context_id for its full synthesis and provenance. The "
-            "tool is read-only and performs no relevance ranking."
+            "tool is read-only and performs no relevance ranking. "
+            "A row carries qualified=true when later evidence challenges or "
+            "refines its record; open it before relying on it."
         ),
         "parameters": {"type": "object", "properties": {
             "limit": {"type": "integer", "default": 200, "description": "Maximum routing records to return; clamped to 1-500."},
+        }},
+    }},
+    {"type": "function", "function": {
+        "name": "get_scientific_model",
+        "description": (
+            "Return the project's scientific model: objectives, concepts with "
+            "definitions, questions and Pollinate threads, and labeled "
+            "relationships (concerns, subtopic_of, addresses, requires, "
+            "supports, challenges, refines, related_to) with their rationale. "
+            "Pass topic (a concept, question or thread entry ID) for that "
+            "topic's direct connections. Each node and linked record carries a "
+            "ctx: key; resolve it with get_context or get_finding to read the "
+            "original evidence. Edges marked needs_reassessment rest on stale "
+            "or superseded records. Read-only; no LLM call."
+        ),
+        "parameters": {"type": "object", "properties": {
+            "format": {"type": "string", "enum": ["json", "markdown"], "default": "json"},
+            "topic": {"type": "string", "default": "", "description": "Optional entry ID or ctx: key to focus on."},
         }},
     }},
     {"type": "function", "function": {
@@ -3013,7 +3151,11 @@ CAPABILITY_DEFINITIONS: list[dict] = [
             "either ctx:<entry_id> or the raw entry ID. This read-only tool "
             "does not retrieve notebook contents; use "
             "get_context_evidence when available_details advertises "
-            "investigation_notebook."
+            "investigation_notebook. "
+            "When later evidence challenges or refines the record, qualified_by "
+            "lists up to three of the newest such links, each with its source ctx "
+            "key, and more says whether there are others; check them before "
+            "presenting the record as current."
         ),
         "parameters": {"type": "object", "properties": {
             "context_id": {"type": "string"},

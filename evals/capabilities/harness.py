@@ -39,10 +39,10 @@ from typing import Any, Callable
 
 import yaml
 
-from opal.background_investigator import BackgroundInvestigator
-from opal.investigation_factory import make_investigator
+from opal.agentic_analysis.background_investigator import BackgroundInvestigator
+from opal.agentic_analysis.investigation_factory import make_investigator
 from opal.background_worker import BackgroundWorker
-from opal.knowledge_store import Entry, KnowledgeStore
+from opal.knowledge.knowledge_store import Entry, KnowledgeStore
 from opal.project_config import ProjectConfig
 from opal.session_integration import SessionManager
 from opal.tool_executors import (
@@ -193,6 +193,7 @@ class CapabilityWorkspace:
             self.registry,
             build_investigator=_build_investigator,
             config={"enabled": True, "poll_interval_s": 1, "stale_threshold_s": 1800},
+            raise_workspace_errors=True,
         )
         return worker.tick()
 
@@ -497,7 +498,9 @@ def _shim_session_record_turn(
         if tool_names else []
     )
     if role == "user":
-        ws.session_mgr.record_user_turn(user_id, content)
+        prepared_updates = ws.session_mgr.record_user_turn(user_id, content)
+        if prepared_updates:
+            return json.dumps({"recorded": True, "prepared_updates": prepared_updates})
     else:
         ws.session_mgr.record_assistant_turn(user_id, content, tool_calls)
     return json.dumps({"recorded": True})

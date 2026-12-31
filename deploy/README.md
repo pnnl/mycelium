@@ -262,3 +262,59 @@ so don't leave it broken for long — you'll fill the log.
 **Need to disable auto-start.**
 `sudo systemctl disable opal-server` — service stays stopped across reboots
 until you `enable` again.
+
+## Adaptive investigator operation
+
+Foreground `run_investigation`, the background worker, the investigation CLI,
+and the capability evaluation harness now construct investigators through one
+selector. Adaptive execution is the default. The original
+`BackgroundInvestigator` and shared `agent_loop` remain available as the
+baseline, selected with `OPAL_INVESTIGATOR_MODE=baseline`.
+
+Adaptive execution maintains a bounded working account of evidence, unresolved
+questions, source use, and the next decision. It revisits that account after
+three tool actions or a failed action. The investigator can retrieve additional
+shared context as dependencies emerge. Checkpoints use ordinary investigator
+turns; they do not add an independent planner call.
+
+The final two investigator turns retain tools for validation and publication.
+Reports declare `complete`, `partial`, or `blocked`, with named remaining work
+for unfinished outcomes. A run without a saved report is a failed queue
+execution, with its audit notebook retained. A saved partial/blocked report
+completes queue execution but its scientific resolution stays visible in the
+foreground response, finding, queue metadata, notebook, and prepared delivery.
+
+Conversation capture, quiet-period intent review, and task creation are
+unchanged. Adaptive receives the same explicit and inferred scopes as the
+baseline; it does not change when follow-up work is authorized or scheduled.
+
+### Bounds and concurrency
+
+The integration replaces the experimental process-wide request monkeypatch
+with a context-local budget at the existing Bedrock request boundary.
+Concurrent investigations have independent budgets. Synchronous nested model
+calls and the existing AnyIO specialist thread boundary share the originating
+context; unrelated requests remain unbudgeted by this policy.
+
+Defaults match the repeated SubTap experiment: 36 logical model requests,
+8,000,000 conservative admission tokens, a 1,200-second request-start window,
+and a 128,000-token output ceiling. Two requests, 500,000 admission tokens, and
+120 seconds are reserved for finishing within that total. The existing caller
+iteration limit remains in force. Admission tokens count serialized request
+bytes plus requested maximum output; actual provider usage is recorded
+separately. These are not dollar limits or hard cancellation deadlines:
+in-flight calls/tools can finish after the deadline, and SDK retries are not
+separate logical requests.
+
+### Rollback
+
+Set `OPAL_INVESTIGATOR_MODE=baseline` in the EC2 service environment file
+(`/home/ec2-user/opal/.env`) and restart `opal-server`. Use
+`OPAL_INVESTIGATOR_MODE=adaptive` to restore adaptive execution. The mode is
+logged at service startup, and unknown values fail validation. Preserve all
+other environment values and let active work drain before a restart.
+
+The switch changes investigator execution only. It retains the corrected
+queue rule that a missing report cannot count as successful execution and
+continues to render stored partial/blocked outcomes. Historical baseline
+findings without outcome metadata retain their existing rendering.

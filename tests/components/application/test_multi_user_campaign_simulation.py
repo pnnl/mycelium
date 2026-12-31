@@ -9,7 +9,7 @@ How: two tests share the same artifact schema and acceptance reducers.
 rehearsal (first two scheduled sessions, three turns each, grade one
 thread + the sprint) so harness wiring can be validated before paying
 the full grading cost. ``test_campaign_v1_full_benchmark`` runs the
-canonical ``simulator/configs/simulation.yaml`` schedule with all
+canonical ``evals/simulator/configs/simulation.yaml`` schedule with all
 threads graded, then asserts the AC6 team-level claim or marks
 expected-red via ``pytest.xfail`` with the upstream blocker id.
 
@@ -53,8 +53,8 @@ for p in (REPO_ROOT, SRC_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from simulator.network import NetworkSimulator  # noqa: E402
-from simulator.graders import (  # noqa: E402
+from evals.simulator.network import NetworkSimulator  # noqa: E402
+from evals.simulator.graders import (  # noqa: E402
     grade_cross_user_flow_logic,
     grade_session_completeness,
     safe_grade_sprint,
@@ -62,7 +62,7 @@ from simulator.graders import (  # noqa: E402
 )
 from opal.core_utils import llm_available  # noqa: E402
 
-CANONICAL_CONFIG = REPO_ROOT / "simulator" / "configs" / "simulation.yaml"
+CANONICAL_CONFIG = REPO_ROOT / "evals" / "simulator" / "configs" / "simulation.yaml"
 TURN_REF_RE = re.compile(r"\bTurn\s+\d+\b", re.IGNORECASE)
 
 skip_no_llm = pytest.mark.skipif(
@@ -418,7 +418,7 @@ def test_campaign_v1_light_rehearsal(tmp_path):
 def test_campaign_v1_full_benchmark():
     """First application-level benchmark of OPAL-PPI's collaborative claim.
 
-    Runs the canonical ``simulator/configs/simulation.yaml`` (currently the
+    Runs the canonical ``evals/simulator/configs/simulation.yaml`` (currently the
     three active Jeff/Lummy sessions), grades every session thread plus the
     sprint, and asserts AC1-AC6. AC6 either passes outright (the LLM grader
     saw a novel cross-user result) or marks expected-red via ``pytest.xfail``

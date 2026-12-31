@@ -32,19 +32,20 @@ def _status_error(cls, status: int, message: str = "provider message"):
 def test_env_file_fills_gaps_but_never_overrides(tmp_path, monkeypatch):
     """A variable already in the environment keeps its value; the file's other
     lines, including export-prefixed and quoted ones, are set, and comments are
-    skipped."""
+    skipped, even one that holds an assignment."""
     monkeypatch.setenv("OPAL_LLM_PROVIDER", "bedrock")
     for name in ("CHECK_LLM_TEST_A", "CHECK_LLM_TEST_B"):
         monkeypatch.setenv(name, "")  # registers the name, so monkeypatch removes what the file sets
         monkeypatch.delenv(name)
     env = tmp_path / ".env"
-    env.write_text('# comment\nOPAL_LLM_PROVIDER=anthropic\nexport CHECK_LLM_TEST_A="quoted"\nCHECK_LLM_TEST_B=plain\n')
+    env.write_text('# comment\n#CHECK_LLM_TEST_C=off\nOPAL_LLM_PROVIDER=anthropic\nexport CHECK_LLM_TEST_A="quoted"\nCHECK_LLM_TEST_B=plain\n')
 
     loaded = load_env_file(env)
 
     assert sorted(loaded) == ["CHECK_LLM_TEST_A", "CHECK_LLM_TEST_B"]
     assert os.environ["OPAL_LLM_PROVIDER"] == "bedrock"
     assert os.environ["CHECK_LLM_TEST_A"] == "quoted"
+    assert os.environ["CHECK_LLM_TEST_B"] == "plain"
 
 
 def test_provider_host_follows_the_provider():

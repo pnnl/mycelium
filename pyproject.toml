@@ -1,8 +1,10 @@
 [tool.pytest.ini_options]
 pythonpath = [".", "src"]
 norecursedirs = [".claude", "bundles"]
+# Bare `pytest` at the root collects only these suites; name other paths explicitly.
+testpaths = ["tests", "evals"]
 markers = [
-    "gate: release gate — pure logic, no LLM, fast. Runs every commit.",
+    "gate: default deterministic tests without LLM calls. See AGENTS.md for when to run the full gate.",
     "regression: release-gate LLM evals — costs money, run pre-deploy.",
     "extended: non-blocking exploratory and instability probes, run on demand.",
     "benchmark: distributional metrics over N runs — nightly + paper figures.",

@@ -38,9 +38,9 @@ import pytest
 
 from opal.core_utils import llm_credentials_configured
 from opal.intent_review import review_user_intent
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.session_integration import SessionManager
-from opal.tag_taxonomy import CANONICAL_USER_TAGS
+from opal.knowledge.tag_taxonomy import CANONICAL_USER_TAGS
 
 
 pytestmark = [pytest.mark.regression, pytest.mark.eval_core]

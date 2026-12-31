@@ -13,6 +13,8 @@ interpreter and is bounded by policy rather than by this resolver.
 
 from __future__ import annotations
 
+import builtins
+import os
 import sys
 from pathlib import Path
 
@@ -86,27 +88,63 @@ def test_absolute_path_inside_the_workspace_still_resolves(two_pilots):
     assert _resolve_data_path(inside, two_pilots["alpha"]) == inside
 
 
-def test_escape_is_refused_before_existence_is_checked(two_pilots):
-    """A path outside the workspace raises the escape error even when no such
-    file exists, so the resolver cannot be used to probe the host filesystem
-    for which paths are present.
+def test_escape_is_refused_before_existence_is_checked(two_pilots, monkeypatch):
+    """A path outside the workspace is refused in the same words whether or not
+    the file exists, relative or absolute, and the resolver never looks the file
+    up by stat, lstat, access or open, so it cannot be used to probe the host
+    filesystem for which paths are present. Nor does it look up another pilot's
+    file when dropping a leading `data/` is what takes the path outside. A lookup
+    inside the workspace shows that lookups are recorded.
     """
-    with pytest.raises(DataPathEscapeError):
-        _resolve_data_path("../../nonexistent-probe-target", two_pilots["alpha"])
+    looked_up = set()
+
+    def recording(lookup):
+        def record_and_look_up(path, *args, **kwargs):
+            looked_up.add(os.path.normpath(str(path)))
+            return lookup(path, *args, **kwargs)
+        return record_and_look_up
+
+    def refusal(folder, name):
+        with pytest.raises(DataPathEscapeError) as refused:
+            _resolve_data_path(f"{folder}/{name}", two_pilots["alpha"])
+        return str(refused.value).replace(name, "NAME")
+
+    for module, lookup in ((os, "stat"), (os, "lstat"), (os, "access"), (builtins, "open")):
+        monkeypatch.setattr(module, lookup, recording(getattr(module, lookup)))
+    outside_files = {
+        str(two_pilots["root"] / ".env"),
+        str(two_pilots["root"] / "nonexistent-probe-target"),
+        str(two_pilots["beta"] / "private.csv"),
+    }
+
+    own_file = _resolve_data_path("mine.csv", two_pilots["alpha"])
+
+    assert own_file in looked_up
+    for outside in ("../..", str(two_pilots["root"])):
+        assert refusal(outside, ".env") == refusal(outside, "nonexistent-probe-target")
+    with pytest.raises((DataPathEscapeError, FileNotFoundError)):
+        _resolve_data_path("data/../pilot_beta/private.csv", two_pilots["alpha"])
+    assert not looked_up & outside_files
 
 
-def test_redundant_data_prefix_is_still_tolerated(tmp_path):
+def test_redundant_data_prefix_is_still_tolerated(tmp_path, two_pilots):
     """The documented 'data/...' phrasing the instructions teach the agent still
-    resolves; hardening the resolver did not break the tolerance that stops it
-    double-joining the data directory.
+    resolves, both when the data directory is itself named data and when it is
+    named for its workspace; hardening the resolver did not break the tolerance
+    that stops it double-joining the data directory. Dropping the prefix cannot
+    reach another pilot's file.
     """
     data_dir = tmp_path / "data"
     (data_dir / "proteomics").mkdir(parents=True)
     (data_dir / "proteomics" / "foo.csv").write_text("x\n")
 
     resolved = _resolve_data_path("data/proteomics/foo.csv", str(data_dir))
+    in_workspace = _resolve_data_path("data/mine.csv", two_pilots["alpha"])
 
     assert Path(resolved).read_text() == "x\n"
+    assert Path(in_workspace).read_text() == "a,b\n1,2\n"
+    with pytest.raises((DataPathEscapeError, FileNotFoundError)):
+        _resolve_data_path("data/../pilot_beta/private.csv", two_pilots["alpha"])
 
 
 def test_subdirectories_inside_the_workspace_still_resolve(tmp_path):

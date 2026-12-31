@@ -8,24 +8,28 @@ Out of scope: live NCBI connectivity and Claude's model-driven tool choice.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import http.client
 import threading
+import time
 import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from opal import literature_search as literature
-from opal.literature_search import (
+from opal.agentic_analysis import literature_search as literature
+from opal.agentic_analysis.literature_search import (
     MAX_PROVIDER_RESPONSE_BYTES,
     ProviderFailure,
     PubMedClient,
     RequestRateLimiter,
 )
+from opal.workspace import WorkspaceRegistry
 
 pytestmark = pytest.mark.gate
 
@@ -374,8 +378,13 @@ def test_production_transport_rejects_oversized_provider_responses(monkeypatch):
     assert requested_sizes == [MAX_PROVIDER_RESPONSE_BYTES + 1]
 
 
-def test_provider_credentials_are_optional_and_never_enter_provenance(monkeypatch):
-    """Configured NCBI contact fields reach requests but API secrets are absent from returned provenance."""
+def test_provider_credentials_are_optional_and_never_enter_provenance(monkeypatch, caplog, capsys):
+    """Configured NCBI contact fields reach requests but stay out of results, logs and printed output.
+
+    Every simulated failure carries the full request URL, which holds both the
+    API key and the contact email, so an error that quotes its cause exposes them.
+    """
+    caplog.set_level("DEBUG")
     monkeypatch.setenv("NCBI_EUTILS_EMAIL", "opal@example.org")
     monkeypatch.setenv("NCBI_API_KEY", "secret-provider-key")
     urls = []
@@ -385,12 +394,35 @@ def test_provider_credentials_are_optional_and_never_enter_provenance(monkeypatc
         urls.append(url)
         return json.dumps(responses.pop(0)).encode()
 
+    def refused(url: str, _timeout: float) -> bytes:
+        raise urllib.error.HTTPError(url, 403, f"Forbidden: {url}", None, None)
+
+    def unreachable(url: str, _timeout: float) -> bytes:
+        raise urllib.error.URLError(f"cannot reach {url}")
+
+    def disconnected(url: str, _timeout: float) -> bytes:
+        raise ConnectionResetError(f"reset while reading {url}")
+
+    def timed_out(url: str, _timeout: float) -> bytes:
+        raise TimeoutError(f"no answer from {url}")
+
+    def unreadable(url: str, _timeout: float) -> bytes:
+        return f"cannot serve {url}".encode()
+
     result = _search_with_transport(transport, max_results=1)
+    failures = [
+        _search_with_transport(failing_transport)
+        for failing_transport in (refused, unreachable, disconnected, timed_out, unreadable)
+    ]
     request_query = _query_parameters(urls[0])
+    printed = capsys.readouterr()
+    exposed_text = json.dumps([result, *failures]) + caplog.text + printed.out + printed.err
 
     assert request_query["email"] == ["opal@example.org"]
     assert request_query["api_key"] == ["secret-provider-key"]
-    assert "secret-provider-key" not in json.dumps(result)
+    assert [failure["status"] for failure in failures] == ["error"] * 5
+    assert "secret-provider-key" not in exposed_text
+    assert "example.org" not in exposed_text
 
 
 def test_rate_limiter_interval_arithmetic_uses_the_configured_rate():
@@ -417,32 +449,40 @@ def test_rate_limiter_interval_arithmetic_uses_the_configured_rate():
 
 
 def test_process_rate_limiter_serializes_concurrent_reservations():
-    """Threads reaching the limiter together reserve distinct provider intervals under one lock."""
-    clock = {"now": 0.0}
-    sleeps = []
+    """Threads reaching the limiter together reserve distinct provider intervals under one lock.
+
+    Every thread keeps its own simulated time, starting at zero, so its time when
+    the wait returns is when its request would start. Reading that clock takes a
+    moment of real time, which makes threads that are not kept apart overlap and
+    start together. At two requests per second, six starts are 0.5 seconds apart.
+    """
+    simulated_time = threading.local()
     start_barrier = threading.Barrier(6)
 
+    def read_clock_slowly() -> float:
+        time.sleep(0.02)
+        return simulated_time.now
+
     def sleep(seconds: float) -> None:
-        sleeps.append(seconds)
-        clock["now"] += seconds
+        simulated_time.now += seconds
 
     limiter = RequestRateLimiter(
         2.0,
-        monotonic=lambda: clock["now"],
+        monotonic=read_clock_slowly,
         sleep=sleep,
     )
 
-    def reserve() -> None:
+    def reserve() -> float:
+        simulated_time.now = 0.0
         start_barrier.wait()
         limiter.wait()
+        return simulated_time.now
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         futures = [pool.submit(reserve) for _ in range(6)]
-        for future in futures:
-            future.result()
+        start_times = [future.result() for future in futures]
 
-    assert sleeps == [0.5] * 5
-    assert clock["now"] == 2.5
+    assert sorted(start_times) == [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
 
 
 def test_pubmed_error_record_cannot_become_a_blank_successful_citation():
@@ -502,9 +542,18 @@ def test_pubmed_query_messages_are_preserved_and_fatal_errors_are_classified():
 
 
 def test_literature_search_is_core_public_and_investigator_capability(monkeypatch, tmp_path):
-    """The canonical executor is exposed directly to clients and to every investigator without becoming a specialist pack."""
-    from opal.capability_registry import BACKGROUND, MCP_PUBLIC, capabilities_for
-    from opal.knowledge_store import KnowledgeStore
+    """The canonical executor is exposed directly to clients and to every investigator without becoming a specialist pack.
+
+    The investigators checked are the default one, one with no specialist pack,
+    one for each single pack, and one with all of them.
+    """
+    from opal.capability_registry import (
+        BACKGROUND,
+        MCP_PUBLIC,
+        SPECIALIST_PACKS,
+        capabilities_for,
+    )
+    from opal.knowledge.knowledge_store import KnowledgeStore
     from opal.tool_executors import build_tool_executors, background_tool_definitions
     from opal import tool_executors
 
@@ -524,16 +573,18 @@ def test_literature_search_is_core_public_and_investigator_capability(monkeypatc
         schema_dir=str(tmp_path / "schemas"),
     )
 
+    single_packs = [(pack,) for pack in sorted(SPECIALIST_PACKS)]
+
     result = json.loads(executors["literature_search"]("topic", 3))
 
     assert "literature_search" in capabilities_for(MCP_PUBLIC)
     assert "literature_search" in capabilities_for(BACKGROUND)
-    assert "literature_search" in {
-        definition["function"]["name"]
-        for definition in background_tool_definitions(
-            SimpleNamespace(specialist_capability_packs=())
+    for packs in [None, (), *single_packs, tuple(SPECIALIST_PACKS)]:
+        definitions = background_tool_definitions(
+            SimpleNamespace(specialist_capability_packs=packs)
         )
-    }
+        names = {definition["function"]["name"] for definition in definitions}
+        assert "literature_search" in names, packs
     assert result == {
         "status": "ok",
         "query": "topic",
@@ -541,32 +592,40 @@ def test_literature_search_is_core_public_and_investigator_capability(monkeypatc
     }
 
 
-def test_fastmcp_wrapper_preserves_full_records_in_the_session_log(monkeypatch):
-    """The public server wrapper delegates once and logs the complete structured provider result."""
+def test_fastmcp_wrapper_preserves_full_records_in_the_session_log(monkeypatch, tmp_path):
+    """The public server wrapper delegates once and logs the complete structured provider result.
+
+    The caller's session file must hold exactly one tool event, whose result
+    equals the returned text. The ten records have 500 authors each, so a cap on
+    the logged result would shorten them.
+    """
     import server
 
+    authors = [f"Author {number}" for number in range(500)]
     result = json.dumps({
         "status": "ok",
-        "records": [{
-            "pmid": "42297250",
-            "title": "Complete record",
-            "canonical_url": "https://pubmed.ncbi.nlm.nih.gov/42297250/",
-        }],
+        "records": [
+            {
+                "pmid": str(pmid),
+                "title": "Complete record",
+                "authors": authors,
+                "canonical_url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+            }
+            for pmid in range(42297250, 42297260)
+        ],
     })
     executions = []
-    logged = []
+
     def execute(workspace_id, tool_name, **arguments):
         executions.append((workspace_id, tool_name, arguments))
         return result
 
+    registry = _workspace_registry(tmp_path)
+    monkeypatch.setattr(server, "workspaces", registry)
     monkeypatch.setattr(server, "_execute_workspace_tool", execute)
-    monkeypatch.setattr(
-        server,
-        "_log_tool",
-        lambda *arguments: logged.append(arguments),
-    )
 
     returned = server.literature_search("workspace", "lummy", "question", 3)
+    tool_events = _logged_tool_events(registry.get("workspace").sessions_dir)
 
     assert returned == result
     assert executions == [(
@@ -574,18 +633,39 @@ def test_fastmcp_wrapper_preserves_full_records_in_the_session_log(monkeypatch):
         "literature_search",
         {"question": "question", "max_results": 3},
     )]
-    assert logged[0][:5] == (
-        "workspace",
+    assert tool_events == [(
         "lummy",
         "literature_search",
         {"question": "question", "max_results": 3},
         result,
-    )
+    )]
 
 
-def test_fastmcp_schema_exposes_routing_and_input_bounds():
-    """The MCP schema routes literature directly and requires concise bounded PubMed expressions."""
+def test_fastmcp_schema_exposes_routing_and_input_bounds(monkeypatch, tmp_path):
+    """The MCP schema routes literature directly and requires concise bounded PubMed expressions.
+
+    The advertised bounds are also enforced: calls just outside them are refused
+    before the executor runs, and calls exactly at them reach it unchanged.
+    """
     import server
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    executed_arguments = []
+
+    def execute(_workspace_id, _tool_name, **arguments):
+        executed_arguments.append(arguments)
+        return "{}"
+
+    def call_public_tool(question: str, max_results: int) -> None:
+        asyncio.run(server.mcp.call_tool("literature_search", {
+            "workspace_id": "workspace",
+            "user_id": "lummy",
+            "question": question,
+            "max_results": max_results,
+        }))
+
+    monkeypatch.setattr(server, "workspaces", _workspace_registry(tmp_path))
+    monkeypatch.setattr(server, "_execute_workspace_tool", execute)
 
     tool = server.mcp._tool_manager._tools["literature_search"]
     properties = tool.parameters["properties"]
@@ -607,6 +687,42 @@ def test_fastmcp_schema_exposes_routing_and_input_bounds():
         "not the user's complete prose question"
         in properties["question"]["description"]
     )
+
+    for question, max_results in [("", 5), ("x" * 501, 5), ("copper", 0), ("copper", 11)]:
+        with pytest.raises(ToolError):
+            call_public_tool(question, max_results)
+    call_public_tool("x", 1)
+    call_public_tool("x" * 500, 10)
+
+    assert executed_arguments == [
+        {"question": "x", "max_results": 1},
+        {"question": "x" * 500, "max_results": 10},
+    ]
+
+
+def _workspace_registry(data_root: Path) -> WorkspaceRegistry:
+    return WorkspaceRegistry(
+        data_root=data_root,
+        build_tool_executors=lambda store, **kwargs: {},
+        tool_definitions=[],
+        project_config=SimpleNamespace(),
+    )
+
+
+def _logged_tool_events(sessions_dir: Path) -> list[tuple]:
+    """Read every user's session files and return each tool call with the user it was logged for."""
+    tool_events = []
+    for session_file in sessions_dir.glob("*/*.jsonl"):
+        for line in session_file.read_text().splitlines():
+            event = json.loads(line)
+            if event["event"] == "tool_call":
+                tool_events.append((
+                    session_file.parent.name,
+                    event["tool_name"],
+                    event["arguments"],
+                    event["result"],
+                ))
+    return tool_events
 
 
 def _search_with_transport(

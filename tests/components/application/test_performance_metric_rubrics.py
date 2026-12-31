@@ -13,7 +13,7 @@ import pytest
 from opal.core_utils import llm_credentials_configured
 
 from evals.rubric_grader import assert_calibrated
-from simulator.graders import RUBRIC_ANCHORS
+from evals.simulator.graders import RUBRIC_ANCHORS
 
 
 pytestmark = [

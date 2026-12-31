@@ -18,15 +18,15 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
 from starlette.responses import FileResponse, RedirectResponse, Response
 
-from opal.analysis_capture import capture_analysis
+from opal.agentic_analysis.analysis_capture import capture_analysis
 from opal.core_utils import workspace_llm_scope
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.mcp_registration import (
     McpDependencies,
     build_public_capability_registry,
     register_public_capabilities,
 )
-from opal.pollinate import run_pollinate_impl
+from opal.networking.pollinate import run_pollinate_impl
 from opal.project_config import ProjectConfig
 from opal.tool_executors import (
     BACKGROUND_TOOL_DEFS,
@@ -103,6 +103,15 @@ workspaces = WorkspaceRegistry(
     data_inputs_root=Path(DATA_DIR),
     schema_inputs_root=Path(SCHEMA_DIR),
 )
+
+
+def _general_workspace(workspace_id: str):
+    """Resolve a general MCP or companion request whose claimed local identity is unverified."""
+    ctx = workspaces.get(workspace_id)
+    with ctx.store.locked():
+        if ctx.store._index.has_protected_editions():
+            raise PermissionError("Workspace unavailable on this transport")
+    return ctx
 
 
 def _execute_workspace_tool(workspace_id: str, tool_name: str, **arguments) -> str:
@@ -226,7 +235,10 @@ async def join_query_route(request: Request) -> Response:
 async def join_workspace_route(request: Request) -> Response:
     workspace_id = request.path_params["workspace_id"]
     user_id = request.query_params.get("user_id", "")
-    context = workspaces.get(workspace_id)
+    try:
+        context = _general_workspace(workspace_id)
+    except PermissionError:
+        return Response("Workspace unavailable", status_code=404)
     return render_join_page(
         ctx=context,
         base_url=_public_base_url(),
@@ -248,7 +260,7 @@ async def upload_post_route(request: Request) -> Response:
     return await handle_upload_post(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -257,7 +269,7 @@ async def download_route(request: Request) -> Response:
     return await handle_download_get(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -274,7 +286,7 @@ async def files_list_route(request: Request) -> Response:
     return await handle_files_list_get(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -283,7 +295,7 @@ async def files_upload_route(request: Request) -> Response:
     return await handle_files_upload_post(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -292,7 +304,7 @@ async def files_rename_route(request: Request) -> Response:
     return await handle_files_rename_post(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -301,7 +313,7 @@ async def files_delete_route(request: Request) -> Response:
     return await handle_files_delete_post(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
@@ -310,11 +322,12 @@ async def files_download_route(request: Request) -> Response:
     return await handle_files_download_get(
         request,
         secret=UPLOAD_TOKEN_SECRET,
-        get_workspace=workspaces.get,
+        get_workspace=_general_workspace,
     )
 
 
 mcp_dependencies = McpDependencies(
+    authorize_unverified_workspace=_general_workspace,
     get_workspace=lambda workspace_id: workspaces.get(workspace_id),
     execute_workspace_tool=lambda workspace_id, tool_name, **arguments: (
         _execute_workspace_tool(workspace_id, tool_name, **arguments)
@@ -413,7 +426,7 @@ def main() -> None:
         f"limits={tool_runtime.limits}"
     )
 
-    from opal.investigation_factory import investigator_mode, make_investigator
+    from opal.agentic_analysis.investigation_factory import investigator_mode, make_investigator
     from opal.background_worker import BackgroundWorker
 
     print(f"Investigator mode: {investigator_mode()}", flush=True)

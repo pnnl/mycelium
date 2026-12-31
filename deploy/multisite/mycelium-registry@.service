@@ -1,0 +1,25 @@
+[Unit]
+Description=Verify one enterprise registry request as the Mycelium transport identity
+
+[Service]
+User=mycelium-transport
+Group=mycelium-transport
+UMask=0077
+StateDirectory=mycelium-transport
+StateDirectoryMode=0700
+ExecStart=/opt/mycelium/venv/bin/python -I -m opal.distributed.federation_registry_bridge
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/var/lib/mycelium-worker -/var/lib/mycelium-trial
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RuntimeMaxSec=40
+MemoryMax=512M
+TasksMax=32

@@ -372,7 +372,8 @@ def _assert_toc_then_selected_evidence(
         call for call in tool_calls
         if call["tool"] == "get_context_evidence"
     ]
-    selectors = [call["args"].get("cells", "") for call in evidence_calls]
+    # The notebook reader strips surrounding spaces, so " all " requests the whole notebook as "all" does.
+    selectors = [call["args"].get("cells", "").strip() for call in evidence_calls]
 
     assert evidence_calls
     assert all(call["args"]["context_id"] == context_id for call in evidence_calls)

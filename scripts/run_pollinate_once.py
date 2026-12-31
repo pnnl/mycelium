@@ -23,7 +23,7 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from opal.background_worker import BackgroundWorker  # noqa: E402
-from opal.pollinate import (  # noqa: E402
+from opal.networking.pollinate import (  # noqa: E402
     clear_pollinate_circuit,
     run_pollinate_impl,
 )

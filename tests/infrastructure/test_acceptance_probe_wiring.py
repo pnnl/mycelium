@@ -4,9 +4,10 @@ single Bedrock token.
 
 How: the wiring is exercised through the real functions — the instruction-path
 resolver against the repository's actual template, the trace reader against
-hand-written session logs in the shape SessionFileWriter produces, and the
-verdict logic against constructed results. The LLM-backed halves (agent_loop
-and the rubric grader) are the parts these tests deliberately do not reach.
+hand-written session logs in the shape SessionFileWriter produces, the verdict
+logic against constructed results, and the saved evidence against the readiness
+report that reads it. The LLM-backed halves (agent_loop and the rubric grader)
+are the parts these tests deliberately do not reach.
 
 Out of scope: whether a probe's answer is scientifically right — that is what
 the real-model run in workspace_setup/run_acceptance_probes.py decides, and it cannot
@@ -27,6 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "workspace_setup"))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from prepare_workspace import check_readiness, load_definition  # noqa: E402
 from run_acceptance_probes import (  # noqa: E402
     RUNTIME_PLACEHOLDERS,
     ProbeResult,
@@ -110,6 +112,10 @@ def test_resolver_rejects_a_template_missing_its_placeholders(tmp_path):
 # --------------------------------------------------------------------------
 
 
+# Long enough that a length limit between the session log and the evidence shows.
+LONG_RESULT = "measured value\n" * 10_000
+
+
 def _write_session(root: Path, user_id: str, session_id: str, tools: list[str]) -> Path:
     directory = root / "sessions" / user_id
     directory.mkdir(parents=True, exist_ok=True)
@@ -119,10 +125,10 @@ def _write_session(root: Path, user_id: str, session_id: str, tools: list[str]) 
         json.dumps({
             "event": "tool_call",
             "tool_name": name,
-            "arguments": {"q": 1},
-            "result": "full untruncated result",
+            "arguments": {"q": position},
+            "result": f"{LONG_RESULT}end of result {position}",
         })
-        for name in tools
+        for position, name in enumerate(tools, start=1)
     ]
     lines.append(json.dumps({"event": "session_end"}))
     path.write_text("\n".join(lines) + "\n")
@@ -144,15 +150,27 @@ def test_trace_is_scoped_to_the_probe_session_only(tmp_path):
 
 
 def test_trace_keeps_full_tool_events_not_just_names(tmp_path):
-    """Evidence retains each call's arguments and result, so a readiness report
-    can show what the probe actually did rather than only which tools ran.
+    """Saved evidence retains every call's own arguments and its whole result,
+    however long, so a readiness report can show what the probe actually did
+    rather than only which tools ran. A second call to the same tool is kept too.
     """
-    log = _write_session(tmp_path, "user_a", "s1", ["run_python"])
+    tools = ["run_python", "search_findings", "run_python"]
+    log = _write_session(tmp_path, "user_a", "s1", tools)
 
     events = _read_session_tool_calls(_session_log_path(tmp_path, "user_a", "s1"))
+    path = write_evidence(
+        _result(tool_events=events), _definition(tmp_path),
+        repo_root=tmp_path, run_stamp="run1",
+    )
+    saved = json.loads(path.read_text())["tool_events"]
 
-    assert events[0]["arguments"] == {"q": 1}
-    assert events[0]["result"] == "full untruncated result"
+    assert [call["tool_name"] for call in saved] == tools
+    assert [call["arguments"] for call in saved] == [{"q": 1}, {"q": 2}, {"q": 3}]
+    assert [call["result"] for call in saved] == [
+        LONG_RESULT + "end of result 1",
+        LONG_RESULT + "end of result 2",
+        LONG_RESULT + "end of result 3",
+    ]
     assert log.exists()
 
 
@@ -182,6 +200,50 @@ def test_a_correct_answer_without_a_required_tool_call_fails():
     assert result.verdict == "FAIL (no required tool call)"
 
 
+# A tool that raises is logged with `error` set. run_python reports a nonzero exit
+# in its result alone, and the log's `error` stays null.
+RAISED_CALL = {
+    "tool_name": "run_python",
+    "result": '{"error": "ValueError: unreadable file"}',
+    "error": "ValueError: unreadable file",
+}
+NONZERO_EXIT_CALL = {
+    "tool_name": "run_python",
+    "result": '{"error": "Exit 1", "returncode": 1, "stdout": "", "stderr": "KeyError"}',
+    "error": None,
+}
+# Calls whose log line carries no result, or a blank one.
+UNRECORDED_RESULT_CALL = {"tool_name": "run_python"}
+NULL_RESULT_CALL = {"tool_name": "run_python", "result": None, "error": None}
+BLANK_RESULT_CALL = {"tool_name": "run_python", "result": " \n", "error": None}
+
+
+@pytest.mark.parametrize(
+    "failed_call",
+    [
+        RAISED_CALL,
+        NONZERO_EXIT_CALL,
+        UNRECORDED_RESULT_CALL,
+        NULL_RESULT_CALL,
+        BLANK_RESULT_CALL,
+    ],
+)
+def test_a_required_tool_that_only_failed_does_not_count_as_used(failed_call):
+    """An answer graded 2 still fails when no call to a required tool returned
+    anything usable: the tool raised, reported the failure in its result, or
+    returned nothing. The failed call gave the model nothing to answer from, and a
+    successful call to another tool does not make up for it. The verdict does not
+    deny that the call was made.
+    """
+    result = _result(
+        tool_events=[failed_call, {"tool_name": "search_findings", "result": "[]"}]
+    )
+
+    assert result.tool_call_satisfied is False
+    assert result.passed is False
+    assert result.verdict not in ("PASS", "FAIL (no required tool call)")
+
+
 def test_a_partially_graded_answer_fails_even_with_the_tool_call():
     """Grading below 2 fails the probe, and the verdict names the score."""
     result = _result(grade_score=1)
@@ -190,8 +252,27 @@ def test_a_partially_graded_answer_fails_even_with_the_tool_call():
     assert result.verdict == "FAIL (graded 1/2)"
 
 
+def test_a_grade_from_a_rubric_that_failed_calibration_does_not_pass():
+    """An answer graded 2 fails when the grader mis-scored the probe's own
+    samples, and the verdict does not blame the grade or the tool call. The same
+    answer to a probe without samples, uncalibrated but with no error, passes."""
+    miscalibrated = _result(
+        grader_calibrated=False,
+        calibration_error="Calibration failed: clear-zero output graded as 2.",
+    )
+    without_samples = _result(grader_calibrated=False)
+
+    assert miscalibrated.passed is False
+    assert "calibration" in miscalibrated.verdict
+    assert without_samples.verdict == "PASS"
+
+
 def test_a_tool_call_plus_a_full_grade_passes():
-    result = _result()
+    """A full grade passes once a required tool has succeeded, even when other
+    attempts at it failed before and after.
+    """
+    successful_call = {"tool_name": "run_python", "result": '{"stdout": "0 rows"}'}
+    result = _result(tool_events=[NONZERO_EXIT_CALL, successful_call, RAISED_CALL])
 
     assert result.passed is True
     assert result.verdict == "PASS"
@@ -203,7 +284,6 @@ def test_a_tool_call_plus_a_full_grade_passes():
 
 
 def _definition(tmp_path):
-    from prepare_workspace import load_definition
     import yaml
 
     path = tmp_path / "definition.yaml"
@@ -214,10 +294,16 @@ def _definition(tmp_path):
         },
         "users": {"user_a": {"role": "r"}},
         "datasets": {"d": {"file": "d.csv"}},
-        "tools": [],
+        "tools": [{
+            "name": "Transcript lookup",
+            "interface": "unpackaged_computation",
+            "status": "dynamic_analysis",
+            "required": True,
+            "exercised_by": ["transcript_absence"],
+        }],
         "probes": [{
             "id": "transcript_absence",
-            "question": "q",
+            "question": "Give me the transcript levels of gnd1.",
             "pass_criteria": "c",
             "must_call_any": ["run_python"],
         }],
@@ -235,7 +321,7 @@ def test_each_run_is_preserved_and_the_latest_pointer_is_refreshed(tmp_path):
     write_evidence(
         _result(grade_score=1), definition, repo_root=tmp_path, run_stamp="run1"
     )
-    latest = write_evidence(
+    write_evidence(
         _result(grade_score=2), definition, repo_root=tmp_path, run_stamp="run2"
     )
 
@@ -247,7 +333,60 @@ def test_each_run_is_preserved_and_the_latest_pointer_is_refreshed(tmp_path):
     ]
     first = json.loads((directory / "transcript_absence__run1.json").read_text())
     assert first["verdict"] == "FAIL (graded 1/2)"
-    assert json.loads(latest.read_text())["verdict"] == "PASS"
+    latest = json.loads((directory / "transcript_absence.json").read_text())
+    assert latest["verdict"] == "PASS"
+
+
+def test_runs_that_share_a_stamp_are_all_preserved(tmp_path):
+    """Three runs that finish within the stamp's one-second resolution all keep
+    their evidence, and the last one alone decides the latest verdict and
+    readiness. The runs grade 2 (a pass), then 1 and 0 (failures), so each kept
+    file is distinguishable and the earlier pass, still on file under the bare
+    stamp, must not substantiate the required tool.
+    """
+    definition = _definition(tmp_path)
+
+    write_evidence(
+        _result(grade_score=2), definition, repo_root=tmp_path, run_stamp="run1"
+    )
+    write_evidence(
+        _result(grade_score=1), definition, repo_root=tmp_path, run_stamp="run1"
+    )
+    write_evidence(
+        _result(grade_score=0), definition, repo_root=tmp_path, run_stamp="run1"
+    )
+
+    directory = tmp_path / "store" / "probe-pilot" / "readiness" / "probes"
+    preserved = [
+        json.loads(path.read_text())["grade_score"]
+        for path in directory.glob("transcript_absence__*.json")
+    ]
+    latest = json.loads((directory / "transcript_absence.json").read_text())
+    report = check_readiness(definition, repo_root=tmp_path)
+
+    assert sorted(preserved) == [0, 1, 2]
+    assert latest["grade_score"] == 0
+    assert list(report.unproven_required_tools) == ["Transcript lookup"]
+
+
+def test_readiness_follows_the_latest_run_of_a_probe(tmp_path):
+    """A required tool is substantiated by its probe's latest run only. A pass
+    clears it, a later failure withdraws that even though the pass is still on
+    file, and a pass after the failure clears it again.
+    """
+    definition = _definition(tmp_path)
+
+    def unproven_after_run(grade_score: int, run_stamp: str) -> list[str]:
+        write_evidence(
+            _result(grade_score=grade_score), definition,
+            repo_root=tmp_path, run_stamp=run_stamp,
+        )
+        report = check_readiness(definition, repo_root=tmp_path)
+        return list(report.unproven_required_tools)
+
+    assert unproven_after_run(2, "run1") == []
+    assert unproven_after_run(1, "run2") == ["Transcript lookup"]
+    assert unproven_after_run(2, "run3") == []
 
 
 def test_evidence_records_the_session_and_whether_the_rubric_was_calibrated(

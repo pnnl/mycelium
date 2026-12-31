@@ -1,0 +1,26 @@
+[Unit]
+Description=Run a confined Mycelium investigator trial
+
+[Service]
+User=mycelium-trial
+Group=mycelium-trial
+UMask=0077
+StateDirectory=mycelium-trial
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/mycelium-trial
+EnvironmentFile=/etc/mycelium/deployment-revision
+NetworkNamespacePath=/run/netns/mycelium-trial
+ExecStart=/opt/mycelium/venv/bin/python -I -m opal.distributed.trial_service
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+InaccessiblePaths=-/etc/mycelium/transport -/var/lib/mycelium-transport -/run/mycelium
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+CapabilityBoundingSet=
+MemoryMax=1G
+TasksMax=96
+RuntimeMaxSec=155
+KillMode=control-group

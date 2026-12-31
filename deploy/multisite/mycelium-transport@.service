@@ -1,0 +1,27 @@
+[Unit]
+Description=Authenticated Mycelium Git relay request
+
+[Service]
+User=mycelium-transport
+Group=mycelium-transport
+UMask=0077
+StateDirectory=mycelium-transport
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/mycelium-transport
+Environment=MYCELIUM_RELAY_CONFIG=/etc/mycelium/transport/relay.json
+ExecStart=/opt/mycelium/venv/bin/python -I -m opal.distributed.transport_service
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/var/lib/mycelium-trial -/var/lib/mycelium-worker
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RuntimeMaxSec=90
+MemoryMax=512M
+TasksMax=32

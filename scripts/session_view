@@ -23,11 +23,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 SESSIONS_DIR = PROJECT_ROOT / "store" / "sessions"
 
 
@@ -83,7 +85,7 @@ def list_sessions(user: str | None) -> list[Path]:
     return out
 
 
-def parse_session(path: Path) -> Session:
+def parse_session(path: Path, *, operator_audit=False) -> Session:
     """Walk the JSONL stream and bucket events into turns.
 
     Rules:
@@ -94,6 +96,21 @@ def parse_session(path: Path) -> Session:
       - assistant turn with no preceding user turn → flush with note:missing_user
       - tool_calls before any turn event → held in a prologue turn (index 0)
     """
+    # Only the service account can opt into raw audit; the claimed user is a search filter.
+    root = path.resolve(strict=True).parent.parent.parent
+    from opal.distributed.federation_access import installed
+    source = root / "knowledge_store.jsonl"
+    if source.is_file() or installed(root):
+        if operator_audit:
+            if path.is_symlink() or root.stat().st_uid != os.geteuid() or path.stat().st_uid != os.geteuid():
+                raise PermissionError("Operator audit requires the local workspace owner")
+        else:
+            from opal.knowledge.knowledge_store import KnowledgeStore
+            if installed(root) and not source.is_file():
+                raise PermissionError("Session unavailable")
+            store = KnowledgeStore(str(source))
+            if store._index.has_federation_editions():
+                raise PermissionError("Raw session history requires local operator audit")
     user_id = path.parent.name
     session_id = path.stem
 
@@ -256,6 +273,7 @@ def main() -> None:
     p.add_argument("--user", help="Restrict to one user_id (useful if session ids collide)")
     p.add_argument("--format", choices=["md", "json"], default="md")
     p.add_argument("--list", action="store_true", help="List available sessions and exit")
+    p.add_argument("--operator-audit", action="store_true", help="Open raw federation audit as the local workspace owner")
     p.add_argument("--latest", action="store_true", help="View the most recent session (per user or overall)")
     args = p.parse_args()
 
@@ -274,7 +292,7 @@ def main() -> None:
             p.error("session_id is required unless --list or --latest is passed")
         target = find_session_file(args.session_id, args.user)
 
-    session = parse_session(target)
+    session = parse_session(target, operator_audit=args.operator_audit)
     if args.format == "md":
         print(render_md(session))
     else:

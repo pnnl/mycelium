@@ -1,0 +1,18 @@
+## Session transcript
+[user] The oscillation run at 24 h shows SOD1 and CAT up in the proteomics.
+[assistant] Both are ROS-response proteins; citrate is lower in the same run.
+[user] Can you check whether those proteins track citrate titer across timepoints?
+
+## Prior open statements
+- f01afaee-b253-5931-af53-99759edec1da (idea): Oxidative stress under oscillation suppresses citrate.
+  Plan: Compare ROS proteins with citrate titer.
+
+## Referenced store entries
+- 9ecdfc94-e31a-5407-be73-9cad5708f931 (source_user=lummy, type=finding, capture=explicit, pending_review=False): Citrate titer falls by a third at 24 h under oscillation.
+
+## Team members
+- jeff (the speaker)
+- lummy
+
+Produce the JSON review now.
+Retain distinct new statements only. Do not duplicate supplied findings or existing executable investigations. A recorded open question or deferred note does not by itself queue work. required_data may be [] for work requiring no dataset.

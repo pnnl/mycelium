@@ -1,0 +1,45 @@
+{
+  "description": "Ecology: an existing question and an incoming thread ask the same question with different wording.",
+  "records": [
+    {
+      "ref": "richness-question",
+      "entry_type": "open_question",
+      "author": "alice",
+      "content": "Does chronic nitrogen deposition reduce understory species richness in the oak plots?"
+    },
+    {
+      "ref": "survey",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "Plots receiving the highest ambient N inputs had 9 herbaceous species per quadrat versus 15 in low-input plots."
+    }
+  ],
+  "edges": [],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "canopy-diversity-n",
+      "question": "Is plant diversity beneath the oak canopy lower where N inputs are high?",
+      "synthesis": "High-N plots show fewer herbaceous species per quadrat.",
+      "evidence": [
+        "survey"
+      ]
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "require_connection": {
+      "between": [
+        "t",
+        "richness-question"
+      ],
+      "predicates": [
+        "related_to",
+        "concerns"
+      ]
+    }
+  }
+}

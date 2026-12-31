@@ -30,7 +30,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from opal.background_worker import BackgroundWorker  # noqa: E402
 from opal.core_utils import agent_loop            # noqa: E402
-from opal.knowledge_store import KnowledgeStore   # noqa: E402
+from opal.knowledge.knowledge_store import KnowledgeStore   # noqa: E402
 from opal.tool_executors import (                 # noqa: E402
     TOOL_DEFINITIONS,
     build_tool_executors,

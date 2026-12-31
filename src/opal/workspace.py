@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.project_config import ProjectConfig
 from opal.session_integration import SessionManager
 
@@ -243,6 +243,10 @@ class WorkspaceRegistry:
         store = KnowledgeStore(
             str(root / "knowledge_store.jsonl"),
             hub_id=getattr(project_config, "hub_id", "local"),
+            workspace_id=workspace_id,
+            data_dir=data_dir,
+            browser_config=lambda: self.reload_project_config(workspace_id),
+            federation_required=getattr(project_config, "raw", {}).get("enterprise_federation", {}).get("enabled") is True,
         )
         executor_kwargs = {"data_dir": str(data_dir), "schema_dir": str(schema_dir)}
         if "project_config" in inspect.signature(self._build_tool_executors).parameters:

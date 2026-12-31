@@ -40,7 +40,8 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from opal.core_utils import agent_loop, server_llm_scope              # noqa: E402
-from opal.knowledge_store import KnowledgeStore                       # noqa: E402
+from opal.distributed.federation_readers import shared_work                       # noqa: E402
+from opal.knowledge.knowledge_store import KnowledgeStore                       # noqa: E402
 from opal.tool_executors import CHAT_TOOL_DEFS, build_tool_executors  # noqa: E402
 
 
@@ -144,6 +145,7 @@ def _execute_chat_tool(
         return json.dumps({"error": f"{type(error).__name__}: {error}"})
 
 
+@shared_work
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -201,6 +203,10 @@ def main() -> int:
 
     # ----------------------------------------------------------------- agent
     store = KnowledgeStore(str(store_path))
+    with store.locked():
+        if store._index.has_protected_editions():
+            print("[error] Use the authenticated workspace member view.", file=sys.stderr)
+            return 2
     all_executors = build_tool_executors(
         store, data_dir=args.data_dir, schema_dir=args.schema_dir,
     )
@@ -209,7 +215,7 @@ def main() -> int:
     def _exec(name: str, arguments: dict) -> str:
         return _execute_chat_tool(executors, name, arguments, args.user)
 
-    from opal.context_execution import initial_context, context_message
+    from opal.agentic_analysis.context_execution import initial_context, context_message
     t0 = time.time()
     packet = initial_context(store, args.user, args.question)
     messages = [{"role": "user", "content": args.question + '\n\n' + context_message(packet)}]

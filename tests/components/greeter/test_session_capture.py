@@ -33,7 +33,7 @@ import pytest
 
 pytestmark = pytest.mark.gate
 
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.session_integration import SessionManager
 from opal.workspace import (
     WorkspaceRegistry,
@@ -118,6 +118,19 @@ CONVERSATION_B = [
 ]
 
 
+PROTEIN_IDS = [f"P{index:05d}" for index in range(20_000)]
+
+# Every value here runs past 100,000 characters, so a cut anywhere in the capture path shows.
+LONG_EXCHANGE = [
+    ("user",      "Rerun with only these: " + " ".join(PROTEIN_IDS)),
+    ("tool_call", {"tool_name": "run_pca",
+                   "arguments": {"file_path": "proteomics.csv", "features": PROTEIN_IDS},
+                   "result":    json.dumps({"loadings": PROTEIN_IDS}),
+                   "duration_ms": 90}),
+    ("assistant", "Loadings, in order: " + " ".join(PROTEIN_IDS)),
+]
+
+
 def _replay(manager: SessionManager, user_id: str, script: list) -> None:
     for role, payload in script:
         if role == "user":
@@ -128,6 +141,18 @@ def _replay(manager: SessionManager, user_id: str, script: list) -> None:
             manager.log_tool_call(user_id, **payload)
         else:
             raise ValueError(f"Unknown script role: {role!r}")
+
+
+def _as_script(events: list[dict]) -> list:
+    """The turns and tool calls a session log recorded, in the form _replay takes them."""
+    script = []
+    for event in events:
+        if event["event"] == "turn":
+            script.append((event["role"], event["content"]))
+        elif event["event"] == "tool_call":
+            call = {key: event[key] for key in ("tool_name", "arguments", "result", "duration_ms")}
+            script.append(("tool_call", call))
+    return script
 
 
 def _read_jsonl(path: Path) -> list[dict]:
@@ -163,19 +188,26 @@ def manager(tmp_path, monkeypatch):
 
 def test_auto_start_creates_session_and_logs_full_conversation(manager):
     """Replaying without an explicit session_start must produce exactly one
-    session JSONL containing every event in order."""
+    session JSONL containing every event in order, with each turn's role and
+    text and each tool call's name, arguments, result and duration exactly as
+    given, however long. The session was auto-started, so its first user turn
+    is followed by that session's one delivery_pull; nothing is prepared, so
+    the pull adds no assistant turn."""
     user_id = "jeff"
-    _replay(manager, user_id, CONVERSATION_A)
+    script = CONVERSATION_A + LONG_EXCHANGE
+    _replay(manager, user_id, script)
 
     files = _session_files(manager._sessions_dir, user_id)
     assert len(files) == 1, f"Expected one session file, got {files}"
 
     events = _read_jsonl(files[0])
-    expected_kinds = ["session_start"] + [
+    replayed_kinds = [
         "tool_call" if role == "tool_call" else "turn"
-        for role, _ in CONVERSATION_A
+        for role, _ in script
     ]
+    expected_kinds = ["session_start", replayed_kinds[0], "delivery_pull"] + replayed_kinds[1:]
     assert [e["event"] for e in events] == expected_kinds
+    assert _as_script(events) == script
 
     assert manager.active_session_id(user_id) == events[0]["session_id"]
     assert not (manager._sessions_dir.parent / "active_sessions.json").exists()
@@ -247,18 +279,34 @@ def _make_registry(data_root):
     )
 
 
+def _recorded_turns(sessions_dir: Path, user_id: str) -> list[str]:
+    """The text of every turn in the user's session logs under this directory."""
+    turns = []
+    for path in _session_files(sessions_dir, user_id):
+        turns.extend(event["content"] for event in _read_jsonl(path) if event["event"] == "turn")
+    return turns
+
+
 def test_workspaces_do_not_share_state(tmp_path):
-    """Two workspaces never share a knowledge store or session directory.
-    Cross-tenant reads must be impossible."""
+    """Two workspaces never share a knowledge store or session directory. The
+    same user writes one entry and one turn in each. Each store must return
+    only its own entry, from a file directly in its own workspace root, and
+    each root's sessions directory must hold only its own turn."""
     reg = _make_registry(tmp_path)
     a = reg.get("tenant-a")
     b = reg.get("tenant-b")
 
     a.store.write_entry("observation", "secret-A", "jeff")
-    assert b.store.read_entries() == []
-    assert a.store_path != b.store_path
-    assert str(a.store_path).startswith(str((tmp_path / "tenant-a").resolve()))
-    assert str(b.store_path).startswith(str((tmp_path / "tenant-b").resolve()))
+    b.store.write_entry("observation", "secret-B", "jeff")
+    a.session_mgr.record_user_turn("jeff", "question for A")
+    b.session_mgr.record_user_turn("jeff", "question for B")
+
+    assert [entry.content for entry in a.store.read_entries()] == ["secret-A"]
+    assert [entry.content for entry in b.store.read_entries()] == ["secret-B"]
+    assert a.store_path.resolve().parent == (tmp_path / "tenant-a").resolve()
+    assert b.store_path.resolve().parent == (tmp_path / "tenant-b").resolve()
+    assert _recorded_turns(tmp_path / "tenant-a" / "sessions", "jeff") == ["question for A"]
+    assert _recorded_turns(tmp_path / "tenant-b" / "sessions", "jeff") == ["question for B"]
 
 
 # ---------------------------------------------------------------------------
@@ -339,31 +387,57 @@ def _enqueue_inv_task(store, description: str = "do thing") -> str:
     )
 
 
-def test_session_start_does_not_claim_pending_background_work(manager):
-    """Opening a session reports pending work without mutating or executing it."""
+def _record_client_requests(monkeypatch) -> list:
+    """A list that gains one item whenever any model call asks for its client. No client is given."""
+    requests = []
+
+    def refuse():
+        requests.append("client")
+        raise RuntimeError("Session start asked for a model client")
+
+    monkeypatch.setattr("opal.core_utils._get_client", refuse)
+    return requests
+
+
+def test_session_start_does_not_claim_pending_background_work(manager, monkeypatch):
+    """Opening a session reports pending work without executing it: the task is
+    neither claimed nor stale, the store file keeps its exact bytes, so not even
+    a claim released again was written, and nothing asks for a model client."""
     eid = _enqueue_inv_task(manager._store, "first task")
+    stored = manager._store.store_path.read_bytes()
+    client_requests = _record_client_requests(monkeypatch)
 
     greeting = manager.start_session("jeff")
     entry = manager._store.get_entry(eid)
     assert "queued" in greeting
     assert entry.stale is False
     assert (entry.metadata or {}).get("investigation_status") is None
+    assert manager._store.store_path.read_bytes() == stored
+    assert client_requests == []
+
+
+def _recording(reads: list, name: str, method):
+    """The store method, adding its name and arguments to reads at each call."""
+    def read(*args, **kwargs):
+        reads.append((name, args, kwargs))
+        return method(*args, **kwargs)
+    return read
 
 
 def test_session_start_reads_one_store_snapshot_and_has_no_reasoning_runtime(manager, monkeypatch):
-    """The greeting path performs one store read and owns no greeter or investigator agent."""
+    """With nothing stored, the greeting path calls the store's public read
+    methods once, for the snapshot Jeff may see. It asks for no model client
+    and owns no greeter or investigator agent."""
     reads = []
-    original_read = manager._store.read_entries
-
-    def count_read(*args, **kwargs):
-        reads.append((args, kwargs))
-        return original_read(*args, **kwargs)
-
-    monkeypatch.setattr(manager._store, "read_entries", count_read)
+    for name in dir(manager._store):
+        if name.startswith(("get_", "read_")):
+            monkeypatch.setattr(manager._store, name, _recording(reads, name, getattr(manager._store, name)))
+    client_requests = _record_client_requests(monkeypatch)
 
     greeting = manager.start_session("jeff")
 
     assert greeting == "Welcome back. Nothing new is ready for you."
-    assert reads == [((), {"viewer": "jeff"})]
+    assert reads == [("read_entries", (), {"viewer": "jeff"})]
+    assert client_requests == []
     assert not hasattr(manager, "_greeter")
     assert not hasattr(manager, "_investigator")

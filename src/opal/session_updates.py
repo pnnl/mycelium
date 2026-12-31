@@ -3,9 +3,10 @@
 The selector consumes one viewer-scoped Knowledge Store snapshot. Durable
 availability comes from explicit ``metadata.delivery`` records, with a narrow
 legacy fallback for investigations completed before that record existed. A
-per-kind cursor makes bounded pulls lossless without a per-entry surfacing
-ledger. The module never traverses provenance, reads Pollinate sidecars, or
-calls an LLM.
+per-kind cursor makes bounded pulls lossless for chronological updates.
+Planning jobs require current authorization and can become visible out of
+order. The session supplies the exact reports previously shown to this user.
+The selector performs no generation or scientific writes.
 
 Use ``select_session_update_batch`` when the caller must persist cursor state.
 ``select_session_updates`` is the list-only convenience surface for tests and
@@ -16,9 +17,11 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
+
+from opal.networking.germinate_history import unfinished_historical_job
 
 
 log = logging.getLogger(__name__)
@@ -26,21 +29,33 @@ log = logging.getLogger(__name__)
 DELIVERY_METADATA_KEY = "delivery"
 DELIVERY_STATUS_AVAILABLE = "available"
 INVESTIGATION_RESULT = "investigation_result"
+RETURNED_RESULT = "returned_result"
 ACTIVE_INVESTIGATION = "active_investigation"
 
 _ACTIVE_STATUSES = {"pending", "executing", "failed"}
 _DURABLE_KINDS = (
     INVESTIGATION_RESULT,
+    RETURNED_RESULT,
     ACTIVE_INVESTIGATION,
 )
 _PRIORITY = {
     INVESTIGATION_RESULT: 0,
-    ACTIVE_INVESTIGATION: 1,
+    RETURNED_RESULT: 1,
+    ACTIVE_INVESTIGATION: 2,
 }
 _CURSOR_ENTRY_CEILING = "\uffff"
+_PLANNED_RESULT = "planned_investigation_result"
 
 DeliveryCursor = dict[str, dict[str, str]]
 CursorInput = str | dict[str, Any] | None
+
+
+@dataclass
+class PlannedReportHistory:
+    """Keep the last pre-receipt position and just the IDs shown since then."""
+
+    legacy_cursor: CursorInput = None
+    shown: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True)
@@ -55,8 +70,14 @@ class SessionUpdate:
     status: str = DELIVERY_STATUS_AVAILABLE
     task_entry_id: str | None = None
     task_source: str | None = None
+    task_origin: str | None = None
+    task_requested_by: str | None = None
     pending_review: bool = False
     resolution: str | None = None
+    origin_site: str | None = None
+    origin_review: str | None = None
+    limitation: str | None = None
+    planned_result: bool = False
 
 
 @dataclass(frozen=True)
@@ -103,16 +124,21 @@ def select_session_update_batch(
     *,
     limit: int = 3,
     through: str | None = None,
+    authorize_job: Callable[[Any], bool] | None = None,
+    planned_history: PlannedReportHistory | None = None,
 ) -> SessionUpdateBatch:
     """Select a bounded pull and return the per-kind cursor it safely consumed.
 
     ``through`` is the snapshot boundary. A kind advances through that boundary
     only when every eligible update of that kind fit in the batch. Otherwise it
     advances only through the last selected update, including its entry-id
-    tie-breaker.
+    tie-breaker. Planned reports share the batch limit. Supply their session
+    history to recover earlier reports after an individual permission change.
     """
+    cursor = _normalized_cursor(cursor)
     by_id = {entry.entry_id: entry for entry in entries}
-    updates = _investigation_updates(entries, by_id, user_id, cursor)
+    updates = _investigation_updates(entries, by_id, user_id, cursor, authorize_job, planned_history)
+    updates.extend(_returned_updates(entries, user_id, cursor))
     updates = _deduplicate_updates(updates)
 
     grouped = _group_updates(updates)
@@ -164,12 +190,36 @@ def render_session_briefing(user_id: str, updates: list[SessionUpdate]) -> Sessi
     )
 
 
+def _returned_updates(entries, user_id, cursor):
+    for entry in entries:
+        if entry.source_user != "remote_import" or entry.entry_type != "finding" or entry.stale:
+            continue
+        metadata = _entry_metadata(entry) or {}
+        remote = metadata.get("remote")
+        delivery = metadata.get(DELIVERY_METADATA_KEY)
+        if not isinstance(remote, dict) or not isinstance(delivery, dict):
+            continue
+        when = _matching_delivery_time(entry, delivery, RETURNED_RESULT, user_id, cursor)
+        if when and all(isinstance(remote.get(key), str) for key in ("site", "author", "review", "limitations")):
+            yield SessionUpdate(kind=RETURNED_RESULT, entry_id=entry.entry_id, timestamp=when,
+                                source_user=remote["author"], origin_site=remote["site"],
+                                origin_review=remote["review"], limitation=remote["limitations"],
+                                pending_review=bool(metadata.get("pending_review")), content=entry.content)
+
+
 def _investigation_updates(
     entries: list[Any],
     by_id: dict[str, Any],
     user_id: str,
-    cursor: CursorInput,
+    cursor: DeliveryCursor,
+    authorize_job: Callable[[Any], bool] | None,
+    planned_history: PlannedReportHistory | None,
 ) -> list[SessionUpdate]:
+    from opal.networking.planning_jobs import planned
+
+    # A later authorized report cannot acknowledge an earlier withheld one.
+    prior = _normalized_cursor(planned_history.legacy_cursor) if planned_history is not None else cursor
+    planned_cursor = {INVESTIGATION_RESULT: prior[_PLANNED_RESULT]}
     updates: list[SessionUpdate] = []
     for task in entries:
         if getattr(task, "entry_type", None) != "background_task":
@@ -177,11 +227,14 @@ def _investigation_updates(
         task_data = _task_data(task)
         if not task_data or not task_data.get("pending_investigation"):
             continue
+        is_planned = planned(task)
+        if is_planned and (authorize_job is None or not authorize_job(task)):
+            continue
 
         raw_scope = task_data.get("scope")
         scope = raw_scope if isinstance(raw_scope, dict) else {}
         metadata = _entry_metadata(task)
-        if metadata is None:
+        if metadata is None or unfinished_historical_job(metadata):
             continue
         status = metadata.get("investigation_status") or "pending"
         if status == "completed":
@@ -191,10 +244,14 @@ def _investigation_updates(
                 scope,
                 metadata,
                 user_id,
-                cursor,
+                planned_cursor if is_planned else cursor,
+                planned_result=is_planned,
             )
-            if update is not None:
-                updates.append(update)
+            if update is None:
+                continue
+            if is_planned and planned_history is not None and update.entry_id in planned_history.shown:
+                continue
+            updates.append(update)
             continue
 
         if scope.get("consumer") != user_id or status not in _ACTIVE_STATUSES:
@@ -212,6 +269,8 @@ def _completed_investigation_update(
     metadata: dict[str, Any],
     user_id: str,
     cursor: CursorInput,
+    *,
+    planned_result: bool,
 ) -> SessionUpdate | None:
     finding_id = metadata.get("investigation_finding_id")
     finding = by_id.get(finding_id)
@@ -221,8 +280,13 @@ def _completed_investigation_update(
     finding_metadata = _entry_metadata(finding)
     if finding_metadata is None:
         return None
+    # A second, ordinary queue entry must not route around the job's grant.
+    if not planned_result and ("planning_request" in finding_metadata or "planning_journal" in finding_metadata):
+        return None
     delivery = finding_metadata.get(DELIVERY_METADATA_KEY)
     if isinstance(delivery, dict):
+        if delivery.get("source_task_id", task.entry_id) != task.entry_id:
+            return None
         available_at = _matching_delivery_time(
             finding,
             delivery,
@@ -232,7 +296,6 @@ def _completed_investigation_update(
         )
         if available_at is None:
             return None
-        task_entry_id = delivery.get("source_task_id") or task.entry_id
     elif delivery is not None:
         return None
     else:
@@ -248,7 +311,6 @@ def _completed_investigation_update(
             cursor,
         ):
             return None
-        task_entry_id = task.entry_id
 
     return SessionUpdate(
         kind=INVESTIGATION_RESULT,
@@ -256,8 +318,11 @@ def _completed_investigation_update(
         timestamp=available_at,
         source_user=finding.source_user,
         content=finding.content,
-        task_entry_id=task_entry_id,
+        task_entry_id=task.entry_id,
+        planned_result=planned_result,
         task_source=scope.get("source"),
+        task_origin=metadata.get("origin"),
+        task_requested_by=scope.get("requested_by"),
         pending_review=finding_metadata.get("pending_review") is True,
         resolution=_report_resolution(finding_metadata),
     )
@@ -305,6 +370,8 @@ def _active_investigation_update(
         status=status,
         task_entry_id=task.entry_id,
         task_source=scope.get("source"),
+        task_origin=metadata.get("origin"),
+        task_requested_by=scope.get("requested_by"),
     )
 
 
@@ -392,6 +459,17 @@ def _cursor_position(cursor: CursorInput, kind: str) -> tuple[datetime, str] | N
     )
 
 
+def delivery_pull_order(timestamp: str, cursor: CursorInput) -> tuple | None:
+    """Order receipts across conversations by pull time, breaking ties with their monotonic frontiers."""
+    when = _parse_timestamp(timestamp)
+    if when is None:
+        return None
+    normalized = _normalized_cursor(cursor)
+    empty = (datetime.min.replace(tzinfo=timezone.utc), "")
+    positions = tuple(_cursor_position(normalized, kind) or empty for kind in (*_DURABLE_KINDS, _PLANNED_RESULT))
+    return when, positions
+
+
 def _group_updates(updates: list[SessionUpdate]) -> dict[str, list[SessionUpdate]]:
     grouped = {kind: [] for kind in _DURABLE_KINDS}
     for update in updates:
@@ -417,12 +495,15 @@ def _select_by_priority(
 
 
 def _advance_cursor(
-    cursor: CursorInput,
+    cursor: DeliveryCursor,
     grouped: dict[str, list[SessionUpdate]],
     selected: list[SessionUpdate],
     through: str | None,
 ) -> DeliveryCursor:
-    next_cursor = _normalized_cursor(cursor)
+    next_cursor = cursor.copy()
+    for update in selected:
+        if update.planned_result:
+            _advance_kind_cursor(next_cursor, _PLANNED_RESULT, update.timestamp, update.entry_id)
     selected_ids = {(update.kind, update.entry_id) for update in selected}
     for kind in _DURABLE_KINDS:
         durable = [update for update in grouped[kind] if _uses_cursor(update)]
@@ -478,9 +559,7 @@ def _advance_kind_cursor(
 
 def _normalized_cursor(cursor: CursorInput) -> DeliveryCursor:
     if isinstance(cursor, str):
-        if _parse_timestamp(cursor) is None:
-            return {}
-        return {
+        cursor = {
             kind: {
                 "available_at": cursor,
                 "entry_id": _CURSOR_ENTRY_CEILING,
@@ -488,9 +567,9 @@ def _normalized_cursor(cursor: CursorInput) -> DeliveryCursor:
             for kind in _DURABLE_KINDS
         }
     if not isinstance(cursor, dict):
-        return {}
+        cursor = {}
     normalized: DeliveryCursor = {}
-    for kind in _DURABLE_KINDS:
+    for kind in (*_DURABLE_KINDS, _PLANNED_RESULT):
         raw_position = cursor.get(kind)
         if not isinstance(raw_position, dict):
             continue
@@ -501,6 +580,12 @@ def _normalized_cursor(cursor: CursorInput) -> DeliveryCursor:
             "available_at": available_at,
             "entry_id": str(raw_position.get("entry_id") or ""),
         }
+    # Older logs shared one frontier. An explicit empty position distinguishes
+    # the first paused pull from that legacy format, even with no jobs at all.
+    if _PLANNED_RESULT not in cursor:
+        normalized[_PLANNED_RESULT] = normalized.get(INVESTIGATION_RESULT, {})
+    else:
+        normalized.setdefault(_PLANNED_RESULT, {})
     return normalized
 
 
@@ -519,6 +604,10 @@ def _deduplicate_updates(updates: list[SessionUpdate]) -> list[SessionUpdate]:
 
 
 def _render_update(update: SessionUpdate, user_id: str) -> str:
+    if update.kind == RETURNED_RESULT:
+        review = "Pending review" if update.pending_review else f"Origin review is {update.origin_review}"
+        return (f"{update.source_user} at {update.origin_site} returned a result. {review}. "
+                f"{update.content} {update.limitation}").strip()
     if update.kind == ACTIVE_INVESTIGATION:
         rendered = _render_active_investigation(update)
     elif update.kind == INVESTIGATION_RESULT:
@@ -526,6 +615,8 @@ def _render_update(update: SessionUpdate, user_id: str) -> str:
     else:
         raise ValueError(f"Unsupported session update kind: {update.kind}")
     if update.pending_review:
+        if update.task_source == "explicit":
+            return f"Pending review. Please review it before relying on it. {rendered}"
         return (
             "Pending review — I created this on my own, so review it before "
             f"relying on it: {rendered}"
@@ -540,20 +631,37 @@ def _render_investigation_result(update: SessionUpdate, user_id: str) -> str:
     )
     if update.source_user not in {"system", user_id}:
         return f"{update.source_user.capitalize()}'s investigation {state}: {summary}"
-    qualifier = "you requested" if update.task_source == "explicit" else "started from your prior session"
+    if update.task_source == "explicit":
+        requester = update.task_requested_by
+        qualifier = f"{requester} requested" if requester and requester != user_id else "you requested"
+    else:
+        qualifier = f"started from {_inferred_work_source(update)}"
     return f"The investigation {qualifier} {state}: {summary}"
 
 
 def _render_active_investigation(update: SessionUpdate) -> str:
+    """A queued, running or failed task, shown to its owner; one a colleague asked for is named as theirs."""
     description = _one_line(update.content)
     inferred = update.task_source != "explicit"
+    source = _inferred_work_source(update)
+    asked = f"{update.task_requested_by.capitalize()}'s" if update.task_requested_by else "Your"
     if update.status == "pending":
-        lead = "Based on your prior session, an investigation is queued" if inferred else "Your investigation is queued"
+        lead = f"Based on {source}, an investigation is queued" if inferred else f"{asked} investigation is queued"
     elif update.status == "executing":
-        lead = "Based on your prior session, an investigation is still running" if inferred else "Your investigation is still running"
+        lead = f"Based on {source}, an investigation is still running" if inferred else f"{asked} investigation is still running"
     else:
-        lead = "An investigation started from your prior session did not complete" if inferred else "Your investigation did not complete"
+        lead = f"An investigation started from {source} did not complete" if inferred else f"{asked} investigation did not complete"
     return f"{lead}: {description}"
+
+
+def _inferred_work_source(update: SessionUpdate) -> str:
+    """Where work nobody explicitly asked for came from: a Germinate step, or a session review, the viewer's own
+    or, for a task a colleague's review queued for the viewer, that colleague's."""
+    if update.task_origin in {"germinate", "planning_job"}:
+        return "the team's open work"
+    if update.task_requested_by:
+        return f"{update.task_requested_by.capitalize()}'s session"
+    return "your prior session"
 
 
 def _one_line(content: Any, limit: int = 240) -> str:

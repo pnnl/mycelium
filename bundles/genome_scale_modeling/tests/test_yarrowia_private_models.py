@@ -43,13 +43,16 @@ MICOM_MODEL_IDS = {"iBA999", "iMS595"}
 
 
 def test_private_catalog_contains_exactly_the_reviewed_model_set():
-    """The catalog contains the 12 condition models and two LANL community models."""
-    model_ids = {
-        record.model_id
+    """The 12 condition and two LANL model IDs each name their own staged file."""
+    staged_files = {
+        record.model_id: record.path.name
         for record in ModelCatalog.from_workspace().records
     }
 
-    assert model_ids == CONDITION_MODEL_IDS | MICOM_MODEL_IDS
+    assert staged_files == {
+        model_id: f"{model_id}.xml"
+        for model_id in CONDITION_MODEL_IDS | MICOM_MODEL_IDS
+    }
 
 
 @pytest.mark.parametrize("model_id", sorted(CONDITION_MODEL_IDS))

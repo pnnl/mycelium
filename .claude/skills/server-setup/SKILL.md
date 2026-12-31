@@ -1,6 +1,6 @@
 ---
 name: server-setup
-description: Stand up a new, independent Mycelium MCP server (the OPAL codebase) for a new owner, on AWS EC2 or on a machine they own, and give it a URL their clients can reach. Use when someone wants their own Mycelium server backend, for example "set up a Mycelium server for our lab", "run Mycelium on our workstation", "host Mycelium on our AWS account". Covers the host, keeping the process running, the public URL, credentials, verification and the client handoff. Creating workspaces on the server afterwards is the workspace-setup skill.
+description: Set up an independent Mycelium server on AWS EC2 or a lab's own machine. Use when a team wants to host its own backend and connect researchers' clients. For a workspace on a running server, use workspace-setup.
 ---
 
 # Server Setup

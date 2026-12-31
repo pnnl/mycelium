@@ -4,10 +4,11 @@
 Probes are workspace capability checks, not offline unit tests: each one asks
 the production SessionRunner a question from the study protocol and judges the
 answer two ways. The mechanical half is deterministic — at least one tool named
-in the probe's `must_call_any` must actually have been called, so an answer
-produced from the model's own knowledge cannot pass by being coincidentally
-correct. The scientific half is LLM-graded against the protocol author's stated
-pass criteria, which is the only place a human judgement is encoded.
+in the probe's `must_call_any` must actually have been called and must have
+returned a result that is not an error, so an answer produced from the model's
+own knowledge cannot pass by being coincidentally correct. The scientific half
+is LLM-graded against the protocol author's stated pass criteria, which is the
+only place a human judgement is encoded.
 
 Evidence is scoped to the one session the probe opened, identified by
 `runner.session_id`, so a concurrent session in the same workspace can never be
@@ -44,14 +45,21 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "workspace_setup"))
 
-from opal.core_utils import llm_credentials_configured, server_llm_scope  # noqa: E402
+from opal.core_utils import (                                # noqa: E402
+    llm_credentials_configured,
+    server_llm_scope,
+)
 from opal.project_config import ProjectConfig                 # noqa: E402
 from opal.tool_executors import (                             # noqa: E402
     BACKGROUND_TOOL_DEFS,
     build_tool_executors,
 )
 from opal.workspace import WorkspaceRegistry                  # noqa: E402
-from prepare_workspace import WorkspaceDefinition, load_definition  # noqa: E402
+from prepare_workspace import (                              # noqa: E402
+    WorkspaceDefinition,
+    load_definition,
+    required_tool_answered,
+)
 
 # SessionRunner substitutes these itself; a file without them is a baked
 # handoff artifact, not the runtime template.
@@ -87,18 +95,31 @@ class ProbeResult:
 
     @property
     def tool_call_satisfied(self) -> bool:
-        return bool(set(self.tools_called) & set(self.must_call_any))
+        return required_tool_answered(self.tool_events, self.must_call_any)
 
     @property
     def passed(self) -> bool:
-        return self.tool_call_satisfied and self.grade_score == 2
+        """Whether this run counts as proof.
+
+        A grade from a rubric that failed its own calibration samples proves
+        nothing. A probe without samples can still pass, recorded as uncalibrated.
+        """
+        return (
+            self.tool_call_satisfied
+            and self.calibration_error is None
+            and self.grade_score == 2
+        )
 
     @property
     def verdict(self) -> str:
         if self.passed:
             return "PASS"
-        if not self.tool_call_satisfied:
+        if not set(self.tools_called) & set(self.must_call_any):
             return "FAIL (no required tool call)"
+        if not self.tool_call_satisfied:
+            return "FAIL (no required tool call returned a usable result)"
+        if self.calibration_error is not None:
+            return "FAIL (grader calibration failed)"
         return f"FAIL (graded {self.grade_score}/2)"
 
 
@@ -237,8 +258,8 @@ def _grade_probe(probe: dict, reply: str) -> tuple:
 
     A calibration failure means the samples do not discriminate, which is a
     defect in how the probe was authored rather than in the workspace. It is
-    reported against that probe and the run continues, so one badly-worded
-    sample cannot abandon every probe queued behind it.
+    reported against that probe, which then cannot pass, and the run continues,
+    so one badly-worded sample cannot abandon every probe queued behind it.
 
     Returns (grade, calibrated, calibration_error).
     """
@@ -332,11 +353,29 @@ def write_evidence(
         "verdict": result.verdict,
     }, indent=2) + "\n"
 
-    (directory / f"{result.probe_id}__{stamp}.json").write_text(payload)
+    _write_history(directory, f"{result.probe_id}__{stamp}", payload)
     latest = directory / f"{result.probe_id}.json"
     latest.write_text(payload)
     result.evidence_path = latest
     return latest
+
+
+def _write_history(directory: Path, run_name: str, payload: str) -> None:
+    """Write one run under a name no earlier run holds.
+
+    Stamps have one-second resolution, so a run that shares its stamp with an
+    earlier one gets a numbered name instead of replacing it.
+    """
+    path = directory / f"{run_name}.json"
+    repeat = 1
+    while True:
+        try:
+            with path.open("x") as history:
+                history.write(payload)
+            return
+        except FileExistsError:
+            repeat += 1
+            path = directory / f"{run_name}-{repeat}.json"
 
 
 def main() -> int:

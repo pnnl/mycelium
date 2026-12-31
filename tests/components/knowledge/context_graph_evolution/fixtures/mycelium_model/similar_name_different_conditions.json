@@ -1,0 +1,71 @@
+{
+  "description": "Control: a similarly named concept concerns a different culture condition and must not absorb the thread.",
+  "records": [
+    {
+      "ref": "flask-oxygen",
+      "entry_type": "concept",
+      "author": "alice",
+      "content": "Oxygen limitation in shake flasks\nInsufficient oxygen transfer in uncontrolled shake-flask cultures above 2 g/L biomass, where dissolved oxygen is neither measured nor controlled."
+    },
+    {
+      "ref": "do-runs",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "In the 5 L bioreactor with dissolved oxygen held at 30% saturation by cascade control, specific productivity still fell by half once biomass exceeded 60 g/L."
+    }
+  ],
+  "edges": [],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "high-density-productivity",
+      "question": "Why does specific productivity fall at high density in DO-controlled bioreactor runs?",
+      "synthesis": "Productivity halves above 60 g/L despite controlled dissolved oxygen.",
+      "evidence": [
+        "do-runs"
+      ]
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "forbid_edges": [
+      {
+        "source": "t",
+        "target": "flask-oxygen",
+        "predicates": [
+          "concerns",
+          "subtopic_of",
+          "supports",
+          "refines"
+        ]
+      },
+      {
+        "source": "do-runs",
+        "target": "flask-oxygen",
+        "predicates": [
+          "concerns",
+          "supports",
+          "refines"
+        ]
+      }
+    ],
+    "require_ops": [
+      "add_concept"
+    ],
+    "require_edges": [
+      {
+        "source": "t",
+        "target": "new:*",
+        "predicates": [
+          "concerns",
+          "subtopic_of",
+          "related_to"
+        ],
+        "either_direction": false
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI: generate a schema for a data file via opal.data_sensemaker.
+"""CLI: generate a schema for a data file via opal.agentic_analysis.data_sensemaker.
 
 Usage:
     scripts/sensemake <file_path> [--out <schema_dir>] [--full]
@@ -20,7 +20,7 @@ _SRC = Path(__file__).resolve().parent.parent / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from opal.data_sensemaker import ingest_file
+from opal.agentic_analysis.data_sensemaker import ingest_file
 
 
 def main() -> int:

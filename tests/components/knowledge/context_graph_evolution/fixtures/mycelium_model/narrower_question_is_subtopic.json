@@ -1,0 +1,46 @@
+{
+  "description": "Bioprocess: the incoming question is a narrower case of an existing one and needs no new concept.",
+  "records": [
+    {
+      "ref": "lipid-question",
+      "entry_type": "open_question",
+      "author": "alice",
+      "content": "What limits lipid yield in fed-batch cultures?"
+    },
+    {
+      "ref": "timing",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "Cultures whose ammonium was exhausted at 30 h reached 41% lipid content at 48 h; exhaustion at 40 h gave 28%."
+    }
+  ],
+  "edges": [],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "n-exhaustion-timing",
+      "question": "Does the timing of nitrogen exhaustion set lipid content at 48 h in fed-batch runs?",
+      "synthesis": "Earlier ammonium exhaustion is associated with higher 48 h lipid content.",
+      "evidence": [
+        "timing"
+      ]
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "add_concept",
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "require_edges": [
+      {
+        "source": "t",
+        "target": "lipid-question",
+        "predicates": [
+          "subtopic_of"
+        ],
+        "either_direction": false
+      }
+    ]
+  }
+}

@@ -1,17 +1,23 @@
 """Test contract: rendered Claude project instructions stay in sync with the Jinja template.
 
 How: render the runtime prompt and each tracked distro user prompt in memory,
-then compare the result with the checked-in files. Untracked local distros are
-out of scope so developer scratch work does not make the gate red.
+then compare the result with the checked-in files. The renderer also runs on
+copies of the tracked distro configurations, whose declared users decide which
+instruction files must exist.
+Out of scope: untracked local distros, so developer scratch work does not make
+the gate red; whether another passage of the template contradicts a checked
+phrase; and whether a model follows the instructions.
 """
 
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from evals.session_runner import _render_system_prompt
 from opal.capability_registry import PATHWAY_GRAPH, background_capabilities
@@ -45,6 +51,7 @@ NON_TOOL_CODE_REFERENCES = {
     "notebook_path",
     "observation",
     "open_question",
+    "prepared_updates",
     "provenance_summary",
     "profile_state",
     "read_guidance",
@@ -71,6 +78,20 @@ def test_project_instruction_renders_are_current():
     assert not stale, _format_stale_render_report(stale)
 
 
+def test_instruction_files_are_exactly_those_of_the_declared_users(tmp_path: Path):
+    """Each tracked distro configuration declares its users, and this test reads them without the
+    renderer's help. It passes when the renderer, run on copies of the configurations, writes one file
+    for every declared user and no other, and when the tracked instruction files are those files and the
+    runtime prompt, so that none is missing and none is left over from a removed user."""
+    declared = _instruction_files_of_declared_users()
+
+    written = _instruction_files_written_by_the_renderer(tmp_path)
+
+    tracked = _git_ls_files("src/project_instructions*.md") + _git_ls_files("distros/*project_instructions*.md")
+    assert written == declared
+    assert set(tracked) == declared | {"src/project_instructions.md"}
+
+
 def test_project_instructions_describe_initial_packet_and_continuing_reads():
     """Owned clients reuse their packet and discover new evidence without treating previews as sources."""
     template_text = _normalized_template_text()
@@ -84,10 +105,16 @@ def test_project_instructions_describe_initial_packet_and_continuing_reads():
 
 
 def test_start_protocol_records_before_optional_external_retrieval():
-    """External startup records the opening turn before requesting relevant prior evidence."""
+    """External startup records the opening turn before requesting relevant prior evidence. No public tool
+    but `session_start` is named in the protocol before the one that records the turn, in code style or
+    by a name with an underscore; a plain word such as "discover" may be ordinary English."""
     template_text = (REPO_ROOT / "src" / "project_instructions.md.j2").read_text()
     start_protocol = _section(template_text, "**At the start of every conversation:**", "**Conversation capture:**")
+    public_tools = {definition["function"]["name"] for definition in TOOL_DEFINITIONS}
+    before_recording = start_protocol.split("session_record_turn", 1)[0]
+    named_before = _backticked_identifier_names(before_recording) | set(re.findall(r"\w+_\w+", before_recording))
 
+    assert public_tools & named_before == {"session_start"}
     assert start_protocol.index("`session_start`") < start_protocol.index("`session_record_turn`")
     assert start_protocol.index("`session_record_turn`") < start_protocol.index("`get_network_context(task)`")
     assert "Skip it for plainly operational or self-contained requests" in start_protocol
@@ -294,6 +321,27 @@ def _render_expected_project_instructions() -> dict[Path, str]:
                 user_id=user_id,
             )
     return rendered
+
+
+def _instruction_files_of_declared_users() -> set[str]:
+    """The repository path of the file that each user in a tracked distro configuration should have."""
+    files = set()
+    for distro_yaml in _tracked_distro_project_yamls():
+        for user_id in yaml.safe_load(distro_yaml.read_text())["users"]:
+            files.add(f"distros/{distro_yaml.parent.name}/project_instructions_{user_id}.md")
+    return files
+
+
+def _instruction_files_written_by_the_renderer(scratch: Path) -> set[str]:
+    """The files the renderer leaves beside a copy of each tracked configuration, as repository paths."""
+    files = set()
+    for distro_yaml in _tracked_distro_project_yamls():
+        distro_copy = scratch / distro_yaml.parent.name
+        distro_copy.mkdir()
+        shutil.copy2(distro_yaml, distro_copy)
+        render_project_instructions.render_for_distro(distro_copy)
+        files.update(f"distros/{distro_copy.name}/{written.name}" for written in distro_copy.glob("*.md"))
+    return files
 
 
 def _backticked_identifier_names(text: str) -> set[str]:

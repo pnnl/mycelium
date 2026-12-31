@@ -85,12 +85,12 @@ def test_existing_key_is_kept_unless_replace_is_given(credentials_dir, monkeypat
 
 
 @pytest.mark.parametrize("name, typed", [("my_team", "   "), ("../escape", SECRET)])
-def test_empty_key_or_unsafe_name_writes_nothing(credentials_dir, monkeypatch, name, typed):
+def test_empty_key_or_unsafe_name_writes_nothing(credentials_dir, tmp_path, monkeypatch, name, typed):
     """An empty answer to the prompt, or a credential name that could leave the
-    credentials folder, fails before any file is written."""
+    credentials folder, fails before any file is written in that folder or beside it."""
     _answer_prompt(monkeypatch, typed)
 
     status = _run(name, "--provider", "anthropic")
 
     assert status == 1
-    assert not credentials_dir.exists() or not any(credentials_dir.iterdir())
+    assert [path for path in tmp_path.rglob("*") if path != credentials_dir] == []

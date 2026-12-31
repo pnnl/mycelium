@@ -2,12 +2,15 @@
 
 How: set the provider and credential variables with monkeypatch, then check the
 client _get_client builds, what llm_available reports, and the model name a
-stubbed client receives from _create_unbudgeted_message.
+stubbed client receives from _create_unbudgeted_message. Check that request
+capture observes the translated request and a denied input prevents SDK dispatch.
 Out of scope: a real request to either provider; the regression-tier
 connection tests make those.
 """
 
 from __future__ import annotations
+
+from copy import deepcopy
 
 import pytest
 from anthropic import Anthropic, AnthropicBedrock
@@ -28,7 +31,7 @@ class _RecordingMessages:
         self.requests = []
 
     def create(self, **request):
-        self.requests.append(request)
+        self.requests.append(deepcopy(request))
         return "response"
 
 
@@ -127,3 +130,42 @@ def test_bedrock_requests_keep_bedrock_model_ids():
     core_utils._create_unbudgeted_message(client, model="us.anthropic.claude-opus-5-5", max_tokens=1, messages=[])
 
     assert client.messages.requests[0]["model"] == "us.anthropic.claude-opus-5-5"
+
+
+def test_request_capture_observes_the_translated_api_request():
+    """The authoring observer sees the same API model and request body that the
+    stubbed SDK receives, both equal to what the caller asked for, and the
+    caller's original request, its nested messages included, stays unchanged.
+    Each is copied when it is seen, so a later edit in place cannot hide."""
+    from opal.distributed.release_basis import observe_requests
+
+    client = Anthropic(api_key="test-key")
+    client.messages = _RecordingMessages()
+    question = {"role": "user", "content": [{"type": "text", "text": "Which strain grew fastest?"}]}
+    request = dict(model="us.anthropic.claude-opus-5-5", max_tokens=1, messages=[question])
+    asked = deepcopy(request)
+    observed = []
+
+    with observe_requests(lambda seen: observed.append(deepcopy(seen))):
+        core_utils._create_unbudgeted_message(client, **request)
+
+    assert observed == client.messages.requests == [{**asked, "model": "claude-opus-5-5"}]
+    assert request == asked
+
+
+def test_denied_federation_input_prevents_provider_dispatch(monkeypatch):
+    """A failed last-moment federation input check raises before the stubbed
+    SDK receives any request, including when provider support is installed."""
+    from opal.distributed import federation_readers
+
+    client = _FakeBedrockClient()
+
+    def denied():
+        raise PermissionError("Input authorization changed")
+
+    monkeypatch.setattr(federation_readers, "recheck_provider_inputs", denied)
+
+    with pytest.raises(PermissionError, match="Input authorization changed"):
+        core_utils._create_unbudgeted_message(client, model="us.anthropic.claude-opus-5-5", max_tokens=1, messages=[])
+
+    assert client.messages.requests == []

@@ -36,13 +36,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from opal.background_investigator import (         # noqa: E402
+from opal.agentic_analysis.background_investigator import (         # noqa: E402
     TaskScope,
     _build_notebook,
     _extract_tool_calls_from_log,
     _mint_task_id,
 )
-from opal.knowledge_store import KnowledgeStore    # noqa: E402
+from opal.knowledge.knowledge_store import KnowledgeStore    # noqa: E402
 
 
 DEFAULT_DATA_ROOT = REPO_ROOT / "store"

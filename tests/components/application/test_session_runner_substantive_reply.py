@@ -15,6 +15,7 @@ import pytest
 
 import evals.session_runner as session_runner
 import opal.core_utils as core_utils
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.session_integration import SessionManager
 
 pytestmark = [pytest.mark.gate, pytest.mark.eval_core]
@@ -47,11 +48,6 @@ class _StubMessages:
         return self._responses.pop(0)
 
 
-class _StubStore:
-    def read_entries(self, **_kwargs) -> list:
-        return []
-
-
 def _write_instruction_template(tmp_path: Path) -> Path:
     path = tmp_path / "project_instructions.md"
     path.write_text(
@@ -66,11 +62,12 @@ def _build_runner(
     executors: dict | None = None,
 ) -> tuple[session_runner.SessionRunner, Path]:
     sessions_dir = tmp_path / "sessions"
-    manager = SessionManager(_StubStore(), {}, [], sessions_dir)
+    store = KnowledgeStore(tmp_path / "knowledge_store.jsonl")
+    manager = SessionManager(store, {}, [], sessions_dir)
     workspace = SimpleNamespace(
         root=tmp_path,
         workspace_id="test-substantive-reply",
-        store=_StubStore(),
+        store=store,
         session_mgr=manager,
         project_config=None,
     )

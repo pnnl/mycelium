@@ -1,0 +1,15 @@
+[Unit]
+Description=Mycelium worker interface to the site Git relay
+
+[Socket]
+ListenStream=/run/mycelium/transport.sock
+Accept=yes
+SocketUser=root
+SocketGroup=mycelium-worker
+SocketMode=0660
+DirectoryMode=0755
+MaxConnections=16
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

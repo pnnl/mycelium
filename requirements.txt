@@ -1,5 +1,7 @@
 # Core platform
 fastmcp<3
+mcp>=1.26,<2
+authlib>=1.6,<2
 openai
 anthropic
 
@@ -24,6 +26,7 @@ pyngrok
 boto3
 
 # Utilities
+cryptography>=41
 pyyaml
 jinja2
 cachetools

@@ -4,7 +4,14 @@ One model call extracts statements, refinements, and optional background work fr
 supplied transcript and source evidence. The session journal retains the proposed
 payload before publication; stable operation identities make retries complete the
 same outputs once. Validation checks structure and allowed source references;
-real-model regressions measure semantic extraction.
+real-model regressions measure semantic extraction. When the caller passes the
+project's direction, the review is shown it and each queued task may name the
+listed thread or objective it advances; without one the prompt is unchanged.
+Every review is shown the workspace's team members, and a queued task may name
+the listed colleague its result is for; the task is then owned by that person
+and remembers the speaker as who asked. Every review also says whether the
+person told it to start no work they did not ask for, and then queues no
+inferred task.
 
 Start with review_user_intent for extraction or apply_review_result for prepared
 payloads. Explicit capture and automatically inferred candidates retain different
@@ -19,7 +26,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from opal.core_utils import llm_call
-from opal.reference_enrichment import enrich_reference_metadata
+from opal.networking.session_direction import direction_json
+from opal.knowledge.reference_enrichment import enrich_reference_metadata
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +69,7 @@ new_statements — emitting an unsupported tag will fail validation.
 
 ## What to produce
 
-Return ONE JSON object (no markdown fences) with SIX arrays:
+Return ONE JSON object (no markdown fences) with SIX arrays and one boolean:
 
 {
   "new_statements": [
@@ -91,14 +99,16 @@ Return ONE JSON object (no markdown fences) with SIX arrays:
      "benefit":        "<why this matters for the user>",
      "required_data":  ["<dataset, entry, or file reference the work depends on>", ...],
      "estimated_cost": "light|moderate|heavy",
-     "source":         "explicit|inferred"}
+     "source":         "explicit|inferred",
+     "for_user":       "<the ID, exactly as listed under Team members, of a team member, only when the speaker says the result is for that person and not for themselves; otherwise null>"}
   ],
   "cross_user_links": [
     {"description":  "<one-sentence text of the cross-user contradiction, synthesis, causal link, or actionable recommendation>",
      "kind":         "contradiction|cross_user_synthesis|causal_link|cross_source_recommendation",
      "entry_type":   "hypothesis|open_question|recommendation",
      "derived_from": ["<entry_id from one user>", "<entry_id from another user>", ...]}
-  ]
+  ],
+  "no_new_work": <true when the person said, in this session, not to start, queue or run work they did not ask for; otherwise false>
 }
 
 ## Rules
@@ -237,46 +247,93 @@ Return ONE JSON object (no markdown fences) with SIX arrays:
 """
 
 
+# Rendered only with a direction, so a review shown none gets the prompt it got before.
+_DIRECTION_INSTRUCTION = (
+    "Direction shows what the project is trying to settle and the work already under way. Prefer follow-up "
+    "work that advances a listed open question or gap, and name it in `advances`. Work on something new is "
+    "welcome when it continues what the person was doing; set `advances` to null. Do not queue work that In "
+    "flight already lists, and honor the person's notes."
+)
+_ADVANCES_DEFINITION = (
+    'Each task_scopes item may also carry "advances": the `thread_id` or objective `id` from Direction that '
+    "this work would move forward, or null when it follows the person's own new line of work."
+)
+# IDs the store and Germinate use for actors that are not people; a result is never for one of them.
+_NON_PERSON_IDS = ("system", "agent")
+
+
+def _review_team(project_config: Any) -> tuple[str, ...]:
+    """The people a review may name in `for_user`: the user IDs of the project's roster, sorted, without `system`
+    or `agent`. The roster is the one routing and Germinate read, `pollinate_user_profiles`, read again for every
+    review as the direction is, so a change to project.yaml takes effect at the next review; without a config it
+    is empty."""
+    if project_config is None:
+        return ()
+    return tuple(user_id for user_id in sorted(project_config.reload().pollinate_user_profiles)
+                 if user_id not in _NON_PERSON_IDS)
+
+
 def _build_user_prompt(
     transcript: list[dict],
     prior_open_statements: list[dict],
     referenced_entries: list[dict] | None = None,
+    direction: dict | None = None,
+    team: tuple[str, ...] = (),
+    speaker: str | None = None,
 ) -> str:
     transcript_text = "\n".join(
         f"[{t['role']}] {t['content']}" for t in transcript
     )
     if prior_open_statements:
-        prior_text = "\n".join(
-            f"- {s['entry_id']} ({s['tag']}): {s['content']}"
-            for s in prior_open_statements
-        )
+        prior_text = "\n".join(_render_prior_statement(s) for s in prior_open_statements)
     else:
         prior_text = "(none)"
     if referenced_entries:
-        referenced_text = "\n".join(
-            f"- {e['entry_id']} (source_user={e['source_user']}, "
-            f"type={e['entry_type']}, capture={e.get('capture', 'unknown')}, "
-            f"pending_review={e.get('pending_review', False)}): {e['content_head']}"
-            for e in referenced_entries
-        )
+        referenced_text = "\n".join(_render_referenced_entry(e) for e in referenced_entries)
     else:
         referenced_text = "(none)"
+    if team:
+        team_text = "\n".join(f"- {member} (the speaker)" if member == speaker else f"- {member}" for member in team)
+    else:
+        team_text = "(none)"
+    if direction is not None:
+        direction_text = (f"## Direction\n{_DIRECTION_INSTRUCTION}\n{_ADVANCES_DEFINITION}\n\n"
+                          f"{direction_json(direction)}\n\n")
+    else:
+        direction_text = ""
     return (
         f"## Session transcript\n{transcript_text}\n\n"
         f"## Prior open statements\n{prior_text}\n\n"
         f"## Referenced store entries\n{referenced_text}\n\n"
+        f"## Team members\n{team_text}\n\n"
+        f"{direction_text}"
         f"Produce the JSON review now."
     )
+
+
+def _render_referenced_entry(entry: dict) -> str:
+    """A referenced record's line; qualified=True appears only on a record later evidence challenges or refines."""
+    qualified = ", qualified=True" if entry.get("qualified") else ""
+    return (f"- {entry['entry_id']} (source_user={entry['source_user']}, "
+            f"type={entry['entry_type']}, capture={entry.get('capture', 'unknown')}, "
+            f"pending_review={entry.get('pending_review', False)}{qualified}): {entry['content_head']}")
+
+
+def _render_prior_statement(statement: dict) -> str:
+    line = f"- {statement['entry_id']} ({statement['tag']}): {statement['content']}"
+    if statement.get("plan"):
+        line += f"\n  Plan: {statement['plan']}"
+    return line
 
 
 # ---------------------------------------------------------------------------
 # Apply review to the knowledge store
 # ---------------------------------------------------------------------------
 
-# Tag → entry_type is owned by opal.tag_taxonomy. Importing the shared
+# Tag → entry_type is owned by opal.knowledge.tag_taxonomy. Importing the shared
 # dict here ties intent_review to the canonical contract; any future
 # tag-set change happens in one place.
-from opal.tag_taxonomy import TAG_ENTRY_TYPE as _TAG_TO_ENTRY_TYPE  # noqa: E402
+from opal.knowledge.tag_taxonomy import TAG_ENTRY_TYPE as _TAG_TO_ENTRY_TYPE  # noqa: E402
 
 _REQUIRED_KEYS = (
     "new_statements", "resolutions", "merges", "implicit_intents",
@@ -316,18 +373,34 @@ def review_user_intent(
     referenced_entries: list[dict] | None = None,
     journal=None,
     overlap: list[dict] | None = None,
+    direction: dict | None = None,
+    injection_receipts=(),
+    direction_receipts=(),
+    decision_context=None,
+    guidance_context=None,
+    workspace_id=None,
 ) -> IntentReviewResult:
     """Run the LLM once over a non-empty transcript and persist its review.
 
     The transcript must be a list of role/content turns, and
     prior_open_statements must use entry_id/tag/content records from this
-    user's unresolved hypotheses or issues. referenced_entries optionally
+    user's unresolved hypotheses or issues, with content in its current
+    wording and an optional plan. referenced_entries optionally
     carries lightweight records (entry_id, source_user, entry_type,
-    content_head) for entries the assistant touched during the session —
-    typically harvested from the session JSONL's tool_call results — so the
+    content_head, in its current wording) for entries the assistant
+    touched during the session — typically harvested from the session
+    JSONL's tool_call results — so the
     LLM has the entry_ids it needs to populate derived_from on
-    implicit_intents and cross_user_links. Raises ValueError for an empty
-    transcript or for malformed LLM output rejected by apply_review_result.
+    implicit_intents and cross_user_links. direction, when given, is the
+    block session_direction.direction builds; the review is shown it, and a task
+    scope's `advances` must then be a thread or objective ID it lists, or
+    null. Without it any non-null `advances` is rejected. The review is
+    shown the team members of project_config, and a task scope's `for_user`
+    naming anyone but user_id must be one of them. The journal keeps the direction
+    and the team shown, so a replay checks the answer against them; a review
+    journaled before reviews returned `no_new_work` replays with it false. Raises
+    ValueError for an empty transcript or for malformed LLM output rejected
+    by apply_review_result.
     """
     if not transcript:
         raise ValueError(
@@ -341,33 +414,84 @@ def review_user_intent(
     prepared = journal.prepared if journal is not None else None
     if prepared:
         parsed = prepared['parsed']
+        # A review prepared before reviews returned no_new_work has no key. It was never asked, and every
+        # scope it held was queued, as false queues them.
+        parsed = {'no_new_work': False, **parsed}
         prior = prepared['prior']
         allowed = set(prepared['allowed'])
+        # A review prepared before reviews were shown a direction or a team has no key, and was shown none.
+        direction = prepared.get('direction')
+        team = tuple(prepared.get('team_members', ()))
     else:
-        user_prompt = _build_user_prompt(transcript, prior, referenced_entries)
+        team = _review_team(project_config)
+        user_prompt = _build_user_prompt(transcript, prior, referenced_entries, direction, team, user_id)
         if overlap:
             user_prompt += '\nEarlier overlap for interpretation only; do not recapture:\n' + json.dumps(overlap)
         user_prompt += ('\nRetain distinct new statements only. Do not duplicate supplied findings or '
                         'existing executable investigations. A recorded open question or deferred note '
                         'does not by itself queue work. required_data may be [] for work requiring no dataset.')
-        parsed = llm_call(task_prompt=user_prompt, sys_prompt=_SYSTEM_PROMPT,
-                          parse_json=True, reasoning_effort='high', max_output_tokens=16384)
+        if guidance_context:
+            from opal.distributed.current_guidance import guidance_text
+            user_prompt += guidance_text(guidance_context["rows"])
+        if decision_context:
+            from opal.optimization.session_decisions import decision_prompt
+            user_prompt += decision_prompt(decision_context)
+        from opal.distributed.release_basis import observe_requests
+        from opal.distributed.session_release_basis import session_capture_enabled
+        if journal is not None and session_capture_enabled(project_config):
+            from opal.distributed.session_release_basis import review_capture
+            recorded = (transcript == journal.pending['transcript']
+                        and (overlap or []) == journal.pending.get('overlap', []))
+            def observe(request):
+                review_capture(journal, project_config, knowledge_store, user_id, prior, referenced_entries,
+                               direction, request, injections=injection_receipts,
+                               direction_receipts=direction_receipts, decision_context=decision_context,
+                               guidance_context=guidance_context,
+                               expected_prompt=user_prompt if recorded else None,
+                               expected_system=_SYSTEM_PROMPT)
+        else:
+            observe = None
+        from opal.distributed.federation_readers import shared_basis
+        shared_basis(knowledge_store)
+        with observe_requests(observe):
+            parsed = llm_call(task_prompt=user_prompt, sys_prompt=_SYSTEM_PROMPT,
+                              parse_json=True, reasoning_effort='high', max_output_tokens=16384)
         parsed = _bound_model_source_excerpts(parsed)
-        _validate_review_payload(parsed, prior, knowledge_store)
+        _validate_review_payload(parsed, prior, knowledge_store, direction, team, user_id)
         _validate_review_visibility(parsed, prior, knowledge_store, user_id, allowed)
         if journal is not None:
-            journal.append(dict(event='review_prepared', schema_version=1,
+            journal.append(dict(event='review_prepared', schema_version=1, **shared_basis(knowledge_store),
                                 operation_id=journal.pending['operation_id'], parsed=parsed,
-                                prior=prior, allowed=sorted(allowed)))
+                                prior=prior, allowed=sorted(allowed), direction=direction,
+                                team_members=list(team), **(dict(decision_context=decision_context) if decision_context else {})))
+    from opal.distributed.federation_readers import shared_basis
+    basis = shared_basis(knowledge_store)
+    if basis.get("federation_input_ids") and (parsed["resolutions"] or parsed["merges"] or decision_context):
+        raise PermissionError("A shared edit requires a separate cleared session")
     result = apply_review_result(
         parsed=parsed, prior_open_statements=prior, user_id=user_id,
         session_id=session_id, knowledge_store=knowledge_store,
         project_config=project_config, schema_dir=schema_dir,
         operation_id=journal.pending['operation_id'] if journal is not None else None,
-        allowed_reference_ids=allowed,
+        allowed_reference_ids=allowed, direction=direction, team_members=team,
     )
     if journal is not None:
-        journal.complete(asdict(result))
+        saved = asdict(result)
+        from opal.distributed.release_basis import configured_destinations
+        if any('federation_feed' in rule for rule in configured_destinations(project_config).values()):
+            from opal.distributed.statement_release import bind_review_statement
+            for entry_id in result.new_statement_ids:
+                entry = knowledge_store.get_entry(entry_id)
+                if entry.entry_type in ('open_question', 'hypothesis'):
+                    bind_review_statement(journal, knowledge_store, user_id, entry_id, source_excerpt=entry.content)
+        if journal.prepared.get('decision_context'):
+            from opal.optimization.session_decisions import apply_prepared_decision
+            decision_id = apply_prepared_decision(knowledge_store, project_config, user_id, workspace_id, journal)
+            saved['decision_ids'] = [decision_id] if decision_id else []
+        journal.complete(saved)
+        if saved.get('decision_ids'):
+            from opal.optimization.session_decisions import evaluate_statement_destinations
+            evaluate_statement_destinations(knowledge_store, project_config, user_id, decision_id)
     return result
 
 
@@ -419,7 +543,9 @@ class _ReviewPublication:
         refs = output.get('derived_from', [])
         if any(self.store.get_entry(ref).share_scope == 'private' for ref in refs):
             output['share_scope'] = 'private'
-        output.setdefault('metadata', {}).update(producer='intent_review', validation_status='generated')
+        from opal.distributed.federation_readers import shared_basis
+        output.setdefault('metadata', {}).update(producer='intent_review', validation_status='generated',
+                                                 **shared_basis(self.store))
         return self.store.publish(operation, [output], source_user=source_user)[0]
 
 
@@ -434,21 +560,31 @@ def apply_review_result(
     *,
     operation_id: str | None = None,
     allowed_reference_ids: set[str] | None = None,
+    direction: dict | None = None,
+    team_members: tuple[str, ...] = (),
 ) -> IntentReviewResult:
     """Validate the entire review and publish stable interval outputs under one lock.
 
     The caller journals model payloads before applying them. Legacy callers use
     a stable session operation; incremental callers must identify their interval.
+    `direction` is the block the review was shown, None when it was shown none;
+    a task scope's `advances` is checked against it and saved on the task.
+    `team_members` is the team the review was shown, none by default; a task
+    scope's `for_user` naming anyone but user_id must be one of them, and then owns
+    the task. Empty or naming user_id, it means user_id, as absent does.
+    `parsed` must carry a boolean `no_new_work`; when it is true, no inferred
+    task scope is queued, and an explicit one still is.
     """
     operation_id = operation_id or 'review:' + session_id
     with knowledge_store.locked():
-        _validate_review_payload(parsed, prior_open_statements, knowledge_store)
+        _validate_review_payload(parsed, prior_open_statements, knowledge_store, direction,
+                                 team_members, user_id)
         _validate_review_visibility(parsed, prior_open_statements, knowledge_store,
                                     user_id, allowed_reference_ids)
         known = knowledge_store.get_entries(sorted(allowed_reference_ids or [])[:100], viewer=user_id)
         publication = _ReviewPublication(knowledge_store, operation_id, session_id, known)
         return _apply_validated_review(parsed, prior_open_statements, user_id, session_id,
-                                       publication, project_config, schema_dir)
+                                       publication, project_config, schema_dir, direction)
 
 
 def _validate_review_visibility(parsed, prior, store, user_id, supplied):
@@ -475,6 +611,7 @@ def _apply_validated_review(
     knowledge_store: Any,
     project_config: Any = None,
     schema_dir: str | None = None,
+    direction: dict | None = None,
 ) -> IntentReviewResult:
     result = IntentReviewResult()
 
@@ -567,15 +704,27 @@ def _apply_validated_review(
     # --- task_scopes ---------------------------------------------------
     # Persisted as background_task w/ pending_investigation=true. The
     # Knowledge Store append callback wakes the sole BackgroundWorker consumer.
+    # What a scope advances is saved as metadata.thread_id, the key Germinate's
+    # In flight reads, or metadata.objective_id. A scope for a colleague is
+    # owned by them and remembers the speaker as who asked.
+    # When the person said not to start work they did not ask for, no inferred scope is queued; a request
+    # the person made still is.
     for ts in parsed["task_scopes"]:
+        if parsed["no_new_work"] and ts["source"] == "inferred":
+            log.info("Intent review for %s/%s: no_new_work holds back an inferred scope: %s", user_id, session_id,
+                     ts["description"][:200])
+            continue
+        colleague = _named_colleague(ts, user_id)
         scope_payload = {
             "description":    ts["description"],
-            "consumer":       user_id,
+            "consumer":       colleague or user_id,
             "benefit":        ts["benefit"],
             "required_data":  ts["required_data"],
             "estimated_cost": ts["estimated_cost"],
             "source":         ts["source"],
         }
+        if colleague:
+            scope_payload["requested_by"] = user_id
         eid = knowledge_store.write_entry(
             entry_type="background_task",
             content=json.dumps({
@@ -586,6 +735,7 @@ def _apply_validated_review(
             metadata={
                 "session_id":         session_id,
                 "from_intent_review": True,
+                **_advances_metadata(ts, direction),
             },
         )
         result.task_scope_ids.append(eid)
@@ -637,6 +787,9 @@ def _validate_review_payload(
     parsed: Any,
     prior_open_statements: list[dict],
     knowledge_store: Any,
+    direction: dict | None,
+    team: tuple[str, ...],
+    speaker: str,
 ) -> None:
     if not isinstance(parsed, dict):
         raise ValueError(f"apply_review_result: parsed must be dict. Got: {parsed!r}")
@@ -653,6 +806,12 @@ def _validate_review_payload(
                 f"Got: {type(parsed[required_key]).__name__}"
             )
 
+    if not isinstance(parsed.get("no_new_work"), bool):
+        raise ValueError(
+            "apply_review_result: parsed key 'no_new_work' must be present and a boolean. "
+            f"Got: {parsed.get('no_new_work', '<missing>')!r}"
+        )
+
     if sum(len(parsed[key]) for key in _REQUIRED_KEYS) > 100 or len(json.dumps(parsed)) > 128000:
         raise ValueError('Review output exceeds publication budget')
     if len(parsed["task_scopes"]) > 1:
@@ -666,7 +825,7 @@ def _validate_review_payload(
     _validate_resolutions(parsed["resolutions"], prior_by_id)
     _validate_merges(parsed["merges"], prior_by_id)
     _validate_implicit_intents(parsed["implicit_intents"], knowledge_store)
-    _validate_task_scopes(parsed["task_scopes"])
+    _validate_task_scopes(parsed["task_scopes"], direction, team, speaker)
     _validate_cross_user_links(parsed["cross_user_links"], knowledge_store)
 
 
@@ -680,7 +839,9 @@ def _validate_new_statements(statements: list[dict]) -> None:
                 f"apply_review_result: invalid tag {tag!r} on new_statement. "
                 f"Valid: {list(_TAG_TO_ENTRY_TYPE)}. Entry: {s}"
             )
-        _statement_content_and_metadata(s)
+        content, _ = _statement_content_and_metadata(s)
+        if not content.strip():
+            raise ValueError(f"apply_review_result: new_statement text is blank. Entry: {s}")
 
 
 def _validate_resolutions(
@@ -735,7 +896,7 @@ def _validate_implicit_intents(intents: list[dict], knowledge_store: Any) -> Non
         if not isinstance(it, dict):
             raise ValueError(f"apply_review_result: implicit_intent must be dict. Entry: {it!r}")
         desc = it.get("description")
-        if not desc or not isinstance(desc, str):
+        if not isinstance(desc, str) or not desc.strip():
             raise ValueError(
                 f"apply_review_result: implicit_intent missing description. Entry: {it}"
             )
@@ -783,7 +944,7 @@ def _validate_cross_user_links(links: list[dict], knowledge_store: Any) -> None:
                 f"apply_review_result: cross_user_link must be dict. Entry: {link!r}"
             )
         desc = link.get("description")
-        if not desc or not isinstance(desc, str):
+        if not isinstance(desc, str) or not desc.strip():
             raise ValueError(
                 f"apply_review_result: cross_user_link missing description. Entry: {link}"
             )
@@ -870,7 +1031,7 @@ def _validate_derived_from_refs(
     return resolved
 
 
-def _validate_task_scopes(scopes: list[dict]) -> None:
+def _validate_task_scopes(scopes: list[dict], direction: dict | None, team: tuple[str, ...], speaker: str) -> None:
     for ts in scopes:
         if not isinstance(ts, dict):
             raise ValueError(f"apply_review_result: task_scope must be dict. Entry: {ts!r}")
@@ -904,6 +1065,72 @@ def _validate_task_scopes(scopes: list[dict]) -> None:
                 f"apply_review_result: task_scope estimated_cost must be "
                 f"{'/'.join(_TASK_SCOPE_COSTS)}. Got: {ts['estimated_cost']!r}"
             )
+        _validate_advances(ts, direction)
+        _validate_for_user(ts, team, speaker)
+
+
+def _validate_advances(scope: dict, direction: dict | None) -> None:
+    """`advances` is absent, null, or exactly one thread or objective ID the direction lists.
+
+    With no direction shown nothing is listed, so any non-null value is rejected.
+    """
+    advances = scope.get("advances")
+    if advances is None:
+        return
+    if not isinstance(advances, str):
+        raise ValueError(f"apply_review_result: task_scope advances must be a string or null. Entry: {scope}")
+    thread_ids, objective_ids = _advanceable_ids(direction)
+    if advances in thread_ids and advances in objective_ids:
+        raise ValueError(
+            f"apply_review_result: task_scope advances {advances!r} names both a thread and an objective "
+            f"in Direction. Entry: {scope}"
+        )
+    if advances not in thread_ids | objective_ids:
+        raise ValueError(
+            f"apply_review_result: task_scope advances must be a thread_id or objective id listed in "
+            f"Direction, or null. Got: {advances!r}. Listed: {sorted(thread_ids | objective_ids)}"
+        )
+
+
+def _named_colleague(scope: dict, speaker: str) -> Any:
+    """The `for_user` a scope names someone else with, or None when it is absent, null, empty or the speaker,
+    which all mean the result is the speaker's."""
+    for_user = scope.get("for_user")
+    if for_user in (None, "", speaker):
+        return None
+    return for_user
+
+
+def _validate_for_user(scope: dict, team: tuple[str, ...], speaker: str) -> None:
+    """A `for_user` that names someone other than the speaker must be a person the review listed as a team member."""
+    for_user = _named_colleague(scope, speaker)
+    if for_user is None:
+        return
+    if not isinstance(for_user, str):
+        raise ValueError(f"apply_review_result: task_scope for_user must be a string or null. Entry: {scope}")
+    if for_user in _NON_PERSON_IDS:
+        raise ValueError(f"apply_review_result: task_scope for_user {for_user!r} is not a person. Entry: {scope}")
+    if for_user not in team:
+        raise ValueError(
+            f"apply_review_result: task_scope for_user must be a listed team member. Got: {for_user!r}. "
+            f"Listed: {list(team)}")
+
+
+def _advanceable_ids(direction: dict | None) -> tuple[set, set]:
+    """The thread IDs and objective IDs a direction lists; none when no direction was shown."""
+    if direction is None:
+        return set(), set()
+    return ({thread["thread_id"] for thread in direction["open_threads"]},
+            {objective["id"] for objective in direction["objectives"]})
+
+
+def _advances_metadata(scope: dict, direction: dict | None) -> dict:
+    """The task metadata naming what a validated scope advances: thread_id, objective_id, or nothing for null."""
+    advances = scope.get("advances")
+    if advances is None:
+        return {}
+    thread_ids, _ = _advanceable_ids(direction)
+    return {"thread_id": advances} if advances in thread_ids else {"objective_id": advances}
 
 
 def _statement_content_and_metadata(s: dict) -> tuple[str, dict]:

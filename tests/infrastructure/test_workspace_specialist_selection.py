@@ -1,17 +1,20 @@
 """Test contract: each deployed workspace receives only its selected specialists.
 
 How: load the synthetic reference distros through one production registry,
-check advertised investigator tools, and attempt disabled calls against sentinel
-executors. These checks cover routing and isolation, not provider or model quality.
+check advertised investigator tools, and call every specialist against recording
+executors so that only enabled ones are reached. These checks cover routing and
+isolation, not provider or model quality.
 """
 
 import json
 from pathlib import Path
 
 import pytest
+import yaml
 
-from opal.background_investigator import BackgroundInvestigator
-from opal.adaptive_investigator import AdaptiveInvestigator
+from opal.agentic_analysis.background_investigator import BackgroundInvestigator
+from opal.agentic_analysis.adaptive_investigator import AdaptiveInvestigator
+from opal.capability_registry import MCP_PUBLIC, SHARED_SPECIALIST, capabilities_for, specialist_pack_for
 from opal.project_config import ProjectConfig
 from opal.tool_executors import (
     TOOL_DEFINITIONS,
@@ -40,12 +43,27 @@ def _registry(tmp_path):
     )
 
 
-def _unexpected_provider_call(**kwargs):
-    pytest.fail("A disabled provider executor was reached")
+def _recording_provider(name, reached):
+    """Stand in for one specialist's executor and note that a call got through to it."""
+    def provider(**kwargs):
+        reached.append(name)
+        return json.dumps({"provider": name})
+    return provider
+
+
+def _packs_selected_by(workspace_id):
+    """Read the specialist packs that a reference distro's own project.yaml selects."""
+    text = (REFERENCE_DISTROS / workspace_id / "project.yaml").read_text()
+    return set(yaml.safe_load(text)["capabilities"]["specialist"])
 
 
 def test_shared_registry_keeps_each_workspace_specialists_isolated(tmp_path):
-    """The modeling workspace exposes only modeling and PubMed; loading workspaces with other packs cannot enable their providers in it."""
+    """The modeling workspace exposes only modeling and PubMed; loading workspaces with other packs cannot enable their providers in it.
+
+    Every advertised specialist, including one missing from SPECIALISTS, must belong to a pack the workspace selects;
+    a tool with no pack must be one that every workspace's own client can already call.
+    A call reaches its provider exactly when the workspace enables that specialist, and is refused otherwise.
+    """
     registry = _registry(tmp_path)
     expected = {
         "reference_modeling": {"genome_scale_modeling"},
@@ -58,16 +76,22 @@ def test_shared_registry_keeps_each_workspace_specialists_isolated(tmp_path):
         context = registry.get(workspace_id)
         definitions = background_tool_definitions(context.project_config)
         names = {definition["function"]["name"] for definition in definitions}
+        packless = {name for name in names if specialist_pack_for(name) is None}
+        advertised_packs = {specialist_pack_for(name) for name in names - packless} - {SHARED_SPECIALIST}
+        reached = []
         investigator = BackgroundInvestigator(
-            {name: _unexpected_provider_call for name in SPECIALISTS},
+            {name: _recording_provider(name, reached) for name in SPECIALISTS},
             definitions, context.store, context_mode="none",
         )
-        rejected = [json.loads(investigator._execute_tool(name, {}))
-                    for name in SPECIALISTS - expected[workspace_id]]
+        results = {name: json.loads(investigator._execute_tool(name, {})) for name in SPECIALISTS}
+        refused = {name for name, result in results.items() if "not enabled" in result.get("error", "")}
 
         assert names & SPECIALISTS == expected[workspace_id]
+        assert advertised_packs == _packs_selected_by(workspace_id)
+        assert packless <= capabilities_for(MCP_PUBLIC)
         assert {"literature_search", "run_differential"} <= names
-        assert all("not enabled" in result["error"] for result in rejected)
+        assert sorted(reached) == sorted(expected[workspace_id])
+        assert refused == SPECIALISTS - expected[workspace_id]
 
 
 def test_modeling_generated_configuration_matches_reviewed_definition():

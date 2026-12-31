@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Serve the isolated Yarrowia bioreactor demo on loopback.
+
+Use the original Yarrowia JSONL or its vetted projection. The launcher reads
+permitted evidence and keeps demo changes in its own copy. Use an explicit
+HTTPS origin to require a private invitation via a separately configured proxy.
+"""
+
+import argparse
+import os
+from pathlib import Path
+import socket
+import sqlite3
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+APPS = ROOT / "apps"
+sys.path.insert(0, str(ROOT / "src"))
+
+from opal.optimization.browser_http import BrowserAdapters, browser_authority, create_browser_app
+from opal.optimization.browser_http_auth import LocalSessions, Principal
+from opal.optimization.demo_server import private_directory, serving_state, staged_map_assets
+from opal.optimization.science_demo_catalog import ScienceDemoCatalog, USERS, WORKSPACES
+
+
+def _default_state():
+    location = os.environ.get("XDG_STATE_HOME")
+    directory = Path(location).expanduser() if location else Path.home() / ".local" / "state"
+    return directory / "mycelium-science-demo"
+
+
+def _source_store(explicit):
+    source = explicit or os.environ.get("MYCELIUM_SCIENCE_SOURCE")
+    if source:
+        return Path(source).expanduser().resolve(strict=True)
+    portable = APPS / "mycelium-demo" / "science" / "evidence.jsonl"
+    direct = ROOT / "store" / "prod" / "knowledge_store.jsonl"
+    for path in (portable, direct):
+        if path.is_file():
+            return path
+    try:
+        common_dir = subprocess.check_output(
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        common_dir = ""
+    if common_dir:
+        original = Path(common_dir).parent / "store" / "prod" / "knowledge_store.jsonl"
+        if original.is_file():
+            return original
+    raise ValueError("Supply the Yarrowia source JSONL with --source-store or MYCELIUM_SCIENCE_SOURCE.")
+
+
+def _arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-store", type=Path, help="original or previously vetted scientific workspace JSONL")
+    parser.add_argument("--state-dir", type=Path, default=_default_state(),
+                        help="owner-only state directory (default: %(default)s)")
+    parser.add_argument("--port", type=int, default=8796, help="loopback listen port (default: %(default)s)")
+    parser.add_argument("--origin", help="canonical HTTPS origin for private invitations")
+    parser.add_argument("--link-out", type=Path, help="write a 24-hour invitation URL to a new owner-only file")
+    parser.add_argument("--listen-fd", type=int, help="already bound 127.0.0.1 listening socket")
+    parser.add_argument("--live-impact", action="store_true",
+                        help="run the credentialed scientific operator case once before serving")
+    parser.add_argument("--operator-case", choices=("mismatch", "agreement", "unrelated", "superseded"),
+                        default="mismatch", help="controlled case for --live-impact")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Port must be between 1 and 65535.")
+    if args.link_out and not args.origin:
+        parser.error("--link-out requires an explicit HTTPS --origin.")
+    if args.origin and not args.origin.startswith("https://"):
+        parser.error("--origin requires a canonical HTTPS address.")
+    if args.listen_fd is not None and args.listen_fd < 3:
+        parser.error("--listen-fd requires an inherited socket descriptor.")
+    return args
+
+
+def _listen(server, args):
+    if args.listen_fd is None:
+        return server.config.bind_socket()
+    listener = socket.socket(fileno=args.listen_fd)
+    try:
+        if (listener.family != socket.AF_INET or listener.type != socket.SOCK_STREAM
+                or listener.proto not in (0, socket.IPPROTO_TCP)
+                or listener.getsockname() != ("127.0.0.1", args.port)):
+            raise ValueError("The inherited socket must bind TCP to 127.0.0.1 at --port.")
+        listener.listen()
+        return listener
+    except BaseException:
+        listener.close()
+        raise
+
+
+def _write_invitation(destination, sessions, principal):
+    path = destination.expanduser()
+    with path.open("x", encoding="utf-8") as stream:
+        token = sessions.issue_invitation(principal)
+        stream.write(f"{sessions.origin}/open#invite={token}\n")
+
+
+def _serve(args, state, source):
+    import uvicorn
+
+    with serving_state(state), staged_map_assets(APPS / "optimization") as dist:
+        replay = APPS / "mycelium-demo" / "science" / "operator-replay.json"
+        catalog = ScienceDemoCatalog(state / "workspaces", source,
+                                     operator_review=args.live_impact or replay.is_file())
+        if args.live_impact:
+            from opal.optimization.impact_live_demo import run_live_case
+            from opal.optimization.impact_replay import capture_replay
+            context = catalog.context(WORKSPACES[0])
+            manifest = run_live_case(context, state / "verification" / "operator-attempt.json", args.operator_case)
+            if args.operator_case == "mismatch":
+                capture_replay(context, manifest, state / "verification" / "operator-replay.json")
+        elif replay.is_file():
+            from opal.optimization.impact_replay import install_replay
+            install_replay(catalog.context(WORKSPACES[0]), replay, ROOT / "SHA256SUMS")
+        sessions = LocalSessions(state / "auth", args.origin or f"http://127.0.0.1:{args.port}")
+        guests = tuple(Principal(viewer, WORKSPACES[0], WORKSPACES[1:]) for viewer in USERS)
+        public = args.origin is not None
+        app = create_browser_app(sessions, catalog, map_dist=dist, local_guests=guests,
+                                 allow_https=public, guest_invites=public,
+                                 services=BrowserAdapters(conversation_review=False))
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port,
+                                              access_log=False, proxy_headers=False))
+        with _listen(server, args) as listener:
+            if args.link_out:
+                _write_invitation(args.link_out, sessions, guests[0])
+                print(f"Private invitation written to {args.link_out}", flush=True)
+            if public:
+                print(f"Mycelium is configured for {sessions.origin}", flush=True)
+            else:
+                print(f"Open Mycelium at {sessions.origin}/", flush=True)
+            server.run(sockets=[listener])
+
+
+def main():
+    args = _arguments()
+    os.umask(0o077)
+    try:
+        if args.origin:
+            browser_authority(args.origin, allow_https=True)
+        if sqlite3.sqlite_version_info < (3, 35):
+            raise ValueError("SQLite 3.35 or newer is required.")
+        source = _source_store(args.source_store)
+        state_dir = args.state_dir.expanduser().absolute()
+        resolved = state_dir.resolve()
+        if resolved.is_relative_to(APPS) or resolved.is_relative_to(source.parent):
+            raise ValueError("Keep demo state separate from the source workspace and application files.")
+        if args.link_out:
+            destination = args.link_out.expanduser().resolve()
+            if destination.is_relative_to(APPS) or destination.is_relative_to(source.parent):
+                raise ValueError("Keep the private invitation outside the study source and application files.")
+        state = private_directory(state_dir)
+        _serve(args, state, source)
+    except (ValueError, OSError) as error:
+        raise SystemExit(f"Science demo: {error}") from None
+
+
+if __name__ == "__main__":
+    main()

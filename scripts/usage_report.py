@@ -5,7 +5,7 @@ process-global usage ledger written by `core_utils._append_usage_ledger`.
 
 Scope, stated loudly because it is easy to over-read: this counts only the
 LLM calls OPAL makes itself — greeter, background investigator, intent
-review, schema inference, pollination, and the simulator/grader paths. The
+review, schema inference, pollination, and the evals/simulator/grader paths. The
 ledger is one file for the whole process (see GitLab #84); calls made for a
 workspace record its workspace_id and the name of the credential billed
 (ADR-022), so --by-workspace splits the total by team. It does NOT include the

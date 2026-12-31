@@ -10,25 +10,28 @@ the external afm_pfm bundle's own tools, which are tested inside that bundle.
 from __future__ import annotations
 
 import asyncio
+import builtins
+import contextlib
+import io
 import json
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
 import anyio
 import pytest
 
-from opal import external_skill
-from opal.external_skill import (
+from opal.agentic_analysis import external_skill
+from opal.agentic_analysis.external_skill import (
     _declared_provider_environment,
     _manifest_secret_environment,
     _openai_tool_definition,
-    _provider_environment,
     _serialize_tool_result,
     _validate_discovered_tools,
     load_stdio_skill_bundle,
     load_skill_document,
 )
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.capability_registry import AFM_PFM, GENOME_SCALE_MODELING
 from opal.tool_executors import (
     BACKGROUND_TOOL_DEFS,
@@ -36,13 +39,14 @@ from opal.tool_executors import (
     background_tool_definitions,
     build_tool_executors,
 )
-from bundles.install import bundle_python, discover_python_packages
+from opal.tool_runtime import AGENTIC, CAPACITY_CLASSES
+from bundles.install import bundle_python, discover_python_packages, install_packages
 
 
 pytestmark = pytest.mark.gate
 
 
-def _write_bundle(root: Path) -> Path:
+def _write_bundle(root: Path, bundle_id: str | None = None) -> Path:
     skill_path = root / "SKILL.md"
     skill_path.parent.mkdir(parents=True, exist_ok=True)
     skill_path.write_text(
@@ -58,7 +62,7 @@ def _write_bundle(root: Path) -> Path:
     isolated_python.write_text("")
     (root / "bundle.yaml").write_text(
         "schema_version: 1\n"
-        f"id: {root.name}\n"
+        f"id: {bundle_id or root.name}\n"
         "runtime:\n"
         "  kind: python-mcp-stdio\n"
         "  package: .\n"
@@ -68,6 +72,24 @@ def _write_bundle(root: Path) -> Path:
         "    - search_biocyc\n"
     )
     return skill_path
+
+
+def _investigator_tool_names(specialist_packs: tuple[str, ...] | None) -> set[str]:
+    config = SimpleNamespace(specialist_capability_packs=specialist_packs)
+    return {tool["function"]["name"] for tool in background_tool_definitions(config)}
+
+
+async def _lane_threads(runtime, capacity_class: str) -> set[int]:
+    """Identify every worker of one lane by filling it, so that each worker has to answer once."""
+    worker_count = runtime.limits[capacity_class]
+    all_workers_busy = threading.Barrier(worker_count)
+
+    def report_thread() -> int:
+        all_workers_busy.wait(timeout=10)
+        return threading.get_ident()
+
+    probe = runtime.wrap("lane_probe", report_thread, capacity_class=capacity_class)
+    return set(await asyncio.gather(*[probe() for _ in range(worker_count)]))
 
 
 def test_skill_document_separates_frontmatter_from_agent_instructions(tmp_path):
@@ -82,10 +104,25 @@ def test_skill_document_separates_frontmatter_from_agent_instructions(tmp_path):
 
 
 def test_bundle_resolves_only_from_repository_bundles_root(monkeypatch, tmp_path):
-    """A bundle ID resolves its validated manifest, skill, module, and tool allowlist."""
-    bundle_root = tmp_path / "ttym"
+    """A bundle ID resolves its validated manifest, skill, module, and tool allowlist.
+
+    Three bundles that would otherwise load are refused: one linked in from a
+    sibling directory, one named by a parent-directory ID, and one whose skill
+    path leads into another bundle.
+    """
+    bundles_root = tmp_path / "bundles"
+    bundle_root = bundles_root / "ttym"
     _write_bundle(bundle_root)
-    monkeypatch.setattr(external_skill, "_BUNDLES_ROOT", tmp_path)
+    outside_root = tmp_path / "bundles-unreviewed"
+    _write_bundle(outside_root / "linked")
+    (bundles_root / "linked").symlink_to(outside_root / "linked")
+    _write_bundle(outside_root / "parent", bundle_id="../bundles-unreviewed/parent")
+    _write_bundle(bundles_root / "borrowed")
+    borrowed_manifest = bundles_root / "borrowed/bundle.yaml"
+    borrowed_manifest.write_text(
+        borrowed_manifest.read_text().replace("skill: SKILL.md", "skill: ../ttym/SKILL.md")
+    )
+    monkeypatch.setattr(external_skill, "_BUNDLES_ROOT", bundles_root)
 
     bundle = load_stdio_skill_bundle("ttym")
 
@@ -96,29 +133,45 @@ def test_bundle_resolves_only_from_repository_bundles_root(monkeypatch, tmp_path
     assert bundle.allowed_tools == ("search_biocyc",)
     assert bundle.secret_environment == ()
     assert bundle.context_environment == ()
+    for escaping_id in ("linked", "../bundles-unreviewed/parent", "borrowed"):
+        with pytest.raises(ValueError):
+            load_stdio_skill_bundle(escaping_id)
 
 
 def test_biocyc_release_discovery_matches_the_reviewed_manifest(monkeypatch):
-    """The BioVelo release is accepted only when all five reviewed tools are discovered."""
+    """The BioCyc manifest allows exactly the five tools its reviewed skill names.
+
+    A provider that lacks any one of them, or offers a sixth, is refused.
+    """
+    reviewed_tools = [
+        "search_biocyc",
+        "get_biocyc_object",
+        "get_related_objects",
+        "query_biovelo",
+        "get_kb_version",
+    ]
     monkeypatch.setattr(
         external_skill,
         "_bundle_python",
         lambda root: root / ".venv" / "bin" / "python",
     )
     bundle = load_stdio_skill_bundle("ttym")
-    discovered = [SimpleNamespace(name=name) for name in bundle.allowed_tools]
-    previous_release = [
-        tool for tool in discovered if tool.name != "query_biovelo"
-    ]
+    discovered = [SimpleNamespace(name=name) for name in reviewed_tools]
+    unreviewed_tool = SimpleNamespace(name="delete_biocyc_object")
 
+    assert sorted(bundle.allowed_tools) == sorted(reviewed_tools)
     _validate_discovered_tools(bundle, discovered)
 
     assert bundle.secret_environment == (
         "BIOCYC_USERNAME",
         "BIOCYC_PASSWORD",
     )
+    for missing_tool in discovered:
+        incomplete_release = [tool for tool in discovered if tool is not missing_tool]
+        with pytest.raises(RuntimeError, match="bundle.yaml allows"):
+            _validate_discovered_tools(bundle, incomplete_release)
     with pytest.raises(RuntimeError, match="bundle.yaml allows"):
-        _validate_discovered_tools(bundle, previous_release)
+        _validate_discovered_tools(bundle, [*discovered, unreviewed_tool])
 
 
 def test_genome_modeling_release_declares_workspace_context_and_exact_tools(monkeypatch):
@@ -162,22 +215,50 @@ def test_provider_process_receives_only_manifest_declared_secrets(monkeypatch):
     }
 
 
-def test_provider_context_must_match_the_manifest_allowlist():
-    """Trusted workspace paths cross the child boundary only under declared names."""
+def test_provider_context_must_match_the_manifest_allowlist(monkeypatch, tmp_path):
+    """Trusted workspace paths cross the child boundary only under declared names.
+
+    The recorded launch receives exactly the declared path. A missing path, an
+    undeclared one, or an undeclared one beside the declared one is refused by
+    name before any provider process starts.
+    """
     bundle = SimpleNamespace(
+        root=tmp_path,
+        python=tmp_path / "python",
+        module="provider.mcp_server",
         skill=SimpleNamespace(name="genome-scale-modeling"),
         secret_environment=(),
         context_environment=("OPAL_WORKSPACE_DATA_DIR",),
     )
+    declared = {"OPAL_WORKSPACE_DATA_DIR": "/workspace/data"}
+    undeclared = {"UNREVIEWED_PATH": "/tmp"}
+    launched_environments = []
 
-    environment = _provider_environment(
-        bundle,
-        {"OPAL_WORKSPACE_DATA_DIR": "/workspace/data"},
-    )
+    def record_launch(server, **options):
+        launched_environments.append(server.env)
+        raise ConnectionRefusedError("this test starts no provider")
 
-    assert environment == {"OPAL_WORKSPACE_DATA_DIR": "/workspace/data"}
-    with pytest.raises(ValueError, match="did not declare"):
-        _provider_environment(bundle, {"UNREVIEWED_PATH": "/tmp"})
+    def launch(context_environment):
+        with contextlib.suppress(ConnectionRefusedError):
+            asyncio.run(external_skill._run_stdio_skill(
+                bundle,
+                "Run FVA on GND.",
+                None,
+                provider_model="provider-model",
+                context_environment=context_environment,
+            ))
+
+    monkeypatch.setattr(external_skill, "stdio_client", record_launch)
+
+    launch(declared)
+    with pytest.raises(ValueError, match="OPAL_WORKSPACE_DATA_DIR"):
+        launch({})
+    with pytest.raises(ValueError, match="UNREVIEWED_PATH"):
+        launch(undeclared)
+    with pytest.raises(ValueError, match="UNREVIEWED_PATH"):
+        launch({**declared, **undeclared})
+
+    assert launched_environments == [declared]
 
 
 def test_bundle_rejects_scalar_secret_environment():
@@ -188,16 +269,42 @@ def test_bundle_rejects_scalar_secret_environment():
         _manifest_secret_environment(manifest, Path("bundle.yaml"))
 
 
-def test_bundle_installer_discovers_manifest_package_without_secret_files(tmp_path):
-    """The installer finds the manifest's local Python package and ignores unrelated files."""
+def test_bundle_installer_discovers_manifest_package_without_secret_files(
+    monkeypatch,
+    tmp_path,
+):
+    """The installer finds the manifest's local Python package and never opens its secret file.
+
+    Every file opened during discovery and installation is recorded. The
+    manifest must be among them, which shows the recorder sees the installer's
+    reads, and the bundle's .env file must not. No install command runs.
+    """
     bundle_root = tmp_path / "ttym"
     _write_bundle(bundle_root)
     (bundle_root / ".env").write_text("SHOULD_NOT_BE_READ=1\n")
+    real_open = open
+    opened_names = []
+    command_programs = []
+
+    def recording_open(file, *args, **kwargs):
+        opened_names.append(Path(str(file)).name)
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", recording_open)
+    monkeypatch.setattr(io, "open", recording_open)
+    monkeypatch.setattr(
+        "bundles.install.subprocess.run",
+        lambda command, **kwargs: command_programs.append(command[0]),
+    )
 
     packages = discover_python_packages(tmp_path)
+    install_packages(packages)
 
     assert packages == [bundle_root]
     assert bundle_python(packages[0]) == bundle_root / ".venv/bin/python"
+    assert str(bundle_root / ".venv/bin/python") in command_programs
+    assert "bundle.yaml" in opened_names
+    assert ".env" not in opened_names
 
 
 def test_bundle_installer_can_select_one_provider(tmp_path):
@@ -216,22 +323,39 @@ def test_bundle_installer_can_select_one_provider(tmp_path):
 
 
 def test_mcp_tool_schema_is_converted_for_agent_loop():
-    """An MCP input schema becomes the OpenAI-format definition expected by agent_loop."""
+    """An MCP tool becomes the OpenAI-format function definition expected by agent_loop.
+
+    Its name, description and complete input schema carry over unchanged.
+    """
     tool = SimpleNamespace(
         name="search_biocyc",
         description="Resolve a biological name.",
-        inputSchema={"type": "object", "properties": {"query": {"type": "string"}}},
+        inputSchema={
+            "type": "object",
+            "properties": {"query": {"type": "string"}},
+            "required": ["query"],
+        },
     )
 
     definition = _openai_tool_definition(tool)
 
+    assert definition["type"] == "function"
     assert definition["function"]["name"] == "search_biocyc"
-    assert definition["function"]["parameters"] == tool.inputSchema
+    assert definition["function"]["description"] == "Resolve a biological name."
+    assert definition["function"]["parameters"] == {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+    }
 
 
 @pytest.mark.eval_domain
 def test_biocyc_skill_passes_its_configured_model_to_agent_loop(monkeypatch):
-    """The composite BioCyc adapter wires its configured model into agent_loop."""
+    """The composite BioCyc adapter gives agent_loop the model its caller selected.
+
+    The selected name differs from every module default, so a default used in
+    its place fails.
+    """
     received = {}
 
     def fake_agent_loop(**kwargs):
@@ -248,13 +372,13 @@ def test_biocyc_skill_passes_its_configured_model_to_agent_loop(monkeypatch):
         tool_definitions=[],
         execute_tool=lambda _name, _args: "{}",
         tool_log_path=None,
-        provider_model=external_skill._BIOCYC_MODEL,
+        provider_model="provider-selected-model",
     )
 
     answer = run()
 
     assert answer == "grounded answer"
-    assert received["model"] == external_skill._BIOCYC_MODEL
+    assert received["model"] == "provider-selected-model"
     assert received["max_output_tokens"] == 64_000
     assert external_skill._DEFAULT_BIOCYC_MODEL == (
         "us.anthropic.claude-haiku-4-5-20251001-v1:0"
@@ -303,15 +427,17 @@ def test_provider_error_becomes_recoverable_agent_tool_result():
 
 
 def test_biocyc_entrypoint_runs_from_an_anyio_worker_context(monkeypatch):
-    """The synchronous BioCyc adapter starts inside the public gateway's AnyIO worker."""
+    """The synchronous BioCyc adapter starts inside the public gateway's AnyIO worker with its configured model."""
     bundle = SimpleNamespace(skill=SimpleNamespace(name="biocyc-query"))
 
     async def fake_run(received_bundle, question, tool_log_path, **kwargs):
         assert received_bundle is bundle
         assert question == "What does acnB encode?"
         assert tool_log_path is None
+        assert kwargs["provider_model"] == "configured-biocyc-model"
         return "grounded answer"
 
+    monkeypatch.setattr(external_skill, "_BIOCYC_MODEL", "configured-biocyc-model")
     monkeypatch.setattr(external_skill, "resolve_biocyc_bundle", lambda: bundle)
     monkeypatch.setattr(external_skill, "_run_stdio_skill", fake_run)
 
@@ -428,7 +554,8 @@ def test_workspace_executor_delegates_to_composite_biocyc_skill(monkeypatch, tmp
 
 @pytest.mark.eval_domain
 def test_workspace_executor_delegates_to_genome_modeling_bundle(monkeypatch, tmp_path):
-    """The hidden modeling executor passes its workspace root and nested trace path."""
+    """The hidden modeling executor passes its question, workspace root and
+    nested trace path, and appears only for workspaces that select it."""
     store = KnowledgeStore(str(tmp_path / "knowledge_store.jsonl"))
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -458,13 +585,6 @@ def test_workspace_executor_delegates_to_genome_modeling_bundle(monkeypatch, tmp
     )
 
     public_names = {tool["function"]["name"] for tool in TOOL_DEFINITIONS}
-    specialist_config = SimpleNamespace(
-        specialist_capability_packs=(GENOME_SCALE_MODELING,)
-    )
-    specialist_names = {
-        tool["function"]["name"]
-        for tool in background_tool_definitions(specialist_config)
-    }
     assert answer == "solver-backed answer"
     assert seen == {
         "question": "Run FVA on GND in WT_Cit.",
@@ -472,7 +592,9 @@ def test_workspace_executor_delegates_to_genome_modeling_bundle(monkeypatch, tmp
         "tool_log_path": tmp_path / "external_tools/genome_scale_modeling.jsonl",
     }
     assert "genome_scale_modeling" not in public_names
-    assert "genome_scale_modeling" in specialist_names
+    assert "genome_scale_modeling" in _investigator_tool_names((GENOME_SCALE_MODELING,))
+    for other_selection in (None, (), (AFM_PFM,)):
+        assert "genome_scale_modeling" not in _investigator_tool_names(other_selection)
 
 
 @pytest.mark.eval_domain
@@ -498,10 +620,6 @@ def test_workspace_executor_delegates_to_afm_pfm_bundle(monkeypatch, tmp_path):
     answer = executors["afm_pfm"](question="Read raw_data/260924/PZTO_LDART_0063.ibw.")
 
     public_names = {tool["function"]["name"] for tool in TOOL_DEFINITIONS}
-    selected = SimpleNamespace(specialist_capability_packs=(AFM_PFM,))
-    specialist_names = {
-        tool["function"]["name"] for tool in background_tool_definitions(selected)
-    }
     assert answer == "header summary"
     assert seen == {
         "question": "Read raw_data/260924/PZTO_LDART_0063.ibw.",
@@ -509,14 +627,18 @@ def test_workspace_executor_delegates_to_afm_pfm_bundle(monkeypatch, tmp_path):
         "tool_log_path": tmp_path / "external_tools/afm_pfm.jsonl",
     }
     assert "afm_pfm" not in public_names
-    assert "afm_pfm" in specialist_names
+    assert "afm_pfm" in _investigator_tool_names((AFM_PFM,))
+    for other_selection in (None, (), (GENOME_SCALE_MODELING,)):
+        assert "afm_pfm" not in _investigator_tool_names(other_selection)
 
 
 def test_public_investigator_runs_specialist_work_outside_server_event_loop(monkeypatch):
-    """The generic public gateway moves blocking specialist work to a worker thread."""
+    """The generic public gateway runs blocking specialist work on a worker of the
+    agentic lane, so it cannot use the capacity of any other lane."""
     import server
 
     seen = {}
+    investigation_threads = []
 
     def fake_execute(workspace_id, tool_name, **arguments):
         seen.update(
@@ -524,6 +646,7 @@ def test_public_investigator_runs_specialist_work_outside_server_event_loop(monk
             tool_name=tool_name,
             arguments=arguments,
         )
+        investigation_threads.append(threading.get_ident())
         with pytest.raises(RuntimeError, match="no running event loop"):
             asyncio.get_running_loop()
         return "grounded MCP answer"
@@ -532,7 +655,7 @@ def test_public_investigator_runs_specialist_work_outside_server_event_loop(monk
     monkeypatch.setattr(server, "_log_tool", lambda *args, **kwargs: None)
 
     async def call_public_tool():
-        return await server.mcp.call_tool(
+        result = await server.mcp.call_tool(
             "run_investigation",
             {
                 "workspace_id": "test-pilot",
@@ -540,8 +663,14 @@ def test_public_investigator_runs_specialist_work_outside_server_event_loop(monk
                 "question": "What does acnB encode?",
             },
         )
+        lanes = {
+            capacity_class: await _lane_threads(server.tool_runtime, capacity_class)
+            for capacity_class in CAPACITY_CLASSES
+        }
+        return result, lanes
 
-    result = anyio.run(call_public_tool)
+    result, lanes = anyio.run(call_public_tool)
+    lanes_used = [lane for lane, threads in lanes.items() if threads & set(investigation_threads)]
 
     assert result[0][0].text == "grounded MCP answer"
     assert seen == {
@@ -552,3 +681,4 @@ def test_public_investigator_runs_specialist_work_outside_server_event_loop(monk
             "user_id": "claude-user",
         },
     }
+    assert lanes_used == [AGENTIC]

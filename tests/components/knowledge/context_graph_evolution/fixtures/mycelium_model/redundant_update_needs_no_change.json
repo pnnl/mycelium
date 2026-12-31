@@ -1,0 +1,64 @@
+{
+  "description": "No change: a thread already connected through its earlier version gains one replicate that changes nothing structural.",
+  "records": [
+    {
+      "ref": "drift",
+      "entry_type": "concept",
+      "author": "alice",
+      "content": "Calibration drift of the pH probe\nGradual offset of the in-line pH reading relative to offline measurements during runs longer than 72 h."
+    },
+    {
+      "ref": "offset-1",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "Run 12: in-line pH read 0.15 units above offline samples at 96 h."
+    },
+    {
+      "ref": "offset-2",
+      "entry_type": "finding",
+      "author": "bob",
+      "content": "Run 13 (replicate of run 12): in-line pH read 0.14 units above offline samples at 96 h."
+    }
+  ],
+  "edges": [
+    {
+      "source": "t@1",
+      "target": "drift",
+      "predicate": "concerns",
+      "content": "The thread tracks pH probe drift in long runs."
+    }
+  ],
+  "threads": [
+    {
+      "ref": "t",
+      "key": "probe-offset",
+      "question": "How large is the in-line pH offset in long runs?",
+      "synthesis": "In-line pH reads high relative to offline samples late in long runs.",
+      "evidence": [
+        "offset-1"
+      ],
+      "update": {
+        "synthesis": "Two replicate runs show the same 0.14-0.15 unit late offset.",
+        "evidence": [
+          "offset-2"
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "forbid_ops": [
+      "add_concept",
+      "rename_concept",
+      "drop_relationship"
+    ],
+    "forbid_edges": [
+      {
+        "source": "t",
+        "target": "drift",
+        "predicates": [
+          "concerns"
+        ]
+      }
+    ]
+  }
+}

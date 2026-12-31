@@ -141,6 +141,13 @@ those 0 and 2 before grading the real reply. A probe without it is still
 graded, but the evidence records `grader_calibrated: false` so a readiness
 report cannot claim a verified grade.
 
+A saved pass stops counting toward readiness when its calibration samples failed
+to discriminate, when no required tool returned a usable result, or when the
+probe's `question` or `must_call_any` has changed since the run. Rerun the probe,
+after correcting its samples if calibration failed. A changed `pass_criteria`,
+newly added calibration samples or restaged data is not detected: rerun the
+probes after any of these.
+
 `expect` is what deterministic code can check against a generated schema.
 `notes` is prose for the agent to read; production code never branches on it.
 Recording a trap in `notes` does not make it enforced.
@@ -435,8 +442,8 @@ the host and needs explicit approval, one step at a time.
      tests/infrastructure/test_project_instructions_render.py \
      tests/infrastructure/test_share_scope.py \
      tests/infrastructure/test_tool_executors.py \
-     tests/components/data_ingest/test_data_file_readability.py \
-     tests/components/data_ingest/test_sheet_resolution.py
+     tests/components/agentic_analysis/data_ingest/test_data_file_readability.py \
+     tests/components/agentic_analysis/data_ingest/test_sheet_resolution.py
    venv/bin/pytest -q
    ```
 

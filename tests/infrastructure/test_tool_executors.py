@@ -1,21 +1,24 @@
 """Test contract: raw executors and session wrappers preserve production behavior.
 
-How: bind tools to temporary stores, wrap them with a recording session manager,
-and assert result, capture, privacy, routing, and logging behavior without an LLM.
+How: bind tools to temporary stores, wrap them with a recording or file-backed session
+manager, and assert result, capture, privacy, routing, and logging behavior without an LLM.
 Out of scope: Bedrock calls and live network or MCP transport behavior.
 """
 
 import hashlib
 import io
 import json
+import urllib.request
+import urllib.response
 import zipfile
+from email.message import Message
 from types import SimpleNamespace
 
 import pytest
 
 pytestmark = pytest.mark.gate
 
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.capability_registry import (
     AFM_PFM,
     BACKGROUND,
@@ -28,6 +31,7 @@ from opal.capability_registry import (
     background_capabilities,
     capabilities_for,
 )
+from opal.session_integration import SessionManager
 from opal.tool_executors import (
     SESSION_LIFECYCLE_TOOL_NAMES,
     TOOL_DEFINITIONS,
@@ -58,6 +62,11 @@ class FakeSessionManager:
 
 def _store(tmp_path) -> KnowledgeStore:
     return KnowledgeStore(str(tmp_path / "store.jsonl"))
+
+
+def _store_state(store) -> tuple[bytes, int]:
+    """Return the store file's bytes and modification time, so a rewrite with identical content also shows."""
+    return store.store_path.read_bytes(), store.store_path.stat().st_mtime_ns
 
 
 def _wrap(executors, store, session_mgr, user_id="jeff"):
@@ -254,49 +263,76 @@ def test_observation_attributed_to_session_user(tmp_path):
 
 
 def test_get_finding_logs_peer_read_without_mutating_scientific_entry(tmp_path):
-    """Full-entry retrieval is audited in the session log and leaves the store unchanged."""
-    sm = FakeSessionManager()
+    """Reading a peer's shared finding returns it with its author, writes one complete
+    tool call to the reader's session file, and leaves the store unchanged."""
     store = _store(tmp_path)
+    sessions_dir = tmp_path / "sessions"
+    manager = SessionManager(
+        store, tool_executors={}, tool_definitions=[], sessions_dir=sessions_dir,
+    )
     peer_id = store.write_entry(
         entry_type="finding",
         content="Lummy found amino-acid recycling in Oscillation.",
         source_user="lummy",
     )
-    raw = {
-        "get_finding": lambda entry_id, user_id="": json.dumps(
-            store.get_entry(entry_id).to_dict()
-        )
-    }
-    wrapped = _wrap(raw, store, sm, user_id="jeff")
+    raw = build_tool_executors(
+        store, data_dir=str(tmp_path / "data"), schema_dir=str(tmp_path / "schemas"),
+    )
+    wrapped = _wrap(raw, store, manager, user_id="jeff")
+    before = _store_state(store)
 
-    wrapped["get_finding"](entry_id=peer_id)
+    result = wrapped["get_finding"](entry_id=peer_id)
 
-    assert sm.calls[0]["tool_name"] == "get_finding"
-    assert sm.calls[0]["arguments"] == {"entry_id": peer_id, "user_id": "jeff"}
+    finding = json.loads(result)
+    session_files = list((sessions_dir / "jeff").glob("*.jsonl"))
+    assert len(session_files) == 1
+    events = [json.loads(line) for line in session_files[0].read_text().splitlines()]
+    tool_calls = [event for event in events if event["event"] == "tool_call"]
+    assert "error" not in finding
+    assert finding["entry_id"] == peer_id
+    assert finding["content"] == "Lummy found amino-acid recycling in Oscillation."
+    assert finding["source_user"] == "lummy"
+    assert _store_state(store) == before
+    assert len(tool_calls) == 1
+    assert tool_calls[0]["tool_name"] == "get_finding"
+    assert tool_calls[0]["arguments"] == {"entry_id": peer_id, "user_id": "jeff"}
+    assert tool_calls[0]["result"] == result
+    assert tool_calls[0]["error"] is None
 
 
 def test_get_finding_keeps_own_entry_unchanged(tmp_path):
-    """Reading one's own entry is a logged, read-only operation."""
+    """Reading one's own private entry returns its content, logs one call with that
+    result, and leaves the store unchanged."""
     sm = FakeSessionManager()
     store = _store(tmp_path)
     own_id = store.write_entry(
         entry_type="finding", content="Jeff's own note.", source_user="jeff",
+        share_scope="private",
     )
-    raw = {
-        "get_finding": lambda entry_id, user_id="": json.dumps(
-            store.get_entry(entry_id).to_dict()
-        )
-    }
+    raw = build_tool_executors(
+        store, data_dir=str(tmp_path / "data"), schema_dir=str(tmp_path / "schemas"),
+    )
     wrapped = _wrap(raw, store, sm, user_id="jeff")
+    before = _store_state(store)
 
-    before = store.store_path.read_bytes()
-    wrapped["get_finding"](entry_id=own_id)
+    result = wrapped["get_finding"](entry_id=own_id)
 
-    assert store.store_path.read_bytes() == before
+    finding = json.loads(result)
+    assert "error" not in finding
+    assert finding["entry_id"] == own_id
+    assert finding["content"] == "Jeff's own note."
+    assert _store_state(store) == before
+    assert len(sm.calls) == 1
+    assert sm.calls[0]["tool_name"] == "get_finding"
+    assert sm.calls[0]["arguments"] == {"entry_id": own_id, "user_id": "jeff"}
+    assert sm.calls[0]["result"] == result
 
 
 def test_get_context_uses_session_viewer_logs_call_and_stays_read_only(tmp_path):
-    """Session context retrieval forces the current viewer, logs once, and stays read-only."""
+    """A caller claiming to be lummy still reads as the session's jeff: lummy's private
+    entry is withheld, while lummy's shared finding and jeff's own private one are
+    returned. Each call is logged once, and neither the refused read nor the permitted
+    peer and own reads touch the store."""
     sm = FakeSessionManager()
     store = _store(tmp_path)
     private_id = store.write_entry(
@@ -305,15 +341,37 @@ def test_get_context_uses_session_viewer_logs_call_and_stays_read_only(tmp_path)
         "lummy",
         share_scope="private",
     )
+    peer_id = store.write_entry("finding", "Lummy's shared result.", "lummy")
+    own_id = store.write_entry(
+        "finding",
+        "Jeff's private result.",
+        "jeff",
+        share_scope="private",
+    )
     raw = build_tool_executors(store, data_dir="data", schema_dir="schemas")
     wrapped = _wrap(raw, store, sm, user_id="jeff")
+    before = _store_state(store)
 
-    result = json.loads(wrapped["get_context"](context_id=private_id, user_id="lummy"))
+    refused = json.loads(wrapped["get_context"](context_id=private_id, user_id="lummy"))
+    peer = json.loads(wrapped["get_context"](context_id=peer_id, user_id="lummy"))
+    own = json.loads(wrapped["get_context"](
+        context_id=own_id, include_provenance=True, user_id="lummy",
+    ))
 
-    assert result["error"]["code"] == "not_found"
-    assert len(sm.calls) == 1
-    assert sm.calls[0]["tool_name"] == "get_context"
+    assert refused["error"]["code"] == "not_found"
+    assert "error" not in peer
+    assert peer["entry"]["content"] == "Lummy's shared result."
+    assert "error" not in own
+    assert own["entry"]["content"] == "Jeff's private result."
+    assert _store_state(store) == before
+    assert [call["tool_name"] for call in sm.calls] == ["get_context"] * 3
     assert sm.calls[0]["arguments"] == {"context_id": private_id, "user_id": "jeff"}
+    assert sm.calls[1]["arguments"] == {"context_id": peer_id, "user_id": "jeff"}
+    assert sm.calls[2]["arguments"] == {
+        "context_id": own_id,
+        "include_provenance": True,
+        "user_id": "jeff",
+    }
 
 
 def test_get_context_evidence_uses_session_viewer_and_logs_read_only(tmp_path):
@@ -382,7 +440,11 @@ def test_every_retrieval_tool_hides_peer_private_entries(tmp_path):
 
 
 def test_fastmcp_retrieval_handlers_hide_peer_private_entries(monkeypatch, tmp_path):
-    """The public server handlers pass their user_id through every retrieval path."""
+    """Each public retrieval handler answers for the user_id it is given.
+
+    Jeff finds ana's shared entry on all five surfaces and lummy's private entry on none.
+    Lummy, asking the same handlers, gets that private entry back.
+    """
     import server
 
     store = _store(tmp_path)
@@ -392,6 +454,9 @@ def test_fastmcp_retrieval_handlers_hide_peer_private_entries(monkeypatch, tmp_p
         "lummy",
         metadata={"tldr": "mcp-private-tldr"},
         share_scope="private",
+    )
+    shared_id = store.write_entry(
+        "finding", "mcp-shared-marker", "ana", metadata={"tldr": "mcp-shared-tldr"},
     )
     context = SimpleNamespace(
         store=store,
@@ -409,6 +474,13 @@ def test_fastmcp_retrieval_handlers_hide_peer_private_entries(monkeypatch, tmp_p
         "get_finding": server.get_finding("pilot", "jeff", private_id),
         "get_project_memory": server.get_project_memory("pilot", "jeff"),
     }
+    shared_finding = server.get_finding("pilot", "jeff", shared_id)
+    owner_results = {
+        "store_read": server.store_read("pilot", "lummy", entry_type="finding"),
+        "store_summary": server.store_summary("pilot", "lummy"),
+        "search_findings": server.search_findings("pilot", "lummy"),
+        "get_finding": server.get_finding("pilot", "lummy", private_id),
+    }
 
     serialized = json.dumps(results)
     assert "mcp-private-marker" not in serialized
@@ -416,9 +488,20 @@ def test_fastmcp_retrieval_handlers_hide_peer_private_entries(monkeypatch, tmp_p
     assert "lummy" not in results["store_summary"]
     assert json.loads(results["get_finding"])["error"]["code"] == "not_found"
 
+    assert "mcp-shared-marker" in results["store_read"]
+    assert "mcp-shared-tldr" in results["search_findings"]
+    assert "mcp-shared-tldr" in results["get_project_memory"]
+    assert json.loads(results["store_summary"])["by_user"] == {"ana": 1}
+    assert "mcp-shared-marker" in shared_finding
+
+    assert "mcp-private-marker" in owner_results["store_read"]
+    assert "mcp-private-tldr" in owner_results["search_findings"]
+    assert json.loads(owner_results["store_summary"])["by_user"] == {"ana": 1, "lummy": 1}
+    assert "mcp-private-marker" in owner_results["get_finding"]
+
 
 def test_store_read_is_newest_first_and_clamped_to_500_entries(tmp_path):
-    """A caller cannot make store_read return more than its hard cap."""
+    """Asking for 10,000 of 501 findings returns the 500 newest, each once, newest first."""
     store = _store(tmp_path)
     for index in range(501):
         store.write_entry("finding", f"finding {index}", "jeff")
@@ -426,8 +509,9 @@ def test_store_read_is_newest_first_and_clamped_to_500_entries(tmp_path):
 
     rows = json.loads(raw["store_read"](user_id="jeff", limit=10_000))
 
-    assert len(rows) == 500
-    assert rows[0]["content"] == "finding 500"
+    assert [row["content"] for row in rows] == [
+        f"finding {index}" for index in range(500, 0, -1)
+    ]
 
 
 def test_store_write_accepts_ctx_prefixed_derived_from(tmp_path):
@@ -504,12 +588,13 @@ def test_get_project_memory_session_read_logs_without_mutation(tmp_path):
 
 
 def test_get_project_memory_raw_fastmcp_parity_and_workspace_isolation(monkeypatch, tmp_path):
-    """Raw and FastMCP reads return identical viewer-scoped workspace snapshots."""
+    """One user reading two workspaces gets each workspace's own snapshot: the first holds
+    exactly its one finding and the second stays empty. Raw and FastMCP reads agree on both."""
     import server
 
     first_store = KnowledgeStore(str(tmp_path / "first" / "knowledge_store.jsonl"))
     second_store = KnowledgeStore(str(tmp_path / "second" / "knowledge_store.jsonl"))
-    first_store.write_entry("finding", "first workspace only", "jeff")
+    first_id = first_store.write_entry("finding", "first workspace only", "jeff")
     raw_first = build_tool_executors(first_store, data_dir="data", schema_dir="schemas")
     raw_second = build_tool_executors(second_store, data_dir="data", schema_dir="schemas")
     contexts = {
@@ -536,12 +621,18 @@ def test_get_project_memory_raw_fastmcp_parity_and_workspace_isolation(monkeypat
 
     raw_text = raw_first["get_project_memory"](user_id="jeff")
     fastmcp_text = server.get_project_memory("first", "jeff")
-    raw_empty = raw_second["get_project_memory"](user_id="lummy")
-    fastmcp_empty = server.get_project_memory("second", "lummy")
+    raw_empty = raw_second["get_project_memory"](user_id="jeff")
+    fastmcp_empty = server.get_project_memory("second", "jeff")
 
     tool_names = {tool["function"]["name"] for tool in TOOL_DEFINITIONS}
+    first_view = json.loads(fastmcp_text)
     assert fastmcp_text == raw_text
-    assert "first workspace only" in fastmcp_text
+    assert first_view["total_records"] == first_view["returned_records"] == 1
+    assert len(first_view["records"]) == 1
+    assert first_view["records"][0]["context_id"] == f"ctx:{first_id}"
+    assert first_view["records"][0]["entry_type"] == "finding"
+    assert first_view["records"][0]["summary"] == "first workspace only"
+    assert first_view["records"][0]["pending_review"] is False
     assert json.loads(fastmcp_empty) == json.loads(raw_empty) == {
         "records": [],
         "total_records": 0,
@@ -554,9 +645,9 @@ def test_get_project_memory_raw_fastmcp_parity_and_workspace_isolation(monkeypat
             "truncated": False,
         },
     }
-    assert [call[2] for call in logged_calls] == [
-        "get_project_memory",
-        "get_project_memory",
+    assert [call[:3] for call in logged_calls] == [
+        ("first", "jeff", "get_project_memory"),
+        ("second", "jeff", "get_project_memory"),
     ]
     assert "get_project_memory" in tool_names
 
@@ -627,7 +718,7 @@ def test_public_surface_keeps_routine_analysis_direct_and_hides_domain_tools():
         "run_temporal_clustering",
     }
 
-    assert len(public) == 33
+    assert len(public) == 34
     assert {'discover', 'read_entries', 'get_network_context'} <= public
     assert direct_analysis <= public
     assert hidden.isdisjoint(public)
@@ -641,27 +732,36 @@ def test_public_surface_keeps_routine_analysis_direct_and_hides_domain_tools():
     assert "run_investigation" in public
 
 
-@pytest.mark.parametrize(
-    ("pack", "included", "excluded"),
-    [
-        (TABULAR_ANALYSIS, "run_differential", "pathway_path"),
-        (PATHWAY_GRAPH, "pathway_path", "biocyc_query"),
-        (BIOCYC, "biocyc_query", "run_differential"),
-        (GENOME_SCALE_MODELING, "genome_scale_modeling", "biocyc_query"),
-        (AFM_PFM, "afm_pfm", "genome_scale_modeling"),
-    ],
-)
-def test_workspace_specialist_pack_filters_investigator_surface(pack, included, excluded):
-    """An explicit workspace pack selects its tools plus shared primitives only."""
+SPECIALIST_TOOLS_BY_PACK = {
+    TABULAR_ANALYSIS: {
+        "analyze_schema",
+        "run_pca",
+        "run_differential",
+        "run_enrichment",
+        "find_features_by_annotation",
+        "run_correlation",
+        "run_temporal_clustering",
+    },
+    PATHWAY_GRAPH: {"pathway_summary", "pathway_neighbors", "pathway_path"},
+    BIOCYC: {"biocyc_query"},
+    GENOME_SCALE_MODELING: {"genome_scale_modeling"},
+    AFM_PFM: {"afm_pfm"},
+}
+
+
+@pytest.mark.parametrize("pack", sorted(SPECIALIST_TOOLS_BY_PACK))
+def test_workspace_specialist_pack_filters_investigator_surface(pack):
+    """An explicit workspace pack selects all of its own tools, none of any other
+    pack's, and the shared primitives."""
     config = SimpleNamespace(specialist_capability_packs=(pack,))
+    all_specialist_tools = set().union(*SPECIALIST_TOOLS_BY_PACK.values())
 
     names = {
         definition["function"]["name"]
         for definition in background_tool_definitions(config)
     }
 
-    assert included in names
-    assert excluded not in names
+    assert names & all_specialist_tools == SPECIALIST_TOOLS_BY_PACK[pack]
     assert {"get_schema", "run_python", "store_write"} <= names
 
 
@@ -690,25 +790,32 @@ def test_unknown_specialist_pack_fails_when_workspace_executors_are_built(tmp_pa
         )
 
 
-def test_enrichment_accepts_large_feature_set_from_json_file(tmp_path, monkeypatch):
-    """The investigator can pipe a file-backed ID list into enrichment."""
+def test_enrichment_accepts_large_feature_set_from_json_file(tmp_path):
+    """Every ID in a 2,000-protein file reaches the enrichment calculation.
+
+    Of 3,000 annotated proteins, 1,600 carry ribosome and 1,400 carry transport. The
+    file selects 1,500 of the first and 500 of the second, so ribosome is enriched
+    (1500/2000) / (1600/3000) = 1.41-fold and transport (500/2000) / (1400/3000) =
+    0.54-fold. The pathway column is a decoy: only the default goName column counts.
+    """
     data_dir = tmp_path / "data"
     schema_dir = tmp_path / "schemas"
     data_dir.mkdir()
     schema_dir.mkdir()
-    (data_dir / "annotations.csv").write_text("id,goName\np1,term\n")
-    (data_dir / "selected_ids.json").write_text(json.dumps(["p1", "p2"]))
-    seen = {}
-
-    def fake_enrichment(ids, annotation_file, annotation_column, **kwargs):
-        seen.update(
-            ids=ids,
-            annotation_file=annotation_file,
-            annotation_column=annotation_column,
-        )
-        return [{"term": "example"}]
-
-    monkeypatch.setattr("opal.tool_executors.pathway_enrichment", fake_enrichment)
+    terms = ["ribosome"] * 1500 + ["transport"] * 1400 + ["ribosome"] * 100
+    rows = [f"p{index},{term},decoy" for index, term in enumerate(terms)]
+    (data_dir / "annotations.csv").write_text("\n".join(["id,goName,pathway", *rows]))
+    (schema_dir / "schema__annotations.json").write_text(json.dumps({
+        "file": "annotations.csv",
+        "sheets": [{
+            "sheet": "default",
+            "status": "no_recognizable_samples",
+            "feature_index_name": "id",
+            "annotation_columns": ["goName", "pathway"],
+        }],
+    }))
+    selected_ids = [f"p{index}" for index in range(2000)]
+    (data_dir / "selected_ids.json").write_text(json.dumps(selected_ids))
     executors = build_tool_executors(
         _store(tmp_path),
         data_dir=str(data_dir),
@@ -720,12 +827,15 @@ def test_enrichment_accepts_large_feature_set_from_json_file(tmp_path, monkeypat
         protein_ids_file="selected_ids.json",
     ))
 
-    assert result == [{"term": "example"}]
-    assert seen == {
-        "ids": ["p1", "p2"],
-        "annotation_file": str(data_dir / "annotations.csv"),
-        "annotation_column": "goName",
-    }
+    by_term = {row["term"]: row for row in result}
+    assert set(by_term) == {"ribosome", "transport"}
+    assert by_term["ribosome"]["input_size"] == 2000
+    assert by_term["ribosome"]["count_in_hits"] == 1500
+    assert by_term["ribosome"]["count_in_background"] == 1600
+    assert by_term["ribosome"]["fold_enrichment"] == pytest.approx(1.41, abs=0.01)
+    assert by_term["transport"]["count_in_hits"] == 500
+    assert by_term["transport"]["count_in_background"] == 1400
+    assert by_term["transport"]["fold_enrichment"] == pytest.approx(0.54, abs=0.01)
 
 
 def test_tabular_pack_spells_out_gene_ontology_before_persistence():
@@ -773,12 +883,19 @@ def test_fastmcp_search_and_finding_wrappers_preserve_raw_shapes(monkeypatch, tm
     assert finding == raw["get_finding"](entry_id=entry_id)
 
 
-def test_fastmcp_correlation_wrapper_delegates_and_logs(monkeypatch):
-    """The public correlation tool delegates its exact parameters to shared analysis logic."""
+def test_fastmcp_correlation_wrapper_delegates_and_logs(monkeypatch, tmp_path):
+    """The public correlation tool resolves only the named workspace, delegates its exact
+    parameters to shared analysis logic, and logs that call once for the caller."""
     import server
 
+    workspace = SimpleNamespace(store=_store(tmp_path), data_dir=tmp_path / "data")
+    resolved_workspaces = []
     delegated = {}
     logged = []
+
+    def get_workspace(workspace_id):
+        resolved_workspaces.append(workspace_id)
+        return workspace
 
     def fake_execute(workspace_id, tool_name, **arguments):
         delegated.update({
@@ -788,6 +905,7 @@ def test_fastmcp_correlation_wrapper_delegates_and_logs(monkeypatch):
         })
         return '{"pairs": 3}'
 
+    monkeypatch.setattr(server, "workspaces", SimpleNamespace(get=get_workspace))
     monkeypatch.setattr(server, "_execute_workspace_tool", fake_execute)
     monkeypatch.setattr(server, "_auto_capture", lambda *args, **kwargs: None)
     monkeypatch.setattr(server, "_log_tool", lambda *args, **kwargs: logged.append(args))
@@ -802,6 +920,7 @@ def test_fastmcp_correlation_wrapper_delegates_and_logs(monkeypatch):
     )
 
     assert result == '{"pairs": 3}'
+    assert set(resolved_workspaces) == {"pilot"}
     assert delegated == {
         "workspace_id": "pilot",
         "tool_name": "run_correlation",
@@ -815,7 +934,10 @@ def test_fastmcp_correlation_wrapper_delegates_and_logs(monkeypatch):
             "sheet_b": "",
         },
     }
-    assert logged[0][2] == "run_correlation"
+    assert len(logged) == 1
+    assert logged[0][:5] == (
+        "pilot", "jeff", "run_correlation", delegated["arguments"], '{"pairs": 3}',
+    )
 
 
 def test_fastmcp_memory_descriptions_and_parameters_are_distinct():
@@ -850,21 +972,23 @@ def test_fastmcp_memory_descriptions_and_parameters_are_distinct():
 # _resolve_data_path
 # ---------------------------------------------------------------------------
 
-def test_resolve_data_path_plain_relative(tmp_path):
-    """Bare filename resolves under data_dir."""
-    f = tmp_path / "file.csv"
-    f.write_text("x")
-    assert _resolve_data_path("file.csv", str(tmp_path)) == str(f)
-
-
-def test_resolve_data_path_strips_legacy_data_prefix_when_basename_matches(tmp_path):
-    """Legacy layout: data_dir basename is 'data', LLM passes 'data/foo.csv'.
-    The leading 'data/' is the basename, so the existing strip logic fires."""
+@pytest.mark.parametrize(
+    ("requested", "stored"),
+    [
+        ("foo.csv", "foo.csv"),
+        ("data/foo.csv", "foo.csv"),
+        ("data/proteomics/foo.csv", "proteomics/foo.csv"),
+    ],
+)
+def test_resolve_data_path_accepts_name_with_or_without_data_prefix(tmp_path, requested, stored):
+    """Legacy layout, where the data directory is itself named 'data': a bare filename and
+    the same name written with that leading 'data/', nested or not, resolve to the exact
+    stored file."""
     data_dir = tmp_path / "data"
-    data_dir.mkdir()
-    f = data_dir / "foo.csv"
+    f = data_dir / stored
+    f.parent.mkdir(parents=True)
     f.write_text("x")
-    assert _resolve_data_path("data/foo.csv", str(data_dir)) == str(f)
+    assert _resolve_data_path(requested, str(data_dir)) == str(f)
 
 
 def test_resolve_data_path_strips_data_prefix_under_workspace_layout(tmp_path):
@@ -876,13 +1000,6 @@ def test_resolve_data_path_strips_data_prefix_under_workspace_layout(tmp_path):
     f = data_dir / "OPAL_Pp64.xlsx"
     f.write_text("x")
     assert _resolve_data_path("data/OPAL_Pp64.xlsx", str(data_dir)) == str(f)
-
-
-def test_resolve_data_path_absolute_passthrough(tmp_path):
-    """Absolute path is returned as-is when it exists."""
-    f = tmp_path / "abs.csv"
-    f.write_text("x")
-    assert _resolve_data_path(str(f), str(tmp_path)) == str(f)
 
 
 def test_resolve_data_path_missing_raises(tmp_path):
@@ -929,7 +1046,8 @@ def test_review_entry_clears_pending_flag(tmp_path):
 
 def test_review_entry_noop_on_already_reviewed(tmp_path):
     """Calling review_entry on an entry whose pending_review is already
-    False (or missing) is a no-op, not an error."""
+    False (or missing) is a no-op, not an error. The first review stands:
+    neither its reviewer nor anyone else rewrites the store by asking again."""
     from opal.tool_executors import build_tool_executors
 
     data_dir = tmp_path / "data"; data_dir.mkdir()
@@ -941,9 +1059,11 @@ def test_review_entry_noop_on_already_reviewed(tmp_path):
         entry_type="finding", content="already-trusted finding",
         source_user="jeff",
     )
+    before = _store_state(store)
     result = json.loads(execs["review_entry"](entry_id=eid, user_id="jeff"))
     assert result["status"] == "no-op"
     assert "not pending review" in result["reason"]
+    assert _store_state(store) == before
 
     # Idempotent on an already-reviewed entry too.
     eid2 = store.write_entry(
@@ -952,8 +1072,11 @@ def test_review_entry_noop_on_already_reviewed(tmp_path):
         metadata={"pending_review": True},
     )
     execs["review_entry"](entry_id=eid2, user_id="jeff")
-    result2 = json.loads(execs["review_entry"](entry_id=eid2, user_id="jeff"))
-    assert result2["status"] == "no-op"
+    reviewed = _store_state(store)
+    repeated = json.loads(execs["review_entry"](entry_id=eid2, user_id="jeff"))
+    by_peer = json.loads(execs["review_entry"](entry_id=eid2, user_id="lummy", note="late"))
+    assert repeated["status"] == by_peer["status"] == "no-op"
+    assert _store_state(store) == reviewed
 
 
 def test_review_entry_missing_entry_returns_error(tmp_path):
@@ -1355,19 +1478,49 @@ def test_wfw2h_browser_upload_rejects_invalid_pdf_bytes(tmp_path):
     assert not (data_dir / "report.pdf").exists()
 
 
-def test_wfw2b_fetch_url_rejects_private_network_destinations(tmp_path, monkeypatch):
-    """URL uploads reject non-public destinations before any HTTP request can be made."""
+@pytest.mark.parametrize(
+    ("addresses_by_host", "expected_requests"),
+    [
+        ({"docs.google.com": ["127.0.0.1"]}, []),
+        ({"docs.google.com": ["8.8.8.8", "10.0.0.5", "8.8.4.4"]}, []),
+        (
+            {"files.googleusercontent.com": ["169.254.169.254"]},
+            ["https://docs.google.com/spreadsheets/d/sheet123/export?format=csv"],
+        ),
+    ],
+    ids=["loopback", "private-among-public", "redirect-to-link-local"],
+)
+def test_wfw2b_fetch_url_rejects_private_network_destinations(
+    tmp_path, monkeypatch, addresses_by_host, expected_requests,
+):
+    """URL uploads reject non-public destinations before any HTTP request reaches them.
+
+    Hosts missing from addresses_by_host resolve to a public address. One private address
+    among public ones is enough to refuse a host, and a redirect target is checked like
+    the original link, so only the request to the public host is ever sent.
+    """
     import socket
     import opal.tool_executors as tool_executors
 
     wf, data_dir = _wf_executor(tmp_path)
-    monkeypatch.setattr(
-        tool_executors.socket,
-        "getaddrinfo",
-        lambda *_args, **_kwargs: [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443))
-        ],
-    )
+    requests = []
+
+    def resolve(host, port, **_kwargs):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))
+            for address in addresses_by_host.get(host, ["8.8.8.8"])
+        ]
+
+    def redirect_every_request(_handler, request):
+        requests.append(request.full_url)
+        headers = Message()
+        headers["Location"] = "https://files.googleusercontent.com/export.csv"
+        response = urllib.response.addinfourl(io.BytesIO(), headers, request.full_url, 302)
+        response.msg = "Found"
+        return response
+
+    monkeypatch.setattr(tool_executors.socket, "getaddrinfo", resolve)
+    monkeypatch.setattr(urllib.request.HTTPSHandler, "https_open", redirect_every_request)
     with pytest.raises(ValueError, match="non-public address"):
         wf(
             op="fetch_url",
@@ -1375,6 +1528,7 @@ def test_wfw2b_fetch_url_rejects_private_network_destinations(tmp_path, monkeypa
             url="https://docs.google.com/spreadsheets/d/sheet123/edit",
             user_id="lummy",
         )
+    assert requests == expected_requests
     assert list(data_dir.iterdir()) == []
 
 
@@ -1449,7 +1603,12 @@ def test_wfw2f_docx_extracted_text_preview_rejected(tmp_path):
 
 
 def test_wfw2d_session_log_records_upload_metadata_not_content(tmp_path):
-    """The SessionRunner wrapper logs upload metadata and never stores the file body in tool-call arguments."""
+    """The SessionRunner wrapper logs upload metadata and never the file body.
+
+    The body stays out of every logged field, and out of what the caller gets back, for an
+    accepted write and for writes refused as a duplicate, for their encoding, for a binary
+    file type, and for a path in the filename.
+    """
     from opal.tool_executors import build_tool_executors
 
     data_dir = tmp_path / "data"
@@ -1462,15 +1621,29 @@ def test_wfw2d_session_log_records_upload_metadata_not_content(tmp_path):
         store, data_dir=str(data_dir), schema_dir=str(schema_dir),
     )
     wrapped = _wrap(executors, store, session_mgr, user_id="lummy")
-    raw = b"# Coverage  \n"
+    raw = b"unpublished-titer  \n"
 
-    result = json.loads(wrapped["workspace_files"](
+    accepted = wrapped["workspace_files"](
         op="write", filename="eval_coverage.md", content=raw.decode("utf-8"),
         encoding="utf8",
-    ))
-    call = session_mgr.calls[-1]
+    )
+    for filename, encoding in [
+        ("eval_coverage.md", "utf8"),
+        ("other.md", "base64"),
+        ("other.docx", "utf8"),
+        ("nested/other.md", "utf8"),
+    ]:
+        refused = wrapped["workspace_files"](
+            op="write", filename=filename, content=raw.decode("utf-8"), encoding=encoding,
+        )
+        assert "error" in json.loads(refused)
+        assert "unpublished-titer" not in refused
+    call = session_mgr.calls[0]
 
-    assert result["sha256"] == _sha256(raw)
+    assert json.loads(accepted)["sha256"] == _sha256(raw)
+    assert "unpublished-titer" not in accepted
+    assert len(session_mgr.calls) == 5
+    assert "unpublished-titer" not in json.dumps(session_mgr.calls)
     assert "content" not in call["arguments"]
     assert call["arguments"]["filename"] == "eval_coverage.md"
     assert call["arguments"]["size_bytes"] == len(raw)

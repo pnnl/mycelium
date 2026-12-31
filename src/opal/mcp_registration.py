@@ -18,7 +18,7 @@ import base64
 import inspect
 import json
 import time
-from opal.analysis_capture import analysis_input_scope, analysis_inputs_changed
+from opal.agentic_analysis.analysis_capture import analysis_input_scope, analysis_inputs_changed
 from dataclasses import dataclass
 from functools import wraps
 from pathlib import Path
@@ -28,14 +28,14 @@ from mcp.types import ImageContent, TextContent
 from pydantic import Field, TypeAdapter
 
 from opal.capability_registry import MCP_PUBLIC, capabilities_for
-from opal.literature_search import MAX_QUERY_CHARACTERS, MAX_RESULTS
-from opal.image_inspection import MAX_THUMBNAIL_SIZE, MAX_VISION_IMAGE_SIZE
-from opal.reference_enrichment import (
+from opal.agentic_analysis.literature_search import MAX_QUERY_CHARACTERS, MAX_RESULTS
+from opal.agentic_analysis.image_inspection import MAX_THUMBNAIL_SIZE, MAX_VISION_IMAGE_SIZE
+from opal.knowledge.reference_enrichment import (
     enrich_reference_metadata,
     infer_dataset_derived_from,
     should_enrich_entry_type,
 )
-from opal.task_executor import (
+from opal.agentic_analysis.task_executor import (
     differential_abundance,
     pca_analysis,
     temporal_clustering,
@@ -83,6 +83,7 @@ class McpDependencies:
     root_project_config: Callable[[], Any]
     reload_workspace_config: Callable[[str], Any]
     run_pollinate: Callable[..., dict]
+    authorize_unverified_workspace: Callable[[str], Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -323,9 +324,20 @@ def _bind_handler(
     declaration: CapabilityDeclaration,
     dependencies: McpDependencies,
 ) -> Handler:
-    if declaration.exceptional_adapter is not None:
-        return _bind_exceptional_handler(declaration, dependencies)
-    return _bind_standard_handler(declaration, dependencies)
+    bind = _bind_exceptional_handler if declaration.exceptional_adapter is not None else _bind_standard_handler
+    handler = bind(declaration, dependencies)
+    if dependencies.authorize_unverified_workspace is None:
+        return handler
+
+    @wraps(declaration.interface)
+    def public_handler(*args, **kwargs):
+        from opal.distributed.federation_access import unverified_caller
+        arguments = _bound_arguments(declaration.interface, args, kwargs)
+        with unverified_caller():
+            dependencies.authorize_unverified_workspace(arguments["workspace_id"])
+            return handler(*args, **kwargs)
+
+    return public_handler
 
 
 def _bound_arguments(interface: Handler, args: tuple, kwargs: dict) -> dict[str, Any]:
@@ -998,11 +1010,13 @@ def _session_record_turn(
     conversation = {} if arguments.get('conversation_id', 'default') == 'default' else {
         'conversation_id': arguments['conversation_id']}
     if arguments["role"] == "user":
-        workspace.session_mgr.record_user_turn(
+        prepared_updates = workspace.session_mgr.record_user_turn(
             arguments["user_id"],
             arguments["content"],
             **conversation,
         )
+        if prepared_updates:
+            return json.dumps({"recorded": True, "prepared_updates": prepared_updates})
     else:
         workspace.session_mgr.record_assistant_turn(
             arguments["user_id"],
@@ -1221,7 +1235,11 @@ def discover(workspace_id: str, user_id: str, task: str) -> str:
 
 
 def read_entries(workspace_id: str, user_id: str, context_ids: list[str]) -> str:
-    """Read bounded authoritative context by known source IDs, with explicit budget outcomes."""
+    """Read bounded authoritative context by known source IDs, with explicit budget outcomes.
+
+    A hypothesis or question its author reworded carries `revised`, its current
+    wording, beside the original content.
+    """
     raise NotImplementedError
 
 
@@ -1261,6 +1279,10 @@ def search_findings(
 
     Returned TLDRs are routing clues. The client selects relevant candidates
     and resolves them through get_context before relying on their content.
+    A hypothesis or question its author reworded carries `revised`, its
+    current wording, which supersedes its TLDR. A row carries
+    ``qualified: true`` when later evidence challenges or refines its record;
+    open it before relying on it.
     """
     raise NotImplementedError
 
@@ -1270,6 +1292,10 @@ def get_finding(workspace_id: str, user_id: str, entry_id: str) -> str:
 
     For candidates from search_findings, resolve ``ctx:<entry_id>`` through
     get_context so current visibility, staleness, and provenance remain linked.
+    When later evidence challenges or refines the record, ``qualified_by``
+    lists up to three of the newest such links, each with its source ctx key,
+    and ``more`` says whether there are others; check them before presenting
+    the record as current.
     """
     raise NotImplementedError
 
@@ -1279,7 +1305,26 @@ def get_project_memory(
     user_id: str,
     limit: int = 200,
 ) -> str:
-    """Return current routing records plus a bounded latest Pollinate thread frontier."""
+    """Return current routing records plus a bounded latest Pollinate thread frontier.
+
+    A row carries ``qualified: true`` when later evidence challenges or refines
+    its record; open it with get_context before relying on it.
+    """
+    raise NotImplementedError
+
+
+def get_scientific_model(
+    workspace_id: str,
+    user_id: str,
+    format: str = "json",
+    topic: str = "",
+) -> str:
+    """Return the viewer-scoped scientific model as JSON or Markdown.
+
+    Pass ``topic`` (a concept, question or thread entry ID or ``ctx:`` key) for
+    that topic's direct connections. Resolve listed ``ctx:`` keys with
+    get_context to read original evidence. Read-only; no LLM call.
+    """
     raise NotImplementedError
 
 
@@ -1295,6 +1340,10 @@ def get_context(
     entry plus bounded one-hop parent and child provenance. This read-only tool
     does not retrieve notebook contents; call ``get_context_evidence``
     when ``available_details`` advertises ``investigation_notebook``.
+    When later evidence challenges or refines the record, ``qualified_by``
+    lists up to three of the newest such links, each with its source ctx key,
+    and ``more`` says whether there are others; check them before presenting
+    the record as current.
     """
     raise NotImplementedError
 
@@ -1579,7 +1628,13 @@ def session_record_turn(
     """Record a conversation turn for session tracking. Call after each
     exchange so the system can build an accurate session summary.
     role: 'user' or 'assistant'. tool_names: comma-separated tool names
-    used in this turn (if any)."""
+    used in this turn (if any). A user turn recorded without an event_id
+    may return prepared_updates when it starts a sitting: the first such
+    turn of a session not opened with session_start, or one six hours or
+    more after the session's last pull or its previous user turn recorded
+    without an event_id. prepared_updates are the
+    updates prepared for this user, the same text session_start returns as
+    its greeting. Present them to the user."""
     raise NotImplementedError
 
 
@@ -1660,6 +1715,10 @@ PUBLIC_CAPABILITY_DECLARATIONS = (
     CapabilityDeclaration(get_finding, executor_arguments=_inject_user_id),
     CapabilityDeclaration(
         get_project_memory,
+        executor_arguments=_inject_user_id,
+    ),
+    CapabilityDeclaration(
+        get_scientific_model,
         executor_arguments=_inject_user_id,
     ),
     CapabilityDeclaration(get_context, executor_arguments=_inject_user_id),

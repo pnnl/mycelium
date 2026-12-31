@@ -86,6 +86,7 @@ _CAPABILITIES: dict[str, CapabilitySpec] = {
     "search_findings": _spec(MCP_PUBLIC, CHAT),
     "get_finding": _spec(MCP_PUBLIC, CHAT),
     "get_project_memory": _spec(MCP_PUBLIC, CHAT),
+    "get_scientific_model": _spec(MCP_PUBLIC, BACKGROUND, CHAT),
     "get_context": _spec(MCP_PUBLIC, CHAT),
     "discover": _spec(MCP_PUBLIC, BACKGROUND, CHAT),
     "read_entries": _spec(MCP_PUBLIC, BACKGROUND, CHAT),

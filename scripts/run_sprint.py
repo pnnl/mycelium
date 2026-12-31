@@ -38,13 +38,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from simulator.network import NetworkSimulator
-from simulator.graders import (
+from evals.simulator.network import NetworkSimulator
+from evals.simulator.graders import (
     grade_cross_user_flow_logic, grade_session_completeness,
     safe_grade_thread as _safe_grade_thread,
     safe_grade_sprint as _safe_grade_sprint,
 )
-from simulator.junctions import write_scenario_junctions
+from evals.simulator.junctions import write_scenario_junctions
 from opal.project_config import ProjectConfig
 from opal.core_utils import get_api_call_count, get_token_counts
 
@@ -255,8 +255,8 @@ def main() -> int:
 
 def _main_inner() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default=str(REPO_ROOT / "simulator/configs/simulation.yaml"),
-                        help="Path to sim config (default: simulator/configs/simulation.yaml).")
+    parser.add_argument("--config", default=str(REPO_ROOT / "evals/simulator/configs/simulation.yaml"),
+                        help="Path to sim config (default: evals/simulator/configs/simulation.yaml).")
     parser.add_argument("--workspace", default=None,
                         help="Workspace id. Required with --grade-only; optional otherwise "
                              "(defaults to sim/{name}_<UTC-ts>).")

@@ -1,0 +1,1 @@
+{"label":"M2","type":"method","author":"pnnl:methods-lead","audience":"joint-project","text":"For a paired Orion run take its arithmetic mean, then subtract the two-unit calibration blank.","applicability":"Orion paired runs with the reviewed blank only.","statistic":"arithmetic_mean","readings_per_run":2,"subtract_blank_units":2,"unit":"units","supersedes":"M1"}

@@ -24,7 +24,8 @@ def append_session_event(path: Path, event: dict) -> None:
     guard = writer_for(path)
     with guard.lock:
         event = {**event, 'timestamp': event.get('timestamp') or datetime.now(timezone.utc).isoformat()}
-        with path.open('a') as target:
+        fd = os.open(path, os.O_APPEND | os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'a') as target:
             target.write(json.dumps(event) + '\n')
             target.flush()
             os.fsync(target.fileno())
@@ -45,6 +46,7 @@ class SessionReviewJournal:
         self.overlap = []
         self.failures = 0
         self.last_failure = None
+        self.server_work = False
 
     def refresh(self):
         if not self.path.exists():
@@ -60,11 +62,14 @@ class SessionReviewJournal:
 
     def _observe(self, event):
         kind = event.get('event')
-        if kind == 'turn':
+        if kind in ('session_start', 'session_end', 'session_idle'):
+            self.server_work = self.server_work or event.get('server_work') is True
+        elif kind == 'turn':
             self.last_activity = event.get('timestamp')
             if event.get('role') == 'user':
                 self.user_turns += 1
         elif kind == 'review_requested':
+            self.server_work = self.server_work or event.get('server_work') is True
             self.pending = event
             self.prepared = None
         elif kind == 'review_prepared':
@@ -93,7 +98,7 @@ class SessionReviewJournal:
                 return self.pending
             if not self.path.exists() or self.user_turns == 0:
                 return None
-            transcript, references, through, covered = self._read_interval()
+            transcript, references, through, covered, authenticated = self._read_interval()
             if through == self.through:
                 return None
             if not transcript and not references:
@@ -102,15 +107,18 @@ class SessionReviewJournal:
                 return None
             identity = json.dumps([user_id, session_id, self.through, through])
             operation = 'review:' + hashlib.sha256(identity.encode()).hexdigest()
-            event = dict(event='review_requested', schema_version=1, operation_id=operation,
+            event = dict(event='review_requested', schema_version=1, recorded_interval=True, operation_id=operation,
+                         server_work=self.server_work,
                          start=self.through, through=through, transcript=transcript,
                          references=sorted(references)[:40], overlap=self.overlap,
                          covered_user_turns=self.covered_turns + covered)
+            if authenticated:
+                event['authenticated_turns'] = authenticated
             self.append(event)
             return self.pending
 
     def _read_interval(self):
-        transcript, references = [], set()
+        transcript, references, authenticated = [], set(), {}
         through = list(self.through)
         remaining = MAX_REVIEW_CHARS
         covered = 0
@@ -129,7 +137,11 @@ class SessionReviewJournal:
                     start = through[1] if offset == through[0] else 0
                     excerpt = content[start:start + remaining]
                     if excerpt:
+                        index = len(transcript)
                         transcript.append(dict(role=event['role'], content=excerpt))
+                        if (start == 0 and excerpt == content and event.get('role') == 'user'
+                                and event.get('authenticated_member')):
+                            authenticated[str(index)] = event['authenticated_member']
                     remaining -= len(excerpt)
                     if start + len(excerpt) < len(content):
                         through = [offset, start + len(excerpt)]
@@ -141,13 +153,13 @@ class SessionReviewJournal:
                 through = [source.tell(), 0]
                 if remaining == 0 or len(transcript) >= MAX_REVIEW_TURNS:
                     break
-        return transcript, references, through, covered
+        return transcript, references, through, covered, authenticated
 
     def complete(self, result: dict):
         request = self.pending
         overlap = request['transcript'][-2:]
         overlap = [dict(role=t['role'], content=t['content'][-600:]) for t in overlap]
-        self.append(dict(event='review_completed', schema_version=1,
+        self.append(dict(event='review_completed', schema_version=1, recorded_interval=request.get('recorded_interval', False),
                          operation_id=request['operation_id'], through=request['through'],
                          covered_user_turns=request['covered_user_turns'],
                          overlap=overlap, result=result))

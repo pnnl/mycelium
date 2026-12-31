@@ -25,7 +25,8 @@ pytestmark = pytest.mark.gate
 
 import opal.session_integration as session_integration_mod
 from opal.intent_review import apply_review_result, _build_user_prompt
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
+from opal.review_journal import SessionReviewJournal
 from opal.session_integration import (
     SessionManager,
     _extract_referenced_entry_ids,
@@ -68,6 +69,7 @@ def _empty_review(**overrides) -> dict:
         "implicit_intents": [],
         "task_scopes": [],
         "cross_user_links": [],
+        "no_new_work": False,
     }
     review.update(overrides)
     return review
@@ -235,6 +237,7 @@ def test_review_apply_writes_new_statements(manager):
         "implicit_intents": [],
         "task_scopes":      [],
         "cross_user_links": [],
+        "no_new_work": False,
     }
     result = apply_review_result(
         parsed=parsed,
@@ -334,6 +337,7 @@ def test_review_apply_marks_resolutions(manager):
         "implicit_intents": [],
         "task_scopes":      [],
         "cross_user_links": [],
+        "no_new_work": False,
     }
     result = apply_review_result(
         parsed=parsed,
@@ -373,6 +377,7 @@ def test_review_apply_rejects_invalid_tag(manager):
         "implicit_intents": [],
         "task_scopes":      [],
         "cross_user_links": [],
+        "no_new_work": False,
     }
     with pytest.raises(ValueError, match="invalid tag"):
         apply_review_result(
@@ -420,6 +425,49 @@ def test_review_apply_rejects_later_invalid_item_without_partial_writes(manager)
         )
 
     assert manager._store.count() == 0
+
+
+@pytest.mark.parametrize("group, blank_item", [
+    ("implicit_intents", {"description": "   "}),
+    ("new_statements", {"tag": "note", "statement": " \n\t "}),
+    ("new_statements", {"tag": "question", "need": "   "}),
+    ("cross_user_links", {"description": "   ", "kind": "contradiction", "entry_type": "hypothesis"}),
+])
+def test_review_apply_rejects_later_blank_text_without_partial_writes(manager, group, blank_item):
+    """Send one valid new_statement followed by an implicit intent, a note,
+    a question or a cross-user link whose text is only whitespace, which
+    the store cannot publish. The question's text is its ``need`` field,
+    so the blank check must read the text each tag resolves to. The test
+    passes when apply_review_result raises ValueError and the store still
+    holds only the two seed entries the cross-user link derives from, so
+    nothing from the review was written.
+    """
+    lummys = manager._store.write_entry(entry_type="finding", content="Citrate drops at 24h.", source_user="lummy")
+    jeffs = manager._store.write_entry(entry_type="hypothesis", content="ROS limits citrate.", source_user="jeff")
+    parsed = _empty_review(
+        new_statements=[
+            {
+                "tag": "idea",
+                "statement": "Oxidative stress suppresses citrate at 24h.",
+                "tests": "Compare ROS proteins to citrate measurements.",
+            },
+        ],
+    )
+    blank = dict(blank_item)
+    if group == "cross_user_links":
+        blank["derived_from"] = [lummys, jeffs]
+    parsed[group].append(blank)
+
+    with pytest.raises(ValueError):
+        apply_review_result(
+            parsed=parsed,
+            prior_open_statements=[],
+            user_id="jeff",
+            session_id="sess-blank",
+            knowledge_store=manager._store,
+        )
+
+    assert manager._store.count() == 2
 
 
 def test_review_apply_rejects_top_level_field_that_is_not_a_list(manager):
@@ -548,9 +596,10 @@ def test_review_apply_rejects_invalid_merge_metadata_key(manager):
 
 def test_review_apply_is_idempotent_for_repeated_session_review(manager):
     """Apply the same valid parsed review twice with the same session_id.
-    The test passes when the second call returns the existing entry IDs
-    and the store count is unchanged, preventing duplicate durable
-    statements, implicit intents, or background tasks from repeated
+    The test passes when the first call returns the IDs of one stored
+    hypothesis, open question and background task, the second call returns
+    the same IDs and the store count is unchanged, preventing duplicate
+    durable statements, implicit intents, or background tasks from repeated
     review dispatch.
     """
     parsed = _empty_review(
@@ -586,6 +635,9 @@ def test_review_apply_is_idempotent_for_repeated_session_review(manager):
         knowledge_store=manager._store,
     )
 
+    returned = [first.new_statement_ids, first.implicit_intent_ids, first.task_scope_ids]
+    stored = [[manager._store.get_entry(entry_id).entry_type for entry_id in ids] for ids in returned]
+    assert stored == [["hypothesis"], ["open_question"], ["background_task"]]
     assert second == first
     assert manager._store.count() == count_after_first
     assert len(manager._store.read_entries(entry_type="background_task")) == 1
@@ -944,10 +996,16 @@ def test_cross_user_link_rejects_recommendation_type_with_non_recommendation_kin
 # with derived_from are fragile (the LLM doesn't see the IDs).
 # ---------------------------------------------------------------------------
 
+def _recorded_references(session_file: Path) -> set[str]:
+    """The entry IDs the review of this session log is given to resolve against the store."""
+    request = SessionReviewJournal(session_file).next_interval(user_id="jeff", session_id=session_file.stem)
+    return set(request["references"])
+
+
 def test_extract_referenced_entry_ids_finds_uuids_in_tool_call_results(tmp_path):
     """Walks a session JSONL and harvests UUID matches from tool_call result
-    strings. Non-tool_call events and incidental UUID-shaped strings that
-    appear outside result fields must not pollute the set."""
+    strings. A UUID a person typed in a turn must not pollute the set. The
+    standalone helper and the recorded review of the same log must agree."""
     session_file = tmp_path / "session.jsonl"
     real_id_1 = "01234567-89ab-cdef-0123-456789abcdef"
     real_id_2 = "abcdef01-2345-6789-abcd-ef0123456789"
@@ -965,38 +1023,50 @@ def test_extract_referenced_entry_ids_finds_uuids_in_tool_call_results(tmp_path)
          "result": f"Found entries {real_id_2} and again {real_id_1}."},
         {"event": "session_end"},
     ]
-    session_file.write_text("\n".join(json.dumps(line) for line in lines))
+    session_file.write_text("".join(json.dumps(line) + "\n" for line in lines))
 
     ids = _extract_referenced_entry_ids(session_file)
     assert ids == {real_id_1, real_id_2}
+    assert _recorded_references(session_file) == {real_id_1, real_id_2}
 
 
-def test_extract_referenced_entry_ids_finds_captured_observation_argument(tmp_path):
+def test_extract_referenced_entry_ids_finds_captured_observation_argument(manager, monkeypatch):
     """Auto-captured observations are written beside analysis tool calls,
     not inside the model-visible tool result. The session-log argument
     metadata must therefore be harvested too, or intent_review cannot cite
-    the new observation in derived_from."""
-    session_file = tmp_path / "session.jsonl"
-    captured_id = "11111111-2222-4333-8444-555555555555"
-    line = {
-        "event": "tool_call",
-        "tool_name": "run_pca",
-        "arguments": {
-            "file_path": "/data/proteomics.csv",
-            "_captured_observation_id": captured_id,
-        },
-        "result": '{"explained_variance": 0.6}',
-    }
-    session_file.write_text(json.dumps(line) + "\n")
+    the new observation in derived_from. Log a user turn and such a call, then
+    mark the session idle: the standalone helper must find the observation, and
+    the prompt the review sends must name it. The model call only records that
+    prompt and fails, so nothing here shows that a model would cite the entry."""
+    captured_id = manager._store.write_entry("observation", "PC1 explains 60 percent of the variance.", "jeff")
+    arguments = {"file_path": "/data/proteomics.csv", "_captured_observation_id": captured_id}
+    manager.record_user_turn("jeff", "Run a PCA on the proteomics.")
+    manager.log_tool_call("jeff", "run_pca", arguments, '{"explained_variance": 0.6}', 3)
+    [session_file] = (manager._sessions_dir / "jeff").glob("*.jsonl")
+    prompts = []
+
+    def record_prompt(**request):
+        prompts.append(request["task_prompt"])
+        raise RuntimeError("review prompt recorded")
+
+    monkeypatch.setattr("opal.intent_review.llm_call", record_prompt)
+    manager.mark_idle("jeff")
+    with pytest.raises(RuntimeError, match="review prompt recorded"):
+        manager.wait_for_reviews(raise_errors=True)
 
     assert _extract_referenced_entry_ids(session_file) == {captured_id}
+    [prompt] = prompts
+    assert captured_id in prompt
 
 
 def test_extract_referenced_entry_ids_returns_empty_when_file_missing(tmp_path):
-    """Production path: a session that wrote no tool_call events (chat-only
-    turns) still calls _extract_referenced_entry_ids; missing file or empty
-    file must return an empty set, never raise."""
-    assert _extract_referenced_entry_ids(tmp_path / "missing.jsonl") == set()
+    """A session with no log on disk names no entries. The standalone helper
+    must return an empty set, and the recorded review must find no interval
+    to review, rather than raise or review an empty one."""
+    missing = tmp_path / "missing.jsonl"
+
+    assert _extract_referenced_entry_ids(missing) == set()
+    assert SessionReviewJournal(missing).next_interval(user_id="jeff", session_id="missing") is None
 
 
 def test_load_referenced_store_entries_drops_unresolvable_uuids(manager):
@@ -1053,7 +1123,8 @@ def test_cross_user_link_idempotent_across_repeated_apply(manager):
     """Cross_user_link entries written by the first apply must be detected
     by the second apply's _existing_result_for_session check so a re-fired
     intent_review (cascade-finalize, retry, race) does not duplicate the
-    cross-user entry."""
+    cross-user entry. The first apply must return one stored system entry
+    carrying the link's text and both source entries."""
     eid_a = manager._store.write_entry(
         entry_type="finding", content="A.", source_user="lummy",
     )
@@ -1085,6 +1156,9 @@ def test_cross_user_link_idempotent_across_repeated_apply(manager):
         knowledge_store=manager._store,
     )
 
+    links = [manager._store.get_entry(entry_id) for entry_id in first.cross_user_link_ids]
+    assert [(link.content, link.source_user, set(link.derived_from)) for link in links] == [
+        ("A and B contradict.", "system", {eid_a, eid_b})]
     assert second.cross_user_link_ids == first.cross_user_link_ids
     assert manager._store.count() == count_after_first
 

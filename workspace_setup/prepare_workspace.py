@@ -8,8 +8,8 @@ members, creates the standard four-directory layout, generates `project.yaml`
 (OPAL's runtime configuration), stages approved inputs under `data/<workspace>/`,
 renders one instruction file per user, and records a manifest of every input.
 
-Durable state is never destroyed: an existing `knowledge_store.jsonl` and
-`sessions/` are left alone, and any generated file that would change content is
+An explicit --publish-objectives also imports the reviewed objective list into
+the workspace store. Existing sessions are preserved. Any generated file that would change content is
 refused rather than overwritten unless `--force` is passed. Running twice on an
 unchanged definition changes nothing.
 
@@ -28,10 +28,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import stat
 import sys
 import tarfile
+import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -44,8 +46,14 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "workspace_setup"))
 
+from opal.project_config import ProjectConfig, normalize_objectives
 from opal.workspace import validate_workspace_id              # noqa: E402
-from opal.capability_registry import SPECIALIST_PACKS          # noqa: E402
+from opal.capability_registry import (                          # noqa: E402
+    DEFAULT_SPECIALIST_PACKS,
+    SPECIALIST_PACKS,
+)
+from opal.core_utils import _tool_result_is_error             # noqa: E402
+from opal.knowledge.mycelium_model import ModelError, validate_seed      # noqa: E402
 from opal.llm_credentials import (                              # noqa: E402
     WorkspaceCredentialError,
     resolve_workspace_llm,
@@ -88,7 +96,8 @@ class UnsafeArchiveError(ValueError):
 
 
 class ConflictError(ValueError):
-    """A generated file exists with different content and --force was not given."""
+    """Disk differs from the plan: a generated or staged file exists with other
+    content and --force was not given, or a source changed after it was planned."""
 
 
 # --------------------------------------------------------------------------
@@ -161,13 +170,55 @@ def _parse_pollinate(workspace: dict) -> PollinateSettings:
     )
 
 
+_MYCELIUM_MODEL_SETTINGS = ("enabled", "max_threads_per_run", "max_prompt_bytes")
+
+
+def _parse_mycelium_model(workspace: dict) -> dict | None:
+    """Read workspace.mycelium_model; absent means the generated project.yaml omits it (disabled)."""
+    raw = workspace.get("mycelium_model")
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) - set(_MYCELIUM_MODEL_SETTINGS):
+        raise DefinitionError(
+            f"workspace.mycelium_model must be a mapping of {list(_MYCELIUM_MODEL_SETTINGS)}."
+        )
+    if not isinstance(raw.get("enabled", False), bool):
+        raise DefinitionError("workspace.mycelium_model.enabled must be true or false.")
+    for key in ("max_threads_per_run", "max_prompt_bytes"):
+        value = raw.get(key, 1)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise DefinitionError(f"workspace.mycelium_model.{key} must be a positive integer.")
+    return {key: raw[key] for key in _MYCELIUM_MODEL_SETTINGS if key in raw}
+
+
+def _load_scientific_model_seed(raw: dict, definition_dir: Path) -> str | None:
+    """Read and structurally validate the reviewed seed; return its canonical JSON text.
+
+    Store-dependent checks (existing entries, shared scope) run when the seed is applied.
+    """
+    relative = raw.get("scientific_model_seed")
+    if relative is None:
+        return None
+    if not isinstance(relative, str) or not relative.strip():
+        raise DefinitionError("scientific_model_seed must be a path to a reviewed seed JSON file.")
+    path = (definition_dir / relative).resolve()
+    if not path.is_file():
+        raise DefinitionError(f"scientific_model_seed not found: {path}")
+    try:
+        seed = json.loads(path.read_text())
+        validate_seed(seed)
+    except (ValueError, ModelError) as error:
+        raise DefinitionError(f"scientific_model_seed {path.name} is invalid: {error}") from error
+    return json.dumps(seed, indent=2, sort_keys=True) + "\n"
+
+
 @dataclass
 class WorkspaceDefinition:
     workspace_id: str
     name: str
     organism: str
     objective: str
-    objectives: list[dict]
+    objectives: list[dict] | None
     pollinate: PollinateSettings
     specialist_capabilities: list[str]
     users: dict[str, dict]
@@ -178,6 +229,8 @@ class WorkspaceDefinition:
     tools: list[dict]
     probes: list[dict]
     source_path: Path
+    mycelium_model: dict | None = None
+    scientific_model_seed: str | None = None
     llm: dict | None = None        # the workspace's own credential (ADR-022); None uses the server's
 
     @property
@@ -239,6 +292,8 @@ def load_definition(path: str | Path) -> WorkspaceDefinition:
         tools=tools,
         probes=probes,
         source_path=path,
+        mycelium_model=_parse_mycelium_model(workspace),
+        scientific_model_seed=_load_scientific_model_seed(raw, path.parent),
         llm=llm,
     )
     _validate_dataset_ownership(definition)
@@ -246,25 +301,13 @@ def load_definition(path: str | Path) -> WorkspaceDefinition:
     return definition
 
 
-def _parse_objectives(workspace: dict) -> list[dict]:
-    objectives = workspace.get("objectives") or []
-    if not isinstance(objectives, list):
-        raise DefinitionError("workspace.objectives must be a list.")
-    normalized = []
-    for objective in objectives:
-        if not isinstance(objective, dict):
-            raise DefinitionError("Each workspace objective must be a mapping.")
-        objective_id = str(objective.get("id") or "").strip()
-        outcome = str(objective.get("outcome") or "").strip()
-        if not objective_id or not outcome:
-            raise DefinitionError("Each workspace objective requires id and outcome.")
-        normalized.append({
-            "id": objective_id,
-            "outcome": outcome,
-            "priority": str(objective.get("priority") or "medium"),
-            "success_criteria": list(objective.get("success_criteria") or []),
-        })
-    return normalized
+def _parse_objectives(workspace: dict) -> list[dict] | None:
+    if "objectives" not in workspace:
+        return None
+    try:
+        return list(normalize_objectives(workspace["objectives"]))
+    except ValueError as error:
+        raise DefinitionError(str(error)) from error
 
 
 def _parse_llm(workspace: dict, workspace_id: str) -> dict | None:
@@ -281,13 +324,15 @@ def _parse_llm(workspace: dict, workspace_id: str) -> dict | None:
 def _parse_specialist_capabilities(workspace: dict) -> list[str]:
     """Validate the reviewed capability-pack allowlist.
 
-    Omission preserves legacy definitions by enabling every installed pack.
-    New definitions should state the list explicitly, including ``[]`` when
-    the workspace needs only the cross-domain kernel.
+    Omission gives the legacy tabular, pathway-graph and BioCyc selection, the
+    same packs a project.yaml without a capabilities section gets, so an opt-in
+    pack is never added implicitly. New definitions should state the list
+    explicitly, including ``[]`` when the workspace needs only the cross-domain
+    kernel.
     """
     raw = workspace.get("specialist_capabilities")
     if raw is None:
-        return sorted(SPECIALIST_PACKS)
+        return sorted(DEFAULT_SPECIALIST_PACKS)
     if not isinstance(raw, list) or not all(isinstance(pack, str) for pack in raw):
         raise DefinitionError("workspace.specialist_capabilities must be a list of names.")
     selected = list(dict.fromkeys(pack.strip() for pack in raw if pack.strip()))
@@ -697,7 +742,7 @@ def render_project_yaml(definition: WorkspaceDefinition) -> str:
             "workspace_id": definition.workspace_id,
             "hub_id": "local",
             "description": definition.objective,
-            "objectives": definition.objectives,
+            **({"objectives": definition.objectives} if definition.objectives is not None else {}),
         },
         "paths": {
             "data": "./data",
@@ -710,6 +755,7 @@ def render_project_yaml(definition: WorkspaceDefinition) -> str:
         "auth": {"require_bearer_token": True},
         "capabilities": {"specialist": definition.specialist_capabilities},
         "pollinate": definition.pollinate.to_project_yaml(),
+        **({"mycelium_model": definition.mycelium_model} if definition.mycelium_model is not None else {}),
         **({"llm": definition.llm} if definition.llm else {}),
         "conditions": definition.conditions,
         "timepoints": definition.timepoints,
@@ -775,7 +821,18 @@ def plan_generated_files(
             text=render_instruction_text(definition.workspace_id, user_id),
             label=f"instructions for {user_id}",
         ))
+    if definition.scientific_model_seed is not None:
+        writes.append(PlannedWrite(
+            path=scientific_model_seed_path(definition.workspace_id, repo_root),
+            text=definition.scientific_model_seed,
+            label="reviewed scientific-model seed (apply with scripts/mycelium_model.py apply-seed)",
+        ))
     return writes
+
+
+def scientific_model_seed_path(workspace_id: str, repo_root: Path) -> Path:
+    """Where preparation stages the reviewed seed; applying it is a separate explicit step."""
+    return workspace_layout(workspace_id, repo_root)["store_root"] / "readiness" / "scientific_model_seed.json"
 
 
 def find_stale_instruction_files(
@@ -801,6 +858,7 @@ def prepare_workspace(
     repo_root: Path = REPO_ROOT,
     dry_run: bool = False,
     force: bool = False,
+    publish_objectives: bool = False,
 ) -> PreparationResult:
     """Stage the workspace described by a reviewed definition.
 
@@ -810,12 +868,14 @@ def prepare_workspace(
     the mutation phase touch disk.
 
     With dry_run=True the preflight runs and the mutation phase is skipped.
-    Durable state (knowledge_store.jsonl, sessions/) is never touched either way.
+    With publish_objectives=True the completed staging also publishes objective revisions.
     """
     paths = workspace_layout(definition.workspace_id, repo_root)
     manifest_path = paths["store_root"] / "readiness" / "manifest.json"
 
     # --- preflight: resolve everything, write nothing ---
+    if publish_objectives and definition.objectives is None:
+        raise DefinitionError("Publishing objectives requires an explicit workspace.objectives list.")
     planned_inputs = plan_inputs(definition)
     planned_writes = plan_generated_files(definition, repo_root)
     stale = find_stale_instruction_files(definition, repo_root)
@@ -838,6 +898,8 @@ def prepare_workspace(
         planned_inputs, planned_writes, stale, manifest_path, repo_root,
         dry_run=dry_run,
     )
+    if publish_objectives:
+        actions.append("Publish the reviewed workspace objective list and retire omitted objectives.")
     if dry_run:
         return PreparationResult(
             workspace_id=definition.workspace_id,
@@ -855,6 +917,7 @@ def prepare_workspace(
     for item in planned_inputs:
         _write_staged_file(paths["data_root"] / item.relative_name, item)
     for write in planned_writes:
+        write.path.parent.mkdir(parents=True, exist_ok=True)
         write.path.write_text(write.text)
     for path in stale:
         path.unlink()
@@ -866,6 +929,12 @@ def prepare_workspace(
 
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(_build_manifest(definition, planned_inputs))
+    if publish_objectives:
+        from opal.knowledge.knowledge_store import KnowledgeStore
+        from opal.knowledge.workspace_objectives import publish_configured_objectives
+        config = ProjectConfig(str(paths["distro_dir"]))
+        store = KnowledgeStore(str(paths["store_root"] / "knowledge_store.jsonl"), hub_id=config.hub_id)
+        publish_configured_objectives(store, definition.workspace_id, config)
 
     return PreparationResult(
         workspace_id=definition.workspace_id,
@@ -932,11 +1001,36 @@ def _check_staged_file_conflict(path: Path, item: PlannedFile, force: bool) -> N
 
 
 def _write_staged_file(path: Path, item: PlannedFile) -> None:
+    """Stage one planned input, refusing bytes other than the planned ones.
+
+    Archive members were read into memory when planned. A loose or directory
+    source is read again here, so it is copied to a new temporary file beside its
+    destination and hashed first. That name is created exclusively and is short
+    whatever the input is called, so no existing file is overwritten and only the
+    temporary file is ever cleaned up. A source rewritten since planning raises
+    ConflictError and leaves its staged file as it was. The run then writes no
+    manifest, but inputs earlier in the plan may already be restaged, so a
+    previous manifest can disagree with them until a later run completes.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     if item._payload is not None:
         path.write_bytes(item._payload)
-    else:
-        shutil.copy2(item._copy_from, path)
+        return
+    handle, incoming_name = tempfile.mkstemp(prefix=".incoming-", dir=path.parent)
+    os.close(handle)
+    incoming = Path(incoming_name)
+    try:
+        shutil.copy2(item._copy_from, incoming)
+        copied = _sha256_of_file(incoming)
+        if copied != item.sha256:
+            raise ConflictError(
+                f"{item._copy_from} changed after preparation planned it: it now has "
+                f"sha256 {copied}, not the planned {item.sha256}. Nothing was staged "
+                f"from it. Re-run once the source is stable and review the new hash."
+            )
+        incoming.replace(path)
+    finally:
+        incoming.unlink(missing_ok=True)
 
 
 def _verify_instruction_files(
@@ -991,6 +1085,7 @@ def _build_manifest(
                 name for name in definition.declared_files
                 if not _is_staged(name, staged_names)
             ),
+            "scientific_model_seed": _seed_manifest_entry(definition),
             "tool_status": {
                 tool["name"]: {
                     "status": tool["status"],
@@ -1002,6 +1097,18 @@ def _build_manifest(
         },
         indent=2,
     ) + "\n"
+
+
+def _seed_manifest_entry(definition: WorkspaceDefinition) -> dict | None:
+    if definition.scientific_model_seed is None:
+        return None
+    payload = definition.scientific_model_seed.encode()
+    return {
+        "relative_name": "readiness/scientific_model_seed.json",
+        "size_bytes": len(payload),
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "items": len(json.loads(payload)["items"]),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -1205,7 +1312,7 @@ def _assess_required_tools(
     definition: WorkspaceDefinition, store_root: Path
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Split required tools into those still needing work and those needing proof."""
-    passed_probes = _passed_probe_ids(store_root)
+    passed_probes = _passed_probe_ids(definition, store_root)
     unready: dict[str, str] = {}
     unproven: dict[str, str] = {}
 
@@ -1224,22 +1331,69 @@ def _assess_required_tools(
         elif not set(exercising) <= passed_probes:
             outstanding = sorted(set(exercising) - passed_probes)
             unproven[tool["name"]] = (
-                f"probe(s) {outstanding} have not passed"
+                f"probe(s) {outstanding} have not passed as currently declared"
             )
     return unready, unproven
 
 
-def _passed_probe_ids(store_root: Path) -> set[str]:
-    """Probe ids with a passing verdict recorded under readiness/probes/."""
+def _passed_probe_ids(definition: WorkspaceDefinition, store_root: Path) -> set[str]:
+    """Declared probes whose latest run proves them as they are declared now.
+
+    `<probe_id>.json` holds the latest run. The stamped files beside it are
+    history, so a pass there does not outlive a later failure.
+    """
     probes_dir = store_root / "readiness" / "probes"
-    if not probes_dir.exists():
-        return set()
     passed = set()
-    for path in probes_dir.glob("*.json"):
-        evidence = json.loads(path.read_text())
-        if evidence.get("verdict") == "PASS":
-            passed.add(evidence["probe_id"])
+    for probe in definition.probes:
+        latest = probes_dir / f"{probe['id']}.json"
+        if latest.exists() and _evidence_proves_probe(
+            json.loads(latest.read_text()), probe
+        ):
+            passed.add(probe["id"])
     return passed
+
+
+def _evidence_proves_probe(evidence: dict, probe: dict) -> bool:
+    """Whether one saved run passed and still answers the declared probe.
+
+    The recorded verdict alone is not enough: the file may predate a rule the
+    harness now applies, or an edit to the probe. `grader_calibrated: false`
+    without a calibration error means the probe supplied no samples, which the
+    evidence discloses but which does not block.
+    """
+    asked_as_declared = (
+        evidence.get("question") == probe["question"]
+        and set(evidence.get("must_call_any") or []) == set(probe["must_call_any"])
+    )
+    return (
+        evidence.get("verdict") == "PASS"
+        and asked_as_declared
+        and evidence.get("calibration_error") is None
+        and required_tool_answered(
+            evidence.get("tool_events") or [], probe["must_call_any"]
+        )
+    )
+
+
+def required_tool_answered(tool_events: list[dict], must_call_any: list[str]) -> bool:
+    """Whether a required tool ran and returned something to answer from.
+
+    The result decides, not the log's `error` field: a tool that raises is
+    logged with an `{"error": ...}` result, and one that reports its own
+    failure, such as run_python on a nonzero exit, returns the same shape while
+    the field stays null. A missing or blank result is no answer either, but an
+    empty list or object is: it can be how a tool reports an honest absence.
+    """
+    return any(
+        event["tool_name"] in must_call_any
+        and _has_content(event.get("result"))
+        and not _tool_result_is_error(event.get("result"))
+        for event in tool_events
+    )
+
+
+def _has_content(result: str | None) -> bool:
+    return result is not None and str(result).strip() != ""
 
 
 def _rel(path: Path, repo_root: Path) -> str:
@@ -1263,11 +1417,13 @@ def main() -> int:
         help="Overwrite generated files whose content differs. Never touches "
              "knowledge_store.jsonl or sessions/.",
     )
+    parser.add_argument("--publish-objectives", action="store_true",
+                        help="Apply the reviewed objective list to this workspace's Knowledge Store.")
     args = parser.parse_args()
     try:
         definition = load_definition(args.definition)
         result = prepare_workspace(
-            definition, dry_run=args.dry_run, force=args.force
+            definition, dry_run=args.dry_run, force=args.force, publish_objectives=args.publish_objectives
         )
     except (DefinitionError, UnsafeArchiveError, ConflictError, ValueError) as exc:
         print(f"prepare_workspace: {exc}", file=sys.stderr)

@@ -7,7 +7,7 @@ How: unit-test the `is_harness_ungradable_reply` predicate across the diagnostic
 strings and a normal answer, then drive `run_probe` with `_trigger_probe`,
 `build_capability_workspace`, and snapshotting monkeypatched so an empty-text
 reply is returned with no LLM call — asserting the status is HARNESS_UNGRADABLE
-and graders were skipped. A small `_summarize` check confirms the product
+and no grader was called. A small `_summarize` check confirms the product
 denominator drops the ungradable outcome.
 Out of scope: the production recovery side (making `_force_final_synthesis`
 return real text on heavy probes), covered separately.
@@ -48,8 +48,16 @@ def _probe() -> ProbeSpec:
 
 def test_run_probe_marks_empty_text_reply_ungradable(monkeypatch, tmp_path):
     """When the agent reply is a final-synthesis empty-text diagnostic, run_probe
-    records HARNESS_UNGRADABLE and runs no graders — the diagnostic is never
-    scored as a product FAIL."""
+    records HARNESS_UNGRADABLE and calls none of the structural, semantic or
+    rubric graders — the diagnostic is never scored as a product FAIL."""
+    graders_called = []
+
+    def recording_grader(name):
+        def record(*args, **kwargs):
+            graders_called.append(name)
+            return []
+        return record
+
     class _Store:
         def read_entries(self):
             return []
@@ -70,12 +78,12 @@ def test_run_probe_marks_empty_text_reply_ungradable(monkeypatch, tmp_path):
         pr, "_trigger_probe",
         lambda ws, probe, **k: ("ERROR during final synthesis: model returned no text content (...)", []),
     )
-    # If a grader were called it would need the LLM; failing here proves we skipped it.
-    monkeypatch.setattr(pr, "_run_semantic_contract_grader",
-                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("grader must be skipped")))
+    for grader in ("_run_structural_graders", "_run_semantic_contract_grader", "_run_rubric_graders"):
+        monkeypatch.setattr(pr, grader, recording_grader(grader))
 
     result = run_probe(_probe(), tmp_path, grading_mode="semantic", include_rubrics=True)
     assert result.status == "HARNESS_UNGRADABLE"
+    assert graders_called == []
     assert result.structural == [] and result.semantic == [] and result.rubrics == []
 
 

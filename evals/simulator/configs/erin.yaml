@@ -1,0 +1,24 @@
+user_id: erin
+role: experimentalist
+expertise: "bioreactor operation, proteomics, fermentation"
+datasets: ["proteomics"]
+
+research_background: |
+  PhD in bioprocess engineering. Runs the Y. lipolytica bioreactor experiments.
+  Interested in how dissolved oxygen oscillations affect protein expression
+  and citrate production.
+
+current_goals:
+  - "Understand why Oscillation limits citrate production"
+  - "Identify protein markers of DO stress response"
+
+interaction_style:
+  verbosity: detailed
+  asks_followups: true
+  challenges_results: sometimes    # pushes back on surprising findings
+  uses_tags: true                  # will use #share, #result, etc.
+
+session_behavior:
+  turns_per_session: 6             # avg turns before signing off
+  turn_variance: 2                 # +/- random variance
+  bye_style: "pick this up tomorrow"

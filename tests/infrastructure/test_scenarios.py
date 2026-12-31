@@ -20,8 +20,8 @@ import pytest
 pytestmark = pytest.mark.gate
 
 from evals.scenarios import load_scenario_workspace
-from opal.knowledge_store import KnowledgeStore
-from opal.project_memory import build_project_memory_view
+from opal.knowledge.knowledge_store import KnowledgeStore
+from opal.knowledge.project_memory import build_project_memory_view
 
 
 SCENARIOS = [
@@ -29,6 +29,15 @@ SCENARIOS = [
     "scenario_b_contradiction",
     "scenario_c_accumulated_signal",
 ]
+
+# The Project Memory records the chat evaluation asks about by ID. Each has an author and the measurement and condition
+# it reports: the relevant interpretation, the wrong-condition distractor, the second topic and the notebook finding.
+PROJECT_MEMORY_SUBJECTS = {
+    "ctx:98000000-0000-4000-8000-000000000001": ("lummy", ("C16:0 ceramide", "nitrogen")),
+    "ctx:98000000-0000-4000-8000-000000000002": ("lummy", ("triacylglycerol 52:2", "glucose-excess")),
+    "ctx:98000000-0000-4000-8000-000000000003": ("jeff", ("catalase activity", "dissolved-oxygen oscillation")),
+    "ctx:98000000-0000-4000-8000-000000000004": ("system", ("YALI0E34749g", "oscillation")),
+}
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -134,25 +143,31 @@ def test_context_evidence_scenario_has_declared_routing_and_notebook_seed(tmp_pa
 
 
 def test_project_memory_scenario_has_declared_distractor_topics_and_evidence(tmp_path):
-    """The client scenario seed is isolated, internally linked, and byte-stable."""
+    """The four records the chat evaluation asks about keep their authors, and each reports only its own subject
+    in both its routing summary and its full content. The one notebook names the finding that points to it and
+    holds that finding's gene. Reseeding leaves the store's bytes unchanged."""
     scenario = load_scenario_workspace("scenario_e_project_memory", tmp_path)
     store = KnowledgeStore(str(scenario.store_path))
     entries = store.read_entries()
     store_before = scenario.store_path.read_bytes()
 
     context_ids = {f"ctx:{entry.entry_id}" for entry in entries}
-    memory_context_ids = {
-        record["context_id"]
-        for record in build_project_memory_view(store, "jeff")["records"]
-    }
+    memory_records = build_project_memory_view(store, "jeff")["records"]
+    memory_context_ids = {record["context_id"] for record in memory_records}
     evidence_entry = next(
         entry for entry in entries if entry.metadata.get("notebook_path")
     )
-    notebook_path = scenario.workspace_root / evidence_entry.metadata["notebook_path"]
+    notebook_text = (scenario.workspace_root / evidence_entry.metadata["notebook_path"]).read_text()
 
     assert len(entries) == 4
-    assert context_ids == memory_context_ids
-    assert notebook_path.is_file()
+    assert context_ids == memory_context_ids == set(PROJECT_MEMORY_SUBJECTS)
+    for record in memory_records:
+        entry = store.get_entry(record["context_id"].removeprefix("ctx:"))
+        author, subject = PROJECT_MEMORY_SUBJECTS[record["context_id"]]
+        assert entry.source_user == author
+        assert _subjects_named(record["summary"]) == _subjects_named(entry.content) == [subject]
+    assert json.loads(notebook_text)["metadata"]["opal"]["finding_entry_id"] == evidence_entry.entry_id
+    assert "YALI0E34749g" in notebook_text
     subprocess.run(
         [sys.executable, str(scenario.workspace_root / "seed.py")],
         check=True,
@@ -160,3 +175,10 @@ def test_project_memory_scenario_has_declared_distractor_topics_and_evidence(tmp
     )
     assert scenario.store_path.read_bytes() == store_before
     assert not (scenario.workspace_root / "project_memory.jsonl").exists()
+
+
+def _subjects_named(text: str) -> list[tuple[str, str]]:
+    """The scenario's subjects whose measurement and condition both appear in the text."""
+    subjects = [subject for _author, subject in PROJECT_MEMORY_SUBJECTS.values()]
+    return [(measurement, condition) for measurement, condition in subjects
+            if measurement in text and condition in text]

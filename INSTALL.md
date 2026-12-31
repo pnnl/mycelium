@@ -127,7 +127,7 @@ long-term token, stored per workspace (see [Workspace setup](#workspace-setup)).
 ### 1. Install
 
 ```bash
-git clone https://github.com/pnnl/mycelium.git && cd mycelium
+git clone --branch 0.2.1-alpha https://github.com/pnnl/mycelium.git && cd mycelium
 python3 -m venv venv
 venv/bin/pip install -r requirements.txt
 venv/bin/python bundles/install.py      # optional: each tool bundle gets its own environment
@@ -325,7 +325,7 @@ venv/bin/python bundles/install.py --bundle <bundle-id> --with-test
 A bundle runs only inside investigations, and only in workspaces that list
 it among their specialist capabilities. Today a new bundle also needs a small
 registration in the server's code (`src/opal/capability_registry.py`,
-`src/opal/external_skill.py`, `src/opal/tool_executors.py`); the existing
+`src/opal/agentic_analysis/external_skill.py`, `src/opal/tool_executors.py`); the existing
 bundles show the pattern. [bundles/README.md](bundles/README.md) describes the
 required contents and credentials.
 

@@ -277,13 +277,17 @@ def test_parse_genes_of_pathway():
 
 
 def test_parse_components_synonyms_present():
-    """Complex subunits: the answer (CusC/CusB/CusF) lives in synonyms."""
+    """Complex subunits: the answer (CusC/CusB/CusF) lives in synonyms, and each
+    subunit carries its own names only."""
     refs = parse_object_list(load("api_components_of_complex"))
     assert len(refs) == 4
-    all_syn = {s for r in refs for s in r["synonyms"]}
-    assert {"CusC", "CusB", "CusF"} <= all_syn
-    ids = {r["frame_id"] for r in refs}
-    assert {"G6320-MONOMER", "G6322-MONOMER", "G6321-MONOMER"} <= ids
+    synonyms = {r["frame_id"]: set(r["synonyms"]) for r in refs}
+    assert synonyms == {
+        "G6320-MONOMER": {"IbeB", "CusC", "YlcB"},
+        "G6322-MONOMER": {"CusB", "YlcD"},
+        "G6321-MONOMER": {"CusX", "CusF", "YlcC", "ORF110"},
+        "YBDE-MONOMER": {"YbdE"},
+    }
 
 
 def test_parse_enzymes_no_nested_synonym_leak():
@@ -361,63 +365,98 @@ def test_parse_reaction_detail_full_ec_number():
     assert result["ec_number"] == result["ec_number"].strip()
 
 
+def _substrate_sides(reaction: dict) -> list[tuple[str, str]]:
+    """List every substrate as (side, frame ID), sorted so order does not matter."""
+    return sorted((s["side"], s["frame_id"]) for s in reaction["substrate_ids"])
+
+
 def test_parse_reaction_detail_full_substrate_ids():
+    """Tryptophan synthase: every substrate is listed once, on its own side."""
     el = _first_reaction_el(load("xmlquery_gene_to_reactions"))
     result = parse_reaction_detail_full(el)
-    subs = result["substrate_ids"]
-    assert isinstance(subs, list)
-    assert len(subs) > 0
-    for s in subs:
-        assert "frame_id" in s
-        assert "orgid" in s
-        assert s["side"] in ("left", "right")
-        assert s["frame_id"]
+    assert _substrate_sides(result) == [
+        ("left", "INDOLE-3-GLYCEROL-P"),
+        ("left", "SER"),
+        ("right", "GAP"),
+        ("right", "TRP"),
+        ("right", "WATER"),
+    ]
+    assert {s["orgid"] for s in result["substrate_ids"]} == {"ECOLI"}
 
 
 def test_parse_reaction_detail_full_direction():
+    """The direction is the one BioCyc states, with its physiological qualifier."""
     el = _first_reaction_el(load("xmlquery_gene_to_reactions"))
     result = parse_reaction_detail_full(el)
-    assert result["direction"] is not None
-    assert isinstance(result["direction"], str)
-    assert result["direction"]
+    assert result["direction"] == "PHYSIOL-LEFT-TO-RIGHT"
 
 
 # --- parse_xmlquery_response ----------------------------------------------
 
 
 def test_parse_xmlquery_response_reactions():
+    """Each of the three reactions keeps its own EC number, direction and sides."""
     results, warnings = parse_xmlquery_response(load("xmlquery_gene_to_reactions"))
     assert len(results) == 3
-    for r in results:
-        assert "substrate_ids" in r
-        assert "ec_number" in r
+    reactions = {r["frame_id"]: r for r in results}
+    annotation = {r["frame_id"]: (r["ec_number"], r["direction"]) for r in results}
+    assert annotation == {
+        "TRYPSYN-RXN": ("EC-4.2.1.20", "PHYSIOL-LEFT-TO-RIGHT"),
+        "RXN0-2381": ("EC-4.1.2.8", "REVERSIBLE"),
+        "RXN0-2382": ("EC-4.2.1.122", "LEFT-TO-RIGHT"),
+    }
+    # indole is made by the first half reaction and used by the second
+    assert _substrate_sides(reactions["RXN0-2381"]) == [
+        ("left", "INDOLE-3-GLYCEROL-P"),
+        ("right", "GAP"),
+        ("right", "INDOLE"),
+    ]
+    assert _substrate_sides(reactions["RXN0-2382"]) == [
+        ("left", "INDOLE"),
+        ("left", "SER"),
+        ("right", "TRP"),
+        ("right", "WATER"),
+    ]
 
 
 def test_parse_xmlquery_response_protein_full():
+    """Both proteins come back as full objects, each with its own comment."""
     results, warnings = parse_xmlquery_response(load("xmlquery_gene_to_proteins"))
     assert len(results) == 2
-    for r in results:
-        assert "comment" in r  # full object, not a stub
+    comments = {r["frame_id"]: r["comment"] for r in results}
+    assert set(comments) == {"TRYPSYN", "CPLX0-2401"}
+    assert comments["TRYPSYN"].startswith("The physiologically active form")
+    assert comments["CPLX0-2401"].startswith("The TrpB polypeptide functions")
 
 
 def test_parse_xmlquery_response_stubs():
+    """The six trp operon genes come back as stubs with their own ID, name and link."""
     results, warnings = parse_xmlquery_response(load("xmlquery_genes_in_same_operon"))
     assert len(results) == 6
+    names = {r["frame_id"]: r["common_name"] for r in results}
+    assert names == {
+        "EG11024": "trpA",
+        "EG11025": "trpB",
+        "EG11026": "trpC",
+        "EG11027": "trpD",
+        "EG11028": "trpE",
+        "EG11274": "trpL",
+    }
     for r in results:
-        assert "frame_id" in r
-        assert "common_name" in r
-        assert "url" in r
+        assert r["url"] == f"https://biocyc.org/ECOLI/NEW-IMAGE?object={r['frame_id']}"
         assert "comment" not in r  # low-detail stub
 
 
 def test_parse_xmlquery_response_error():
+    """The raised error carries the cause that BioCyc reported."""
     from ttym.biocyc_client import BioCycError
 
-    with pytest.raises(BioCycError):
+    with pytest.raises(BioCycError, match="is not a bound variable at this point"):
         parse_xmlquery_response(load("xmlquery_error"))
 
 
 def test_parse_xmlquery_response_empty():
+    """A valid query with no matches is an empty result with nothing to warn about."""
     results, warnings = parse_xmlquery_response(load("xmlquery_empty"))
     assert results == []
-    assert isinstance(warnings, list)
+    assert warnings == []

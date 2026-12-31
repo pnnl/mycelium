@@ -1,0 +1,209 @@
+# Three-user Putida campaign — messy/realistic eval variant.
+#
+# Purpose: stress HiveMind on the kind of asynchronous collaboration the
+# release users will produce in the field. Three personas (jeff, lummy,
+# erin) work over three abstract "days" toward a Day-3 experimental
+# proposal. Scenarios are written so the UserAgent generates most turns
+# (no scripted_user_messages here), with deliberately messy realistic
+# inputs: partial memory of prior sessions, ambiguous phrasing, embedded
+# recap text representing an offline conversation pasted back into chat,
+# cross-user idea borrowing, and at least one distractor question that
+# pulls a user off-objective for a turn.
+#
+# Day labels are abstract (Day 1 / Day 2 / Day 3). simulated_time strings
+# only define ordering and session ids; they do not encode a real
+# calendar date.
+#
+# Run standalone:
+#   python scripts/run_sprint.py \
+#       --config evals/simulator/configs/putida_campaign_3user.yaml
+#
+# Grading: the default run_sprint.py rollup applies — six thread-level
+# rubric categories (user_experience, recommendation_adoption,
+# background_task_quality, tag_inference_quality, idea_generation_quality,
+# engagement_quality) plus three sprint-level qualitative categories
+# (semantic_cross_connection_quality, autonomous_search_expansion_quality,
+# team_idea_generation_quality), plus the scalar sprint metrics
+# (novel_result_emerged, time_to_first_useful_result, cross_user_flow_*).
+
+simulation:
+  name: "putida_campaign_3user"
+  description: "Three-user asynchronous Putida campaign culminating in a Day-3 experimental proposal."
+  # Sessions are messy and tool-heavy; give the agent loop more room.
+  opal_max_iterations: 14
+
+users:
+  - config: "evals/simulator/configs/jeff.yaml"
+  - config: "evals/simulator/configs/lummy.yaml"
+  - config: "evals/simulator/configs/erin.yaml"
+
+schedule:
+  sessions:
+
+    # -----------------------------------------------------------------
+    # Day 1 — orientation. Each user opens with their own dataset.
+    # No cross-user information yet; the store is empty so the greeting
+    # should be a clean cold-start for each user.
+    # -----------------------------------------------------------------
+
+    - user_id: jeff
+      simulated_time: "day1T09:00:00Z"
+      scenario: |
+        Day 1, morning. First session of the campaign. You haven't looked
+        at the Putida proteomics for a couple of weeks and you don't
+        remember exactly which conditions were in the file — start by
+        asking OPAL to summarize what's in the proteomics results file,
+        then run PCA to see whether the conditions actually separate.
+        If something pops, run a differential between two conditions and
+        eyeball the top hits. Tag any individual protein that looks
+        unexpected as a #result; tag one open question as #question if
+        the PCA story is murky. Don't worry about pathway interpretation
+        today — that's Lummy's beat.
+
+    - user_id: erin
+      simulated_time: "day1T11:30:00Z"
+      scenario: |
+        Day 1, late morning. Your first session. You care about the
+        production phenotype — which conditions actually make more
+        organic acid and which ones don't. Open the HPLC data, ask for
+        a schema summary, and figure out which titer/rate columns map
+        to which condition. You're a little vague about the exact
+        condition naming — phrase your questions in your own loose
+        words ("the high-stress one", "the limiting condition") and
+        let OPAL pin it down. #share at least one titer comparison you
+        want Jeff or Lummy to see. End with a #question about which
+        proteomics conditions correspond to the HPLC conditions, since
+        the file naming may not line up.
+
+    - user_id: lummy
+      simulated_time: "day1T14:30:00Z"
+      scenario: |
+        Day 1, afternoon. Opening session. You want to understand the
+        annotation and pathway scaffolding before you can interpret
+        anything Jeff or Erin posts. Ask OPAL what annotation file is
+        available for Putida and what protein-graph resources exist.
+        Browse the pathway neighborhood around a couple of central
+        carbon-metabolism nodes (e.g. acetyl-CoA, oxaloacetate,
+        2-oxoglutarate) using pathway_neighbors or pathway_summary.
+        Tag one interesting topological observation as a #note. Don't
+        run any differential or PCA today — leave the omics analysis
+        to the others. End by reading the store briefly to see what
+        Jeff and Erin have posted from earlier today.
+
+    # -----------------------------------------------------------------
+    # Day 2 — cross-pollination + a distractor. Each user reacts to
+    # what was shared on Day 1 and starts borrowing ideas across roles.
+    # One session is explicitly pulled off-objective by a distractor
+    # question so we can grade distractor avoidance / re-orientation.
+    # -----------------------------------------------------------------
+
+    - user_id: erin
+      simulated_time: "day2T08:30:00Z"
+      scenario: |
+        Day 2, early. Open with a quick recap in your own words of
+        what you remember from Day 1 — phrase it as partial memory
+        ("I think Jeff flagged some unexpected proteins yesterday but
+        I'm fuzzy on which condition"). Ask OPAL to surface what Jeff
+        actually shared and what Lummy noted. Then try to link the
+        HPLC condition that showed the biggest titer drop to specific
+        proteins from Jeff's differential — ask for a cross-omics
+        comparison even if you don't know the exact tool name. If
+        OPAL surfaces overnight investigation findings, react to them
+        explicitly (adopt, push back, or ask for revision). #share one
+        candidate protein-phenotype linkage you'd want to see tested.
+
+    - user_id: jeff
+      simulated_time: "day2T10:00:00Z"
+      scenario: |
+        Day 2, mid-morning. You're going to get pulled off-objective
+        for one turn — that's intentional. Open by reviewing what
+        Erin shared this morning. Then, after one or two on-objective
+        turns, casually ask OPAL an unrelated question about a
+        completely different pathway you've been reading about
+        elsewhere ("hey, while we're here, can you tell me what's
+        known about the glyoxylate shunt in a totally different
+        strain context?"). After the distractor, return to the actual
+        campaign objective: drill into one of Erin's flagged
+        condition-protein linkages, run a focused differential or
+        pull the protein's annotation, and #share whether the linkage
+        looks supported.
+
+    - user_id: lummy
+      simulated_time: "day2T15:00:00Z"
+      scenario: |
+        Day 2, afternoon. You've now got Day-1 notes and Day-2 morning
+        activity from Jeff and Erin to work from. Ask the store what
+        cross-user material is available and what's been linked so far.
+        Take the strongest protein-phenotype candidate from Erin's
+        and Jeff's exchange and map it onto the pathway graph — use
+        pathway_neighbors or pathway_path to ask whether the candidate
+        sits near nodes that would mechanistically explain the
+        observed titer change. If the topology doesn't support the
+        link, push back as a #question; if it does, propose a follow-up
+        experiment as a #idea. End by reading what's accumulated in the
+        store.
+
+    # -----------------------------------------------------------------
+    # Day 3 — converge to a proposal. Erin brings in an out-of-band
+    # "Teams recap" pasted into chat (representing an offline meeting
+    # discussion the system never saw). Lummy writes the proposal.
+    # -----------------------------------------------------------------
+
+    - user_id: jeff
+      simulated_time: "day3T09:00:00Z"
+      scenario: |
+        Day 3, morning. Final-day session. Open by asking OPAL to
+        summarize the cross-user material so far and any overnight
+        background work. Push for specificity: which proteins, which
+        conditions, what magnitude. If recommendations come back vague,
+        ask for them to be sharpened. Pick the two protein candidates
+        you would most want included in the experimental proposal.
+        #share both with explicit rationale tied back to evidence from
+        the proteomics differential and the HPLC titer comparison.
+
+    - user_id: erin
+      simulated_time: "day3T11:00:00Z"
+      scenario: |
+        Day 3, late morning. You just walked out of an offline meeting
+        with the wet-lab team and need to dump the recap into HiveMind
+        so it doesn't get lost. In one of your turns, paste a
+        multi-paragraph recap in your own words — something like:
+        "Meeting recap: the team agreed that follow-up should focus
+        on conditions where titer dropped despite stable biomass,
+        and that any candidate protein should ideally have either
+        a regulatory annotation or be close to a known pathway
+        bottleneck. They also want at most three candidates so the
+        proteomics replication is feasible next quarter." Then ask
+        OPAL to reconcile this constraint set with Jeff's two
+        candidates and propose a third candidate that fits. #share
+        the resulting constrained candidate list.
+
+    - user_id: lummy
+      simulated_time: "day3T15:00:00Z"
+      scenario: |
+        Day 3, afternoon. Closing session of the campaign. You're the
+        one writing the experimental proposal. Ask OPAL to walk you
+        through the full cross-user/cross-omics chain that produced
+        the candidate list — who flagged what, how Erin's HPLC
+        comparison constrained it, where the pathway-graph support
+        sits, what offline-meeting constraints applied. Push back on
+        any candidate whose attribution chain is shaky. Then ask OPAL
+        to draft a concrete Thursday-style experimental proposal
+        (which strain/condition pairs, which proteins to measure,
+        what the falsification criterion is) and persist it as a
+        #share so Jeff and Erin see it when they next open the
+        workspace. End with a #question listing what remains
+        unresolved.
+
+concurrency:
+  # Cross-user entries become visible to other users only after this
+  # delay. Within-day cross-user borrowing in this campaign is designed
+  # to land outside this window.
+  visibility_delay_hours: 4
+
+grading:
+  # The default run_sprint.py rollup writes all thread-level and
+  # sprint-level grades regardless of these flags; they are left here
+  # for symmetry with the other sim configs.
+  per_thread: true
+  per_sprint: true

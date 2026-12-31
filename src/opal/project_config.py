@@ -91,33 +91,31 @@ class ProjectConfig:
 
     @property
     def project_objectives(self) -> tuple[dict[str, Any], ...]:
-        """Return the structured objectives that steer thread ranking."""
+        """Return locally authorized objectives for consumers that have no viewer or source context."""
+        return self.objectives_for_editions(())
+
+    def objectives_for_editions(self, editions) -> tuple[dict[str, Any], ...]:
+        """Include explicit workspace adoptions only when the caller can use the reviewed source edition."""
+        visible = {tuple(edition) for edition in editions}
         project = self._config.get("project", {}) or {}
         configured = project.get("objectives", [])
-        if not isinstance(configured, list):
-            raise ValueError("project.objectives must be a list")
-        normalized = []
-        seen = set()
-        for raw in configured:
-            if not isinstance(raw, dict):
-                raise ValueError("Each project objective must be a mapping")
-            objective_id = str(raw.get("id") or "").strip()
-            outcome = str(raw.get("outcome") or "").strip()
-            if not objective_id or not outcome:
-                raise ValueError("Each project objective requires id and outcome")
-            if objective_id in seen:
-                raise ValueError(f"Duplicate project objective id: {objective_id}")
-            seen.add(objective_id)
-            criteria = raw.get("success_criteria", []) or []
-            if not isinstance(criteria, list):
-                raise ValueError(f"Objective {objective_id} success_criteria must be a list")
-            normalized.append({
-                "id": objective_id,
-                "outcome": outcome,
-                "priority": str(raw.get("priority") or "medium"),
-                "success_criteria": [str(item) for item in criteria if str(item).strip()],
-            })
-        return tuple(normalized)
+        normalized = normalize_objectives(configured)
+        selected = []
+        for raw, objective in zip(configured, normalized):
+            objective_id = objective['id']
+            if 'adopted_from' in raw:
+                adoption = raw['adopted_from']
+                if (not isinstance(adoption, dict) or set(adoption) != {'edition', 'scope', 'approved_by'}
+                        or adoption['scope'] != 'workspace' or adoption['approved_by'] not in self.users
+                        or raw.get('owner') != adoption['approved_by']):
+                    raise ValueError(f"Objective {objective_id} requires an explicit local owner and workspace scope")
+                edition = adoption['edition']
+                if not isinstance(edition, list) or len(edition) != 5 or not all(isinstance(part, str) and part for part in edition):
+                    raise ValueError(f"Objective {objective_id} requires an exact source edition")
+                if tuple(edition) not in visible:
+                    continue
+            selected.append(objective)
+        return tuple(selected)
 
     @property
     def pollinate(self) -> dict:
@@ -130,6 +128,57 @@ class ProjectConfig:
         server restart.
         """
         return self._config.get("pollinate", {}) or {}
+
+    @property
+    def mycelium_model(self) -> dict[str, Any]:
+        """Scientific-model settings with defaults; disabled unless exactly true.
+
+        Raises ValueError for a malformed section rather than guessing.
+        """
+        section = self._config.get("mycelium_model", {}) or {}
+        if not isinstance(section, dict):
+            raise ValueError("mycelium_model must be a mapping")
+        unknown = set(section) - {"enabled", "max_threads_per_run", "max_prompt_bytes"}
+        if unknown:
+            raise ValueError(f"Unknown mycelium_model setting(s): {sorted(unknown)}")
+        enabled = section.get("enabled", False)
+        if not isinstance(enabled, bool):
+            raise ValueError("mycelium_model.enabled must be true or false")
+        settings = {
+            "enabled": enabled,
+            "max_threads_per_run": section.get("max_threads_per_run", 8),
+            "max_prompt_bytes": section.get("max_prompt_bytes", 200_000),
+        }
+        for key in ("max_threads_per_run", "max_prompt_bytes"):
+            value = settings[key]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"mycelium_model.{key} must be a positive integer")
+        return settings
+
+    @property
+    def germinate(self) -> dict[str, Any]:
+        """Require Pollinate for Germinate. Retain second_look_days for older files without scheduling work."""
+        section = self._config.get("germinate")
+        if section is None:
+            section = {}
+        if not isinstance(section, dict):
+            raise ValueError("germinate must be a mapping")
+        unknown = set(section) - {"enabled", "second_look_days"}
+        if unknown:
+            raise ValueError(f"Unknown germinate setting(s): {sorted(unknown)}")
+        enabled = section.get("enabled", False)
+        if not isinstance(enabled, bool):
+            raise ValueError("germinate.enabled must be true or false")
+        second_look_days = section.get("second_look_days", 7)
+        if isinstance(second_look_days, bool) or not isinstance(second_look_days, int) or second_look_days < 1:
+            raise ValueError("germinate.second_look_days must be a positive integer")
+        if enabled and (not isinstance(self.pollinate, dict) or self.pollinate.get("enabled") is not True):
+            raise ValueError("germinate.enabled requires pollinate.enabled: Germinate would have nothing to read")
+        return {"enabled": enabled, "second_look_days": second_look_days}
+
+    def reload(self) -> "ProjectConfig":
+        """Return a fresh instance read from the same project directory."""
+        return ProjectConfig(str(self._root))
 
     @property
     def llm(self) -> Any:
@@ -233,3 +282,29 @@ def _string_list(value: Any) -> list[str]:
     if isinstance(value, list):
         return [str(item).strip() for item in value if str(item).strip()]
     raise ValueError(f"Expected a string or list of strings, got {type(value).__name__}")
+
+def normalize_objectives(configured: list) -> tuple[dict[str, Any], ...]:
+    """Validate the complete objective list before publishing or ranking its records."""
+    if not isinstance(configured, list):
+        raise ValueError("project.objectives must be a list")
+    normalized = []
+    seen = set()
+    for raw in configured:
+        if not isinstance(raw, dict):
+            raise ValueError("Each project objective must be a mapping")
+        objective_id, outcome = raw.get("id"), raw.get("outcome")
+        if not all(isinstance(value, str) and value.strip() for value in (objective_id, outcome)):
+            raise ValueError("Each project objective requires id and outcome")
+        objective_id = objective_id.strip()
+        if objective_id in seen:
+            raise ValueError(f"Duplicate project objective id: {objective_id}")
+        seen.add(objective_id)
+        priority = raw.get("priority", "medium")
+        if not isinstance(priority, str) or not priority.strip():
+            raise ValueError(f"Objective {objective_id} priority must be text")
+        criteria = raw.get("success_criteria", [])
+        if not isinstance(criteria, list) or any(not isinstance(item, str) or not item.strip() for item in criteria):
+            raise ValueError(f"Objective {objective_id} success_criteria must be a list of text")
+        normalized.append(dict(id=objective_id, outcome=outcome.strip(), priority=priority.strip(),
+                               success_criteria=[item.strip() for item in criteria]))
+    return tuple(normalized)

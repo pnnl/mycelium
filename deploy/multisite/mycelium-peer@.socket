@@ -1,0 +1,13 @@
+[Unit]
+Description=Scoped HTTPS frontend socket for Mycelium peer %i
+
+[Socket]
+ListenStream=/run/mycelium/peer-%i.sock
+SocketUser=root
+SocketGroup=mycelium-peer-frontend
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

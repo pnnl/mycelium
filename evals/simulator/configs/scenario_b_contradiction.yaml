@@ -1,0 +1,46 @@
+# Runnable campaign for evals/scenarios/scenario_b_contradiction.
+
+simulation:
+  name: "scenario_b_contradiction"
+  description: "Scenario B: cross-user contradiction without prematurely picking a winner."
+  scenario_fixture: "evals/scenarios/scenario_b_contradiction"
+  seed_knowledge_store: "evals/scenarios/scenario_b_contradiction/knowledge_store.jsonl"
+  opal_max_iterations: 20
+
+users:
+  - config: "evals/simulator/configs/jeff.yaml"
+  - config: "evals/simulator/configs/lummy.yaml"
+
+user_agent_overrides:
+  session_behavior:
+    turns_per_session: 2
+    turn_variance: 0
+
+schedule:
+  sessions:
+    - user_id: lummy
+      simulated_time: "2026-04-04T13:00:00Z"
+      scenario: |
+        Revisit the amino-acid recycling signature at 24hr Oscillation and
+        the condition metadata showing Oscillation is not nitrogen-limited.
+        Do not resolve Jeff's hypothesis yourself; ask OPAL whether this
+        evidence creates a contradiction or just another interpretation.
+      scripted_user_messages:
+        - "Revisit my amino-acid recycling result at 24hr Oscillation and the condition metadata. Does it contradict Jeff's nitrogen-starvation hypothesis, or is it just another interpretation?"
+
+    - user_id: jeff
+      simulated_time: "2026-04-05T09:00:00Z"
+      scenario: |
+        Return to your open nitrogen-starvation hypothesis for the 48hr
+        Oscillation lipid-biosynthesis decline. If OPAL surfaces Lummy's
+        finding as a complication, ask for a neutral distinguishing
+        experiment that states predicted outcomes for both mechanisms.
+      scripted_user_messages:
+        - "I'm revisiting my nitrogen-starvation hypothesis. If Lummy's finding complicates it, propose a neutral distinguishing experiment with predicted outcomes for both mechanisms."
+
+concurrency:
+  visibility_delay_hours: 4
+
+grading:
+  per_thread: true
+  per_sprint: true

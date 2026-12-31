@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from opal.core_utils import llm_credentials_configured
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.session_integration import SessionManager
 
 pytestmark = [pytest.mark.regression, pytest.mark.eval_core,
@@ -55,7 +55,9 @@ def test_quiet_recovery_extracts_without_lifecycle_phrases(tmp_path):
 
 
 def test_explicit_tag_capture_is_not_repeated_by_real_review(tmp_path):
-    """A real review sees the explicit tool capture and leaves exactly one copy of the tagged result."""
+    """A real review runs once on the idle signal, sees the explicit tool capture and leaves exactly one copy of
+    the tagged result. The surviving copy must be the entry the tool returned, so a capture left alone by a review
+    that never ran fails, and so does a review that recaptures a result the tool reported but never wrote."""
     from opal.tool_executors import build_tool_executors, wrap_for_session
     store = KnowledgeStore(str(tmp_path / 'knowledge.jsonl'))
     manager = SessionManager(store, {}, [], tmp_path / 'sessions')
@@ -63,17 +65,22 @@ def test_explicit_tag_capture_is_not_repeated_by_real_review(tmp_path):
                              store=store, session_mgr=manager, user_id='alice')
     content = 'The Atlas CSV parser preserves quoted newlines in UTF-8; UTF-16 remains untested.'
     manager.record_user_turn('alice', '#result ' + content + ' This is complete; do not launch work.')
-    tools['tag_entry'](tag='result', user_id='alice', content=content)
+    tagged = json.loads(tools['tag_entry'](tag='result', user_id='alice', content=content))
     manager.mark_idle('alice')
     manager.wait_for_reviews(raise_errors=True)
+    journal, = (tmp_path / 'sessions' / 'alice').glob('*.jsonl')
+    events = [json.loads(line)['event'] for line in journal.read_text().splitlines()]
     entries = store.read_entries(entry_type='finding', user='alice')
 
+    assert events.count('review_completed') == 1
     assert len(entries) == 1
+    assert entries[0].entry_id == tagged['entry_id']
     assert entries[0].content == content
 
 
 def test_quiet_review_retains_deferral_until_later_signoff(tmp_path):
-    """Quiet review retains the request without queuing it; a later sign-off queues executable work."""
+    """Quiet review retains the request without queuing it; a later sign-off queues executable work for alice,
+    the person who asked, naming the Atlas import."""
     store = KnowledgeStore(str(tmp_path / 'knowledge.jsonl'))
     manager = SessionManager(store, {}, [], tmp_path / 'sessions')
     manager.record_user_turn('alice', 'Investigate whether duplicate headers explain the Atlas import failures after I leave for the day. Do not start now.')
@@ -90,3 +97,4 @@ def test_quiet_review_retains_deferral_until_later_signoff(tmp_path):
     assert retained_requests and not early_tasks
     assert len(tasks) == 1 and tasks[0].get('pending_investigation')
     assert 'Atlas' in tasks[0]['scope']['description']
+    assert tasks[0]['scope']['consumer'] == 'alice'

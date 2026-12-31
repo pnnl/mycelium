@@ -22,7 +22,7 @@ import pytest
 
 from opal.core_utils import llm_credentials_configured
 from opal.intent_review import review_user_intent
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 
 
 pytestmark = [

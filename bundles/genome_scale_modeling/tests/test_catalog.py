@@ -36,12 +36,17 @@ def test_unknown_model_fails_with_available_catalog_names(cataloged_workspace):
 
 
 def test_catalog_hash_mismatch_blocks_model_use(cataloged_workspace):
-    """Changing a staged model after cataloging prevents it from reaching COBRApy."""
+    """A model altered after cataloging is refused, even when its length is unchanged."""
     workspace = cataloged_workspace()
     model_path = workspace / "genome_scale_metabolic_models/WT_Cit.xml"
-    model_path.write_text(model_path.read_text() + "\n")
+    cataloged_bytes = model_path.read_bytes()
 
+    model_path.write_bytes(cataloged_bytes + b"\n")
     with pytest.raises(ModelCatalogError, match="Size mismatch"):
+        ModelCatalog.from_workspace().resolve("WT_Cit")
+
+    model_path.write_bytes(cataloged_bytes[:-1] + b"#")
+    with pytest.raises(ModelCatalogError, match="SHA-256 mismatch"):
         ModelCatalog.from_workspace().resolve("WT_Cit")
 
 

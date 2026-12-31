@@ -27,7 +27,7 @@ pytestmark = pytest.mark.gate
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from opal.knowledge_store import KnowledgeStore  # noqa: E402
+from opal.knowledge.knowledge_store import KnowledgeStore  # noqa: E402
 from opal.workspace import WorkspaceRegistry  # noqa: E402
 
 PILOT_A = "pilot-alpha"

@@ -1,23 +1,28 @@
 """
 Tests for BioCycClient.
 
-- Offline tests always run (credential handling + close semantics, no network).
-- Live tests hit the real API and are skipped unless credentials are present.
+- Offline tests always run (credentials, session handling, the requests sent and
+  how hand-written or recorded replies are read, no network).
+- Live tests hit the real API. They carry the integration marker, so
+  `-m "not integration"` leaves them out, and skip without credentials. A live
+  failure with the offline tests green points to BioCyc rather than the client.
 
 Run:  uv run pytest test_biocyc_client.py -v
 Live: requires BIOCYC_USERNAME / BIOCYC_PASSWORD in env or .env
 """
 
+import json
 import os
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import requests
 from dotenv import load_dotenv
 
 from ttym.biocyc_client import (
-    _CLASS_ROUTE,
     _VALID_XMLQUERY_FNS,
+    VALID_CLASSES,
     VALID_RELATIONS,
     BioCycClient,
     BioCycError,
@@ -27,9 +32,15 @@ from ttym.biocyc_client import (
 load_dotenv()
 
 _HAS_CREDS = bool(os.getenv("BIOCYC_USERNAME") and os.getenv("BIOCYC_PASSWORD"))
-requires_creds = pytest.mark.skipif(
-    not _HAS_CREDS, reason="no BioCyc credentials in environment"
-)
+
+
+def requires_creds(test):
+    """Mark a live test as integration, and skip it when there are no credentials."""
+    skip_without_creds = pytest.mark.skipif(
+        not _HAS_CREDS, reason="no BioCyc credentials in environment"
+    )
+    return pytest.mark.integration(skip_without_creds(test))
+
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -44,19 +55,22 @@ def test_missing_credentials_raises(monkeypatch):
 
 
 def test_close_clears_session(monkeypatch):
-    """close() should drop the session and cookies without needing network."""
+    """close() should close the session and drop it and every cookie, offline."""
     client = BioCycClient(username="x@example.com", password="pw")
 
     # fake a logged-in session so we can test close() offline
-    import requests
-
-    client._session = requests.Session()
-    client._session.cookies.set("PTools-session", "dummy")
-    assert client._session is not None
+    session = requests.Session()
+    session.cookies.set("PTools-session", "dummy")
+    session.cookies.set("second-login-cookie", "dummy")
+    close_session = Mock(wraps=session.close)
+    monkeypatch.setattr(session, "close", close_session)
+    client._session = session
 
     client.close()
 
     assert client._session is None
+    assert close_session.called
+    assert len(session.cookies) == 0
 
 
 def test_close_is_safe_when_never_opened():
@@ -94,8 +108,9 @@ def test_search_rejects_empty_orgid():
 
 # object URL routing
 def test_object_url_is_class_correct():
-    """URL format is consistent regardless of class (always NEW-IMAGE)."""
-    for cls in _CLASS_ROUTE.keys():
+    """Every documented class is supported and gets the same NEW-IMAGE URL."""
+    for cls in ("Genes", "Proteins", "Compounds", "Pathways", "Reactions"):
+        assert cls in VALID_CLASSES
         url = BioCycClient._object_url("ECOLI", "EG12316", cls)
         # All classes now use the same NEW-IMAGE format
         assert url == "https://biocyc.org/ECOLI/NEW-IMAGE?object=EG12316"
@@ -317,24 +332,135 @@ def _fake_resp(status=200, text=""):
     r = Mock()
     r.status_code = status
     r.text = text
+    r.json = lambda: json.loads(text)
     return r
 
 
+def _capture_request(monkeypatch, client, text, status=200):
+    """Answer the client with a fixed reply and record the path and params it sent."""
+    captured = {}
+
+    def fake_get(path, params=None):
+        captured["path"] = path
+        captured["params"] = params
+        return _fake_resp(status, text)
+
+    monkeypatch.setattr(client, "_get", fake_get)
+    return captured
+
+
+def test_context_manager_logs_in_and_drops_the_login(monkeypatch):
+    """`with` posts the credentials, keeps the login cookie, and clears it on exit."""
+    posted = {}
+
+    def accept_login(session, url, data=None, **kwargs):
+        posted["url"] = url
+        posted["data"] = data
+        session.cookies.set("PTools-session", "dummy")
+        return _fake_resp(200)
+
+    monkeypatch.setattr(requests.Session, "post", accept_login)
+
+    with BioCycClient(username="x@example.com", password="pw") as client:
+        session = client._session
+        assert session is not None
+        assert session.cookies.get("PTools-session") == "dummy"
+
+    assert posted["url"] == "https://websvc.biocyc.org/credentials/login/"
+    assert posted["data"] == {"email": "x@example.com", "password": "pw"}
+    assert client._session is None
+    assert len(session.cookies) == 0
+
+
+def test_kb_version_is_read_from_the_requested_database(monkeypatch):
+    """The health check asks about the named database and returns only its version."""
+    client = BioCycClient(username="x@example.com", password="pw")
+    captured = _capture_request(monkeypatch, client, '{"kb-version": "30.0"}')
+
+    assert client.get_kb_version("META") == "30.0"
+    assert captured["path"] == "kb-version"
+    assert captured["params"]["orgid"] == "META"
+
+
+@pytest.mark.parametrize(
+    ("query", "object_class", "frame_id", "common_name"),
+    [
+        ("acnB", "Genes", "EG12316", "acnB"),
+        ("b0118", "Genes", "EG12316", "acnB"),
+        ("chorismate", "Pathways", "ARO-PWY", "chorismate biosynthesis I"),
+    ],
+)
+def test_search_sends_the_query_and_returns_each_match(
+    monkeypatch, query, object_class, frame_id, common_name
+):
+    """The query and class go out unchanged, whether the query is a name or an
+    accession, and each match keeps its own ID, name and link."""
+    client = BioCycClient(username="x@example.com", password="pw")
+    rows = [
+        {"OBJECT-ID": "OTHER-FRAME", "COMMON-NAME": "another match"},
+        {"OBJECT-ID": frame_id, "COMMON-NAME": common_name},
+    ]
+    captured = _capture_request(monkeypatch, client, json.dumps({"RESULTS": rows}))
+
+    results = client.search_biocyc(query, object_class=object_class)
+
+    assert captured["path"] == "ECOLI/name-search"
+    assert captured["params"]["object"] == query
+    assert captured["params"]["class"] == object_class
+    assert len(results) == 2
+    assert {
+        "frame_id": "OTHER-FRAME",
+        "common_name": "another match",
+        "url": "https://biocyc.org/ECOLI/NEW-IMAGE?object=OTHER-FRAME",
+    } in results
+    assert {
+        "frame_id": frame_id,
+        "common_name": common_name,
+        "url": f"https://biocyc.org/ECOLI/NEW-IMAGE?object={frame_id}",
+    } in results
+
+
+@pytest.mark.parametrize("reply", ["EMPTY-RESULT", '{"RESULTS": null}'])
+def test_search_without_matches_returns_an_empty_list(monkeypatch, reply):
+    """Both replies that mean "no match" give an empty list, not an error."""
+    client = BioCycClient(username="x@example.com", password="pw")
+    _capture_request(monkeypatch, client, reply)
+    assert client.search_biocyc("nonexistentgene") == []
+
+
 def test_get_object_wires_parser(monkeypatch):
+    """The request names the frame in the default database; the reply is parsed."""
     client = BioCycClient(username="x@example.com", password="pw")
     xml = (FIXTURES / "gene.xml").read_text()
-    monkeypatch.setattr(client, "_get", lambda *a, **k: _fake_resp(200, xml))
+    captured = _capture_request(monkeypatch, client, xml)
 
     obj = client.get_biocyc_object("EG12316")
+    assert captured["path"] == "getxml"
+    assert captured["params"]["id"] == "ECOLI:EG12316"
     assert obj["frame_id"] == "EG12316"
     assert obj["object_class"] == "Gene"
 
 
-def test_get_object_404_raises_not_found(monkeypatch):
+def test_get_object_honors_orgid(monkeypatch):
+    """A MetaCyc compound is requested from META and parsed as a META compound."""
     client = BioCycClient(username="x@example.com", password="pw")
-    monkeypatch.setattr(client, "_get", lambda *a, **k: _fake_resp(404, ""))
+    xml = (FIXTURES / "compound.xml").read_text()
+    captured = _capture_request(monkeypatch, client, xml)
+
+    obj = client.get_biocyc_object("TRP", orgid="META")
+    assert captured["params"]["id"] == "META:TRP"
+    assert obj["orgid"] == "META"
+    assert obj["common_name"] == "L-tryptophan"
+    assert obj["chemical_formula"] == "C 11 H 12 N 2 O 2"
+
+
+def test_get_object_404_raises_not_found(monkeypatch):
+    """A 404 for the frame that was asked for is reported as not found."""
+    client = BioCycClient(username="x@example.com", password="pw")
+    captured = _capture_request(monkeypatch, client, "", status=404)
     with pytest.raises(ObjectNotFoundError):
         client.get_biocyc_object("EG10005")
+    assert captured["params"]["id"] == "ECOLI:EG10005"
 
 
 def test_get_object_500_raises_biocyc_error(monkeypatch):
@@ -345,20 +471,33 @@ def test_get_object_500_raises_biocyc_error(monkeypatch):
 
 
 def test_get_related_wires_list_parser(monkeypatch):
+    """The request names the relation and frame of the recorded reply, and all four
+    subunits in that reply come back."""
     client = BioCycClient(username="x@example.com", password="pw")
-    xml = (FIXTURES / "api_genes_of_pathway.xml").read_text()
-    monkeypatch.setattr(client, "_get", lambda *a, **k: _fake_resp(200, xml))
+    xml = (FIXTURES / "api_components_of_complex.xml").read_text()
+    captured = _capture_request(monkeypatch, client, xml)
 
-    products = client.get_related_objects("EG11025", relation="all-products-of-gene")
-    assert len(products) == 10
-    assert "aroB" in {g["common_name"] for g in products}
+    subunits = client.get_related_objects("CPLX0-1721", relation="monomers-of-protein")
+    assert captured["path"] == "apixml"
+    assert captured["params"]["fn"] == "monomers-of-protein"
+    assert captured["params"]["id"] == "ECOLI:CPLX0-1721"
+    assert len(subunits) == 4
+    assert {s["frame_id"] for s in subunits} == {
+        "G6320-MONOMER",
+        "G6321-MONOMER",
+        "G6322-MONOMER",
+        "YBDE-MONOMER",
+    }
 
 
 def test_get_related_404_raises_not_found(monkeypatch):
+    """A 404 for the relation and frame that were asked for is reported as not found."""
     client = BioCycClient(username="x@example.com", password="pw")
-    monkeypatch.setattr(client, "_get", lambda *a, **k: _fake_resp(404, ""))
+    captured = _capture_request(monkeypatch, client, "", status=404)
     with pytest.raises(ObjectNotFoundError):
         client.get_related_objects("EG10005", relation="all-products-of-gene")
+    assert captured["params"]["fn"] == "all-products-of-gene"
+    assert captured["params"]["id"] == "ECOLI:EG10005"
 
 
 # --- _xmlquery -----------------------------------------------------------
@@ -379,14 +518,7 @@ def test_xmlquery_invalid_frame_id_raises():
 def test_xmlquery_builds_correct_query_string(monkeypatch):
     client = BioCycClient(username="x@example.com", password="pw")
     xml = (FIXTURES / "xmlquery_gene_to_reactions.xml").read_text()
-    captured = {}
-
-    def fake_get(path, params=None):
-        captured["path"] = path
-        captured["params"] = params
-        return _fake_resp(200, xml)
-
-    monkeypatch.setattr(client, "_get", fake_get)
+    captured = _capture_request(monkeypatch, client, xml)
     client._xmlquery("gene-to-reactions", "ECOLI", "EG11025", detail="full")
     assert captured["params"]["query"] == "[x:x<-gene-to-reactions(ecoli~EG11025)]"
     assert captured["params"]["detail"] == "full"

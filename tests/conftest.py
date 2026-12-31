@@ -36,14 +36,14 @@ requires_llm = pytest.mark.skipif(not HAS_LLM, reason="No LLM credentials config
 @pytest.fixture
 def fresh_store(tmp_path):
     """A fresh knowledge store in a temp directory."""
-    from opal.knowledge_store import KnowledgeStore
+    from opal.knowledge.knowledge_store import KnowledgeStore
     return KnowledgeStore(str(tmp_path / "test_store.jsonl"))
 
 
 @pytest.fixture
 def store_with_proteomics(tmp_path):
     """A store pre-populated with a proteomics dataset entry."""
-    from opal.knowledge_store import KnowledgeStore
+    from opal.knowledge.knowledge_store import KnowledgeStore
     store = KnowledgeStore(str(tmp_path / "test_store.jsonl"))
     entry_id = store.write_entry(
         entry_type="dataset",

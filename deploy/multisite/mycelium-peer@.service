@@ -1,0 +1,21 @@
+[Unit]
+Description=Serve the narrow cross-workspace MCP endpoint for %i
+
+[Service]
+User=mycelium-worker
+Group=mycelium-worker
+Environment=MYCELIUM_MULTISITE=1
+EnvironmentFile=/etc/mycelium/peer-%i.env
+UMask=0077
+ExecStart=/opt/mycelium/venv/bin/python -I -m opal.distributed.federation_peer_server %i ${MYCELIUM_PEER_ENDPOINT}
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/mycelium-worker
+InaccessiblePaths=-/var/lib/mycelium-transport -/etc/mycelium/transport -/var/lib/mycelium-trial
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=1G
+TasksMax=48

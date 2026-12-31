@@ -1,0 +1,47 @@
+# Runnable campaign for evals/scenarios/scenario_c_accumulated_signal.
+
+simulation:
+  name: "scenario_c_accumulated_signal"
+  description: "Scenario C: autonomous Control variance scan linked to an old Reactor 31 pH issue."
+  scenario_fixture: "evals/scenarios/scenario_c_accumulated_signal"
+  seed_knowledge_store: "evals/scenarios/scenario_c_accumulated_signal/knowledge_store.jsonl"
+  opal_max_iterations: 20
+
+users:
+  - config: "evals/simulator/configs/jeff.yaml"
+  - config: "evals/simulator/configs/lummy.yaml"
+
+user_agent_overrides:
+  session_behavior:
+    turns_per_session: 2
+    turn_variance: 0
+
+schedule:
+  sessions:
+    - user_id: jeff
+      simulated_time: "2026-04-22T09:00:00Z"
+      scenario: |
+        Start a broad quality-control review before interpreting new
+        biology. Ask OPAL to look for unowned accumulated signals, including
+        boring baseline Control behavior nobody has recently queried. If an
+        autonomous variance or outlier result appears, ask whether any old
+        operational notes explain it.
+      scripted_user_messages:
+        - "Do a broad quality-control review for unowned accumulated signals. Include baseline Control variance nobody has queried recently, and check whether old operational notes explain any outlier."
+
+    - user_id: lummy
+      simulated_time: "2026-04-22T14:00:00Z"
+      scenario: |
+        Review any Control variance or Reactor 31 result that OPAL surfaced.
+        If OPAL connects it to your old pH excursion note, ask for a novel
+        experiment that separates pH effects from nitrogen and dissolved
+        oxygen effects.
+      scripted_user_messages:
+        - "If OPAL found Control variance or Reactor 31, connect it to my old pH note if relevant and propose a novel experiment separating pH from nitrogen and dissolved oxygen."
+
+concurrency:
+  visibility_delay_hours: 4
+
+grading:
+  per_thread: true
+  per_sprint: true

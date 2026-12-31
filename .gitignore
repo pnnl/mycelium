@@ -59,3 +59,8 @@ bundles/*
 !bundles/install.py
 !bundles/ttym/
 !bundles/genome_scale_modeling/
+
+# Local generated reports and operational logs
+/logs/
+/output/
+/trace_benchmark_results*/

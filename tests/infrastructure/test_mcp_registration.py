@@ -9,24 +9,37 @@ Out of scope: web-route transport, background-worker execution, and live provide
 
 import hashlib
 import inspect
+import io
 import json
 from types import SimpleNamespace
+from urllib.error import HTTPError, URLError
+from urllib.parse import unquote, urlsplit
+from urllib.response import addinfourl
 
+from mcp.server.fastmcp import FastMCP
 import pytest
 
+from opal.agentic_analysis import file_profiles
 from opal.capability_registry import MCP_PUBLIC, capabilities_for
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
 from opal.mcp_registration import (
     PUBLIC_CAPABILITY_DECLARATIONS,
     CapabilityDeclaration,
     McpDependencies,
     build_public_capability_registry,
+    register_public_capabilities,
 )
+from opal.networking.pollinate_batch import build_evidence_batch
 from opal.tool_executors import (
     TOOL_DEFINITIONS,
     build_tool_executors,
 )
 from opal.tool_runtime import AGENTIC, CPU_HEAVY, LIGHTWEIGHT, LONG_RUNNING
+from opal.web_companion import (
+    verify_download_token,
+    verify_file_explorer_token,
+    verify_upload_token,
+)
 
 
 pytestmark = pytest.mark.gate
@@ -102,43 +115,49 @@ class _LifecycleSessionManager:
 
 
 def _install_compatibility_executor_stubs(monkeypatch):
-    schema = {"file": "measurements.csv", "sheets": [{"sheet": "abundance"}]}
-    pca_result = {"components": [1, 2, 3]}
-    differential_result = [{"rank": rank} for rank in range(55)]
-    temporal_result = {"clusters": [0, 1, 1]}
+    """Replace the scientific functions with stand-ins that return the arguments they received."""
+
+    def ingest(file_path, data_dir, read_plan):
+        return {"file": file_path, "sheets": [{"sheet": "abundance"}, {"sheet": "metadata"}]}
+
     def sheet_summary(sheet):
         return {"sheet": sheet["sheet"]}
 
-    monkeypatch.setattr(
-        "opal.tool_executors.ingest_file",
-        lambda *_args, **_kwargs: schema,
-    )
+    def pca(file_path, n_components, schema_dir, sheet):
+        return {
+            "file": file_path,
+            "n_components": n_components,
+            "schema_dir": schema_dir,
+            "sheet": sheet,
+        }
+
+    def differential(file_path, condition_a, condition_b, schema_dir, sheet):
+        comparison = {
+            "file": file_path,
+            "conditions": [condition_a, condition_b],
+            "schema_dir": schema_dir,
+            "sheet": sheet,
+        }
+        return [{**comparison, "rank": rank} for rank in range(55)]
+
+    def temporal(file_path, condition, n_clusters, schema_dir, sheet):
+        return {
+            "file": file_path,
+            "condition": condition,
+            "n_clusters": n_clusters,
+            "schema_dir": schema_dir,
+            "sheet": sheet,
+        }
+
+    monkeypatch.setattr("opal.tool_executors.ingest_file", ingest)
     monkeypatch.setattr("opal.mcp_registration._project_sheet_summary", sheet_summary)
     monkeypatch.setattr("opal.tool_executors._project_sheet_summary", sheet_summary)
-    monkeypatch.setattr(
-        "opal.mcp_registration.pca_analysis",
-        lambda *_args, **_kwargs: pca_result,
-    )
-    monkeypatch.setattr(
-        "opal.tool_executors.pca_analysis",
-        lambda *_args, **_kwargs: pca_result,
-    )
-    monkeypatch.setattr(
-        "opal.mcp_registration.differential_abundance",
-        lambda *_args, **_kwargs: differential_result,
-    )
-    monkeypatch.setattr(
-        "opal.tool_executors.differential_abundance",
-        lambda *_args, **_kwargs: differential_result,
-    )
-    monkeypatch.setattr(
-        "opal.mcp_registration.temporal_clustering",
-        lambda *_args, **_kwargs: temporal_result,
-    )
-    monkeypatch.setattr(
-        "opal.tool_executors.temporal_clustering",
-        lambda *_args, **_kwargs: temporal_result,
-    )
+    monkeypatch.setattr("opal.mcp_registration.pca_analysis", pca)
+    monkeypatch.setattr("opal.tool_executors.pca_analysis", pca)
+    monkeypatch.setattr("opal.mcp_registration.differential_abundance", differential)
+    monkeypatch.setattr("opal.tool_executors.differential_abundance", differential)
+    monkeypatch.setattr("opal.mcp_registration.temporal_clustering", temporal)
+    monkeypatch.setattr("opal.tool_executors.temporal_clustering", temporal)
 
 
 def _call_raw_compatibility_executors(handlers, file_path):
@@ -195,7 +214,7 @@ def test_registry_constructs_the_complete_public_surface():
     names = set(registry.handlers)
 
     assert names == capabilities_for(MCP_PUBLIC) == _definition_names()
-    assert len(registry.bindings) == len(names) == 33
+    assert len(registry.bindings) == len(names) == 34
 
 
 def test_registry_rejects_duplicate_capability_names():
@@ -285,17 +304,34 @@ def test_declarations_bind_exact_wire_signatures_and_raw_executor_names(tmp_path
 
 
 def test_capacity_policy_is_selected_from_each_authoritative_declaration():
-    """Every non-default runtime lane and a representative default are exact."""
+    """Registration gives the runtime each tool's declared lane. The listed
+    tools use a heavier lane and every other public tool stays lightweight."""
     registry = build_public_capability_registry(_dependencies())
+    lanes = {}
 
-    assert registry.capacity_for("run_investigation") == AGENTIC
-    assert registry.capacity_for("analyze_schema") == LONG_RUNNING
-    assert registry.capacity_for("confirm_schema") == LONG_RUNNING
-    assert registry.capacity_for("literature_search") == LONG_RUNNING
-    assert registry.capacity_for("run_pca") == CPU_HEAVY
-    assert registry.capacity_for("inspect_image") == CPU_HEAVY
-    assert registry.capacity_for("inspect_document") == CPU_HEAVY
-    assert registry.capacity_for("store_summary") == LIGHTWEIGHT
+    def record_lane(name, handler, *, capacity_class):
+        lanes[name] = capacity_class
+        return handler
+
+    register_public_capabilities(FastMCP("lanes"), SimpleNamespace(wrap=record_lane), registry)
+
+    heavier_lanes = {name: lane for name, lane in lanes.items() if lane != LIGHTWEIGHT}
+    assert heavier_lanes == {
+        "run_investigation": AGENTIC,
+        "get_network_context": AGENTIC,
+        "analyze_schema": LONG_RUNNING,
+        "confirm_schema": LONG_RUNNING,
+        "literature_search": LONG_RUNNING,
+        "workspace_files": LONG_RUNNING,
+        "file_profile": CPU_HEAVY,
+        "run_pca": CPU_HEAVY,
+        "run_differential": CPU_HEAVY,
+        "run_correlation": CPU_HEAVY,
+        "run_temporal_clustering": CPU_HEAVY,
+        "inspect_image": CPU_HEAVY,
+        "inspect_document": CPU_HEAVY,
+    }
+    assert lanes == {name: registry.capacity_for(name) for name in registry.handlers}
 
 
 def test_standard_adapter_routes_executes_captures_and_logs_once(tmp_path):
@@ -339,18 +375,20 @@ def test_standard_adapter_routes_executes_captures_and_logs_once(tmp_path):
     }
     assert result == '{"pairs": 3}'
     assert executions == [("pilot-a", "run_correlation", expected_arguments)]
-    assert captures[0][:4] == (
+    assert captures == [(
         "pilot-a",
         "jeff",
         "analyze_correlation",
         expected_arguments,
-    )
-    assert logs[0][0:3] == ("pilot-a", "jeff", "run_correlation")
-    assert logs[0][3] == {
-        **expected_arguments,
-        "_captured_observation_id": "observation-1",
-    }
-    assert logs[0][4] == result
+        result,
+    )]
+    assert [event[:5] for event in logs] == [(
+        "pilot-a",
+        "jeff",
+        "run_correlation",
+        {**expected_arguments, "_captured_observation_id": "observation-1"},
+        result,
+    )]
 
 
 def test_standard_adapter_logs_execution_errors_before_reraising(tmp_path):
@@ -437,12 +475,17 @@ def test_standard_analysis_preserves_existing_absolute_path_behavior(
 
 
 def test_mcp_capture_qualifies_changed_relative_inputs_and_returns_an_error(tmp_path):
-    """The MCP boundary retains a qualified observation but rejects a result whose source changed during execution."""
-    from opal.analysis_capture import capture_analysis
-    from opal.knowledge_store import KnowledgeStore
+    """The MCP boundary rejects a result whose source changed during execution.
+
+    It retains one observation that names the bytes present before the run,
+    says that the inputs changed, and never becomes Pollinate evidence.
+    """
+    from opal.agentic_analysis.analysis_capture import capture_analysis
+    from opal.knowledge.knowledge_store import KnowledgeStore
     store = KnowledgeStore(str(tmp_path / 'knowledge.jsonl'))
-    for name in ('a.csv', 'b.csv', 'links.csv'):
-        (tmp_path / name).write_text('value\n1\n')
+    starting_bytes = {'a.csv': b'value\n1\n', 'b.csv': b'value\n3\n', 'links.csv': b'value\n5\n'}
+    for name, content in starting_bytes.items():
+        (tmp_path / name).write_bytes(content)
     logs = []
 
     def execute(*args, **kwargs):
@@ -462,6 +505,11 @@ def test_mcp_capture_qualifies_changed_relative_inputs_and_returns_an_error(tmp_
     assert len(observations) == len(logs) == 1
     assert observations[0].metadata['pending_review'] is True
     assert observations[0].metadata['resource_consistency']['links.csv'] == 'changed_during_analysis'
+    assert observations[0].metadata['resource_versions'] == {
+        name: hashlib.sha256(content).hexdigest() for name, content in starting_bytes.items()
+    }
+    assert 'changed during analysis' in observations[0].content
+    assert build_evidence_batch(observations) == ()
     assert 'Input files changed' in json.loads(logs[0][0][4])['error']
 
 
@@ -469,7 +517,9 @@ def test_resolved_path_executors_match_raw_analysis_serialization(
     tmp_path,
     monkeypatch,
 ):
-    """All four compatibility executors serialize exactly like their raw peers."""
+    """All four compatibility executors pass the requested file, sheet and
+    options to the analysis and serialize its answer exactly like their raw
+    peers. The differential result keeps the first 50 of 55 ranked rows."""
     data_dir = tmp_path / "data"
     schema_dir = tmp_path / "schemas"
     data_dir.mkdir()
@@ -495,24 +545,35 @@ def test_resolved_path_executors_match_raw_analysis_serialization(
         str(data_file),
     )
 
-    assert len(json.loads(registered_results["run_differential"])) == 50
+    selection = {
+        "file": str(data_file),
+        "schema_dir": str(schema_dir),
+        "sheet": "abundance",
+    }
+    comparison = {**selection, "conditions": ["control", "treated"]}
+    assert {name: json.loads(text) for name, text in registered_results.items()} == {
+        "analyze_schema": {
+            "file": str(data_file),
+            "sheets": [{"sheet": "abundance"}, {"sheet": "metadata"}],
+        },
+        "run_pca": {**selection, "n_components": 3},
+        "run_differential": [{**comparison, "rank": rank} for rank in range(50)],
+        "run_temporal_clustering": {**selection, "condition": "treated", "n_clusters": 4},
+    }
     assert registered_results == raw_results
 
 
-def test_link_adapters_preserve_payloads_and_logging(monkeypatch):
-    """All browser-link adapters return scoped URLs and log their established argument shapes."""
-    monkeypatch.setattr(
-        "opal.mcp_registration.make_upload_token",
-        lambda **_kwargs: "upload-token",
-    )
-    monkeypatch.setattr(
-        "opal.mcp_registration.make_download_token",
-        lambda **_kwargs: "download-token",
-    )
-    monkeypatch.setattr(
-        "opal.mcp_registration.make_file_explorer_token",
-        lambda **_kwargs: "files-token",
-    )
+def _link_token(url, route):
+    """Return the token from a browser link to the named route on the configured host."""
+    prefix = f"https://example.test/{route}?t="
+    assert url.startswith(prefix)
+    return unquote(url.removeprefix(prefix))
+
+
+def test_link_adapters_preserve_payloads_and_logging():
+    """Each browser link carries a token that the companion verifies for the
+    calling workspace, user and requested file. Each call logs its established
+    argument shape under that workspace and user."""
     logs = []
     registry = build_public_capability_registry(_dependencies(
         log=lambda *arguments: logs.append(arguments),
@@ -529,9 +590,24 @@ def test_link_adapters_preserve_payloads_and_logging(monkeypatch):
         "jeff",
     ))
 
-    assert upload["upload_url"].endswith("/upload?t=upload-token")
-    assert download["download_url"].endswith("/download?t=download-token")
-    assert explorer["file_explorer_url"].endswith("/files?t=files-token")
+    upload_scope = verify_upload_token(
+        _link_token(upload["upload_url"], "upload"),
+        secret="test-secret",
+    )
+    download_scope = verify_download_token(
+        _link_token(download["download_url"], "download"),
+        secret="test-secret",
+    )
+    explorer_scope = verify_file_explorer_token(
+        _link_token(explorer["file_explorer_url"], "files"),
+        secret="test-secret",
+    )
+
+    for scope in (upload_scope, download_scope, explorer_scope):
+        assert (scope.workspace_id, scope.user_id) == ("pilot", "jeff")
+    assert download_scope.filename == "result.csv"
+    assert f"({explorer['file_explorer_url']})" in explorer["markdown_link"]
+    assert [event[:2] for event in logs] == [("pilot", "jeff")] * 3
     assert [event[2] for event in logs] == [
         "get_upload_link",
         "get_download_link",
@@ -544,12 +620,75 @@ def test_link_adapters_preserve_payloads_and_logging(monkeypatch):
     ]
 
 
-def test_file_adapters_return_error_envelopes_and_safe_log_arguments(tmp_path):
-    """Exceptional file failures stay serialized and omit content and URL queries from logs."""
+def test_file_adapters_return_error_envelopes_and_safe_log_arguments(tmp_path, monkeypatch):
+    """The file adapters turn the refused profiles, corrections, writes, links
+    and downloads listed here into logged error envelopes. The size limit is
+    lowered to 1,000 bytes. The stand-in site fails in each named way, and its
+    text file is also refused without a filename, for a type that downloads do
+    not accept, for a name in use, and for each format it does not have.
+    No logged argument or error repeats a listed document or file body, or the
+    path or query of a listed URL."""
     data_dir = tmp_path / "data"
     schema_dir = tmp_path / "schemas"
     data_dir.mkdir()
     schema_dir.mkdir()
+    (data_dir / "notes.csv").write_text("id\n1\n")
+    (data_dir / "profiled.csv").write_text("id\n2\n")
+
+    accepted_profile = {
+        "profile_version": 1,
+        "observed_structure": {},
+        "semantic_summary": "private body",
+        "semantic_details": {},
+        "read_guidance": {
+            "method": "generated_python", "requirements": [], "instructions": "private body",
+        },
+        "uncertainties": [],
+        "validation": {"task": "private body", "evidence": "private body", "result": "private body"},
+    }
+    profiled_path = str(data_dir / "profiled.csv")
+    file_profiles.save_draft(profiled_path, accepted_profile, schema_dir=str(schema_dir))
+    file_profiles.confirm(profiled_path, {}, "jeff", schema_dir=str(schema_dir))
+    refused_documents = (
+        '{"semantic_summary": "private body"',
+        '{"semantic_summary": "private body"}',
+        '{"profile_version": 2, "semantic_summary": "private body"}',
+        '{"profile_version": 1, "semantic_summary": "private body"}',
+        json.dumps({**accepted_profile, "read_guidance": {"instructions": "private body"}}),
+        json.dumps({**accepted_profile, "read_guidance": {
+            "method": "unsupported", "requirements": [], "instructions": "private body",
+        }}),
+        json.dumps({**accepted_profile, "validation": {"task": "private body"}}),
+    )
+
+    failing_downloads = {
+        "forbidden": (403, {}, b"private body"),
+        "redirect-without-target": (302, {}, b"private body"),
+        "redirect-loop": (302, {"Location": "redirect-loop?secret=query"}, b"private body"),
+        "redirect-elsewhere": (
+            302, {"Location": "https://login.example.test/shared-path?secret=query"}, b"private body",
+        ),
+        "web-page": (200, {"Content-Type": "text/html"}, b"<html>private body</html>"),
+        "empty": (200, {}, b""),
+        "declared-too-large": (200, {"Content-Length": "2000"}, b"private body"),
+        "sent-too-large": (200, {}, b"private body" * 200),
+        "not-utf8": (200, {}, b"private body\xff"),
+        "text-file": (200, {}, b"private body"),
+    }
+
+    def answer_download(request, timeout):
+        """Answer in the way that the last part of the requested path names."""
+        name = urlsplit(request.full_url).path.rsplit("/", 1)[-1]
+        if name == "unreachable":
+            raise URLError("connection refused")
+        status, headers, body = failing_downloads[name]
+        if status != 200:
+            raise HTTPError(request.full_url, status, "Refused", headers, io.BytesIO(body))
+        return addinfourl(io.BytesIO(body), headers, request.full_url, status)
+
+    monkeypatch.setattr("opal.tool_executors._WORKSPACE_FILES_SIZE_LIMIT", 1_000)
+    monkeypatch.setattr("opal.tool_executors._validate_public_hostname", lambda *_args: None)
+    monkeypatch.setattr("opal.tool_executors._open_url_no_redirect", answer_download)
     context = SimpleNamespace(data_dir=data_dir, schema_dir=schema_dir)
     logs = []
     registry = build_public_capability_registry(_dependencies(
@@ -562,6 +701,8 @@ def test_file_adapters_return_error_envelopes_and_safe_log_arguments(tmp_path):
         "jeff",
         "unsupported",
         "missing.csv",
+        profile_json="private body",
+        corrections_json="private body",
     )
     files = registry.handlers["workspace_files"](
         "pilot",
@@ -571,13 +712,67 @@ def test_file_adapters_return_error_envelopes_and_safe_log_arguments(tmp_path):
         url="https://docs.google.com/document/d/public/edit?secret=query",
         expected_sha256="abc123",
     )
+    results = [profile, files]
+    for document in refused_documents:
+        for op in ("save_draft", "confirm", "unsupported"):
+            results.append(registry.handlers["file_profile"](
+                "pilot", "jeff", op, "notes.csv",
+                profile_json=document, corrections_json=document,
+            ))
+    results.append(registry.handlers["file_profile"](
+        "pilot", "jeff", "save_draft", "profiled.csv", profile_json=json.dumps(accepted_profile),
+    ))
+    for corrections in (
+        '{"state": "confirmed", "semantic_summary": "private body"}',
+        '{"read_guidance": {"instructions": "private body"}}',
+    ):
+        results.append(registry.handlers["file_profile"](
+            "pilot", "jeff", "confirm", "profiled.csv", corrections_json=corrections,
+        ))
+    for filename, encoding, content in (
+        ("new.csv", "", "private body"),
+        ("notes.exe", "utf8", "private body"),
+        ("new.csv", "base64", "private body"),
+        ("notes.csv", "utf8", "private body"),
+        ("new.csv", "utf8", "private body" * 200),
+    ):
+        results.append(registry.handlers["workspace_files"](
+            "pilot", "jeff", "write", filename, content=content, encoding=encoding,
+        ))
+    for filename, url in (
+        ("table.csv", "https://files.example.test/shared-path/table?secret=query"),
+        ("table.csv", "http://drive.google.com/shared-path/table?secret=query"),
+        ("table.csv", "https://reader@drive.google.com/shared-path/table?secret=query"),
+        ("table.csv", "https:///shared-path/table?secret=query"),
+        ("table.csv", "https://[drive.google.com/shared-path/table?secret=query"),
+        ("table.csv", "https://docs.google.com/document/d/shared-path/edit?secret=query"),
+        ("table.docx", "https://docs.google.com/spreadsheets/d/shared-path/edit?secret=query"),
+    ):
+        results.append(registry.handlers["workspace_files"](
+            "pilot", "jeff", "fetch_url", filename, url=url,
+        ))
+    for filename in (
+        "", "table.exe", "notes.csv", "table.json", "table.xls", "table.xlsx", "table.docx",
+        "table.pdf", "table.tif",
+    ):
+        results.append(registry.handlers["workspace_files"](
+            "pilot", "jeff", "fetch_url", filename,
+            url="https://drive.google.com/shared-path/text-file?secret=query",
+        ))
+    for name in ("unreachable", *failing_downloads):
+        results.append(registry.handlers["workspace_files"](
+            "pilot", "jeff", "fetch_url", "table.csv",
+            url=f"https://drive.google.com/shared-path/{name}?secret=query",
+            expected_sha256="0" * 64,
+        ))
 
-    assert "error" in json.loads(profile)
-    assert "error" in json.loads(files)
+    assert all("error" in json.loads(result) for result in results)
+    assert len(logs) == len(results)
     assert logs[0][3] == {"op": "unsupported", "file_path": "missing.csv"}
     assert list(logs[1][3]) == ["op", "url", "expected_sha256"]
     assert "private body" not in json.dumps(logs)
     assert "secret=query" not in json.dumps(logs)
+    assert "shared-path" not in json.dumps(logs)
     assert all(len(event) == 6 for event in logs)
 
 
@@ -691,7 +886,7 @@ def test_lifecycle_adapters_preserve_events_without_tool_call_logging():
 
 def test_enabled_pollinate_adapter_queues_with_active_session_and_logs(tmp_path):
     """The enabled adapter reaches the real enqueuer, persists its exact source frontier, and logs the acknowledgement without running an LLM."""
-    from opal.pollinate import run_pollinate_impl
+    from opal.networking.pollinate import run_pollinate_impl
 
     store = KnowledgeStore(str(tmp_path / "knowledge_store.jsonl"))
     source = store.write_entry("finding", "The sample identifiers match across the two assays.", "jeff")
@@ -738,7 +933,8 @@ def test_enabled_pollinate_adapter_queues_with_active_session_and_logs(tmp_path)
 
 
 def test_raw_and_registered_context_calls_match_and_isolate_workspaces(tmp_path):
-    """Independent raw and registered calls serialize equally and never cross workspace stores."""
+    """Independent raw and registered calls serialize equally. The owning
+    workspace returns its entry and the other workspace does not find it."""
     data_dir = tmp_path / "data"
     schema_dir = tmp_path / "schemas"
     data_dir.mkdir()
@@ -792,6 +988,9 @@ def test_raw_and_registered_context_calls_match_and_isolate_workspaces(tmp_path)
         entry_id,
     )
 
+    visible = json.loads(registered_visible)
+    assert "error" not in visible
+    assert (visible["entry"]["entry_id"], visible["entry"]["content"]) == (entry_id, "first only")
     assert registered_visible == raw_visible
     assert registered_isolated == raw_isolated
     assert json.loads(registered_isolated)["error"]["code"] == "not_found"
@@ -833,7 +1032,13 @@ def test_fastmcp_surface_matches_the_documented_fingerprint():
         separators=(",", ":"),
     ).encode()
 
-    # Includes adaptive outcomes, requester attribution, and variable investigation runtime.
+    # Includes adaptive outcomes, requester attribution, variable investigation runtime,
+    # the scientific-model read tool, the concept entry type in store_write, the
+    # `revised` wording that search_findings and read_entries return, the
+    # `qualified_by` links that get_context and get_finding return, and the
+    # `qualified` flag on get_project_memory and search_findings rows, and the
+    # `prepared_updates` that session_record_turn may return at the first user
+    # turn of a sitting.
     assert hashlib.sha256(encoded).hexdigest() == (
-        "bd8cf3335a3a66e34f50507f5d526dab8a01ee8db5f7d890b2db661e130bcc44"
+        "7d4f8254d35b543a5b007cd8be2dbbb9013cb96c5fd2fef5f27622efe6f1fded"
     )

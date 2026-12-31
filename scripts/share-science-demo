@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Serve the Yarrowia demo through a Cloudflare or ngrok HTTPS endpoint.
+
+Reserve a loopback socket first so the tunnel can reach only this instance.
+Once the tunnel assigns a URL, pass the socket and exact public origin to the demo.
+Both processes stop together. The private entry link goes to --link-out.
+"""
+import argparse
+import json
+from pathlib import Path
+import queue
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from urllib.parse import urlsplit
+
+
+def read_agent_events(pipe, events):
+    for line in pipe:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("msg") == "started tunnel" or event.get("lvl") in {"eror", "error", "crit"}:
+            events.put(event)
+    events.put(None)
+
+
+def read_cloudflare_events(pipe, events):
+    for line in pipe:
+        match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com\b", line)
+        if match:
+            events.put({"url": match.group(), "msg": "started tunnel"})
+        if "request quick Tunnel" in line and "failed" in line.lower():
+            events.put({"lvl": "error", "msg": line.strip()})
+    events.put(None)
+
+
+def public_origin(tunnel, events):
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        try:
+            event = events.get(timeout=min(1, max(0.01, deadline - time.monotonic())))
+        except queue.Empty:
+            if tunnel.poll() is not None:
+                break
+            continue
+        if event is None:
+            break
+        if event.get("lvl") in {"eror", "error", "crit"}:
+            message = str(event.get("err") or event.get("msg") or "connection failed")
+            raise RuntimeError(message)
+        origin = urlsplit(event.get("url", ""))
+        if origin.scheme == "https" and origin.hostname and not origin.username and not origin.path:
+            return origin.geturl()
+    raise RuntimeError("The tunnel did not establish an HTTPS endpoint")
+
+
+def stop_child(process):
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def serve(args, agent):
+    tunnel = app = None
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(32)
+            port = listener.getsockname()[1]
+            upstream = f"http://127.0.0.1:{port}"
+            if args.provider == "cloudflare":
+                options = [agent, "tunnel", "--no-autoupdate", "--protocol", "http2",
+                           "--metrics", "127.0.0.1:0", "--url", upstream]
+                read_events = read_cloudflare_events
+            else:
+                options = [agent, "http", upstream, "--inspect=false", "--log=stdout", "--log-format=json"]
+                read_events = read_agent_events
+            tunnel = subprocess.Popen(
+                options,
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, start_new_session=True,
+            )
+            events = queue.Queue()
+            threading.Thread(target=read_events, args=(tunnel.stdout, events), daemon=True).start()
+            origin = public_origin(tunnel, events)
+            launcher = Path(__file__).resolve().with_name("science-demo")
+            command = [sys.executable, str(launcher), "--origin", origin,
+                       "--listen-fd", str(listener.fileno()), "--port", str(port),
+                       "--link-out", str(args.link_out), "--state-dir", str(args.state_dir)]
+            if args.source_store:
+                command.extend(["--source-store", str(args.source_store)])
+            app = subprocess.Popen(command, pass_fds=(listener.fileno(),), start_new_session=True)
+            # Reserve the address until the tunnel exits, even if the app dies first.
+            while app.poll() is None and tunnel.poll() is None:
+                time.sleep(0.4)
+            if app.returncode:
+                raise RuntimeError(f"science demo exited with status {app.returncode}")
+            if tunnel.poll() is not None:
+                raise RuntimeError("The tunnel disconnected")
+    finally:
+        stop_child(tunnel)
+        stop_child(app)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("cloudflare", "ngrok"), default="cloudflare")
+    parser.add_argument("--link-out", required=True, type=Path, help="new file for the private HTTPS link")
+    parser.add_argument("--state-dir", required=True, type=Path, help="persistent demo workspace directory")
+    parser.add_argument("--source-store", type=Path, help="reviewed Yarrowia source JSONL")
+    args = parser.parse_args()
+    if args.link_out.exists():
+        parser.error("choose a new file for --link-out")
+    binary = "cloudflared" if args.provider == "cloudflare" else "ngrok"
+    agent = shutil.which(binary)
+    if not agent:
+        parser.error(f"install {binary} to use this tunnel provider")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        serve(args, agent)
+    except KeyboardInterrupt:
+        pass
+    except (OSError, RuntimeError) as error:
+        raise SystemExit(str(error)) from None
+
+
+if __name__ == "__main__":
+    main()

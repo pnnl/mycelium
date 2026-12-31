@@ -27,6 +27,8 @@ from opal import llm_credentials
 
 _refusal_log = logging.getLogger(__name__)
 
+from opal.knowledge.knowledge_store import revised_text
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
@@ -239,10 +241,16 @@ def _create_unbudgeted_message(client, **request):
     """Stream one admitted request and return the SDK's accumulated message."""
     if isinstance(client, Anthropic) and "model" in request:
         request = {**request, "model": _api_model_id(request["model"])}
+    from opal.distributed.release_basis import observe_provider_request
+    observe_provider_request(request)
+    from opal.distributed.federation_readers import recheck_provider_inputs
+    from opal.knowledge.planning_report import check_provider
+    recheck_provider_inputs()
+    check_provider()
     try:
         return _send_message(client, request)
     except (AuthenticationError, PermissionDeniedError) as error:
-        raise _name_workspace_credential(error) from error
+        raise _name_workspace_credential(error) from None
 
 
 def _send_message(client, request: dict):
@@ -329,14 +337,17 @@ def _name_workspace_credential(error: AuthenticationError | PermissionDeniedErro
     """The provider's refusal, naming the workspace credential it refused; unchanged outside one.
 
     Keeps the SDK error class and response so callers that handle provider
-    errors by type or status code behave exactly as before.
+    errors by type or status code behave exactly as before. A provider message
+    that repeats the credential's value has it withheld (ADR-022), and the
+    caller raises this error without chaining the provider's original.
     """
     workspace_llm = _current_workspace_llm()
     if workspace_llm is None:
         return error
+    provider_message = error.message.replace(workspace_llm.secret, "[credential withheld]")
     message = (
         f"The provider refused the {workspace_llm.provider} credential {workspace_llm.credential!r} "
-        f"of workspace {workspace_llm.workspace_id!r} ({error.status_code}): {error.message}"
+        f"of workspace {workspace_llm.workspace_id!r} ({error.status_code}): {provider_message}"
     )
     return type(error)(message, response=error.response, body=error.body)
 
@@ -346,12 +357,10 @@ def _name_workspace_credential(error: AuthenticationError | PermissionDeniedErro
 # ---------------------------------------------------------------------------
 
 class LLMRefusalError(ValueError):
-    """Raised when Bedrock returns a message with no usable text block.
+    """Raised when Bedrock refuses a request or returns no usable text.
 
-    Two real-world shapes hit this path: ``stop_reason='refusal'`` with no
-    content and ``stop_reason='end_turn'`` with no usable text block. Carries
-    the raw stop reason and returned block types so eval-tier callers can emit
-    a structured diagnostic without parsing the exception message.
+    A refusal can include text. The stop reason and returned block types
+    let callers distinguish a refusal from an empty generation.
 
     Subclasses ``ValueError`` for backward compatibility: code that
     catches ``ValueError`` (notably the broad ``except Exception``
@@ -496,7 +505,7 @@ def _increment_api_call_counter() -> None:
 #
 # This is sprint accounting for OPAL's own server-side LLM spend: greeter,
 # background investigator, intent review, schema inference, pollination, and
-# the simulator/grader paths. It is process-global, NOT per-workspace — the
+# the evals/simulator/grader paths. It is process-global, NOT per-workspace — the
 # four messages.create sites carry no workspace_id, and a single campaign
 # server runs one workspace, so attribution beyond the process is out of scope
 # (see GitLab #84). It also cannot see the researchers' Claude Chat tokens,
@@ -676,6 +685,10 @@ def llm_call(
     parse_json: bool = False,
     reasoning_effort: str = "medium",
     max_output_tokens: int = MAX_MODEL_OUTPUT_TOKENS,
+    *,
+    model: str | None = None,
+    client: AnthropicBedrock | None = None,
+    log_prompt: bool = True,
 ) -> str | dict:
     """Call Bedrock with independent reasoning effort and output capacity."""
     caller = _get_caller_name()
@@ -684,11 +697,12 @@ def llm_call(
     prompt_logged = False
 
     try:
-        client = _get_client()
+        if client is None:
+            client = _get_client()
         call_started = time.monotonic()
         message = _create_message(
             client,
-            model=_BEDROCK_MODEL,
+            model=model or _BEDROCK_MODEL,
             max_tokens=max_output_tokens,
             system=sys_prompt,
             messages=[{"role": "user", "content": task_prompt}],
@@ -700,6 +714,7 @@ def llm_call(
             message.usage,
             reasoning_effort,
             caller,
+            model=model,
             duration_ms=duration_ms,
             max_output_tokens=max_output_tokens,
         )
@@ -714,7 +729,13 @@ def llm_call(
         text_blocks = [b for b in message.content if b.type == "text"]
         refusal = refusal_details(message)
         if refusal is not None:
-            log_refusal(caller, _BEDROCK_MODEL, refusal)
+            log_refusal(caller, model or _BEDROCK_MODEL, refusal)
+            raise LLMRefusalError(
+                stop_reason=message.stop_reason,
+                block_types=[b.type for b in message.content],
+                detail="Bedrock refused the request",
+                refusal=refusal,
+            )
         if not text_blocks:
             raise LLMRefusalError(
                 stop_reason=message.stop_reason,
@@ -722,14 +743,15 @@ def llm_call(
                 refusal=refusal,
             )
         content = text_blocks[0].text
-        if content is None:
+        if not isinstance(content, str) or not content.strip():
             raise LLMRefusalError(
                 stop_reason=message.stop_reason,
                 block_types=[b.type for b in message.content],
-                detail="LLM returned None content",
+                detail="LLM returned empty text",
             )
 
-        _log_prompt(caller, sys_prompt, task_prompt, content)
+        if log_prompt:
+            _log_prompt(caller, sys_prompt, task_prompt, content)
         prompt_logged = True
 
         content = content.replace('```json\n', '').replace('```', '').strip()
@@ -740,7 +762,7 @@ def llm_call(
         return content
 
     except Exception as e:
-        if _LOG_DIR and not prompt_logged:
+        if log_prompt and _LOG_DIR and not prompt_logged:
             _log_prompt(caller, sys_prompt, task_prompt, None, error=str(e))
         raise
 
@@ -1104,7 +1126,7 @@ _FINAL_SYNTHESIS_SYSTEM_SUFFIX = (
 
 _PERSISTENCE_CORRECTIVE_USER_MESSAGE = (
     "You ended the turn by saying you would record, persist, store, save, or "
-    "write something, but no store_write tool call has happened in this turn. "
+    "write something, but no store_write tool call has succeeded in this turn. "
     "Your next response replaces the answer you already drafted, so repeat its "
     "complete substantive answer and preserve every material value and caveat. "
     "If the artifact should be persisted, call store_write now with the best "
@@ -1146,6 +1168,16 @@ def _record_store_write(sink: list[dict], fn_args: dict, result: str) -> None:
     if fn_args.get("content"):
         record["content"] = fn_args.get("content")
     sink.append(record)
+
+
+def _is_staged_write(result: str) -> bool:
+    """Recognize a browser calculation's accepted write, which has no entry_id
+    because the run checks and publishes the staged report after the loop ends."""
+    try:
+        parsed = json.loads(result)
+    except (json.JSONDecodeError, ValueError, TypeError):
+        return False
+    return isinstance(parsed, dict) and parsed.get("status") == "staged"
 
 
 def _promises_persistence_without_store_write(
@@ -1306,8 +1338,11 @@ def _context_attribution_from_result(result: str) -> tuple[str, dict[str, str]] 
         return None
 
     metadata = entry.get("metadata")
-    summary = metadata.get("tldr") if isinstance(metadata, dict) else None
-    summary = summary or entry.get("content") or entry.get("entry_type") or "stored context"
+    metadata = metadata if isinstance(metadata, dict) else {}
+    # An author's revision comes before a tldr, which was written from the original wording.
+    revision = revised_text(str(entry.get("entry_type") or ""), metadata)
+    summary = (revision or metadata.get("tldr") or entry.get("content")
+               or entry.get("entry_type") or "stored context")
     bounded_summary = " ".join(str(summary).split())[:300]
     return str(context_id), {
         "source_user": source_user,
@@ -1785,7 +1820,6 @@ def _run_agent_iterations(
             result = tool_executor(fn_name, fn_args)
             duration_ms = int((datetime.now() - t0).total_seconds() * 1000)
             iteration_had_valid_tool = True
-            executed_tool_names.add(fn_name)
             if not _tool_result_is_error(result):
                 useful_tool_result_count += 1
             if fn_name == "store_write":
@@ -1795,6 +1829,10 @@ def _run_agent_iterations(
                 if attribution is not None:
                     context_id, details = attribution
                     resolved_context_attribution[context_id] = details
+            # A store_write that neither saved an entry nor staged a report
+            # cannot back a claim that something was recorded.
+            if fn_name != "store_write" or this_turn_store_writes or _is_staged_write(result):
+                executed_tool_names.add(fn_name)
 
             if verbose:
                 loggable = redact_image_bytes_for_log(result)

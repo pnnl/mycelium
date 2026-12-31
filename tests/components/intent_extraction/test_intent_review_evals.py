@@ -5,12 +5,15 @@ expected tags and content substrings, the right resolution kinds
 against the right prior entries, the expected number of merges and
 implicit intents, and at most one task_scope per session with the
 right source ('explicit' if it addresses a tagged statement,
-'inferred' if it addresses an implicit intent).
+'inferred' if it addresses an implicit intent), owned by the speaker,
+since no fixture asks for work for a colleague.
 
 How: eight hand-crafted fixtures, each carrying prior_open_statements
 to seed before the conversation, a transcript to replay via
 SessionManager.record_*_turn, and an expected dict of recall checks.
-Each fixture runs end-to-end through the real LLM; the grader counts
+Each fixture runs end-to-end through the real LLM, in a workspace whose
+project.yaml lists jeff, the speaker, and lummy, so the review is shown
+the team as in production; the grader counts
 the entries the apply step wrote and checks content for substring
 presence, not exact match. Because apply_review_result now preflights
 the parsed payload, these fixtures also prove that any emitted TaskScope
@@ -27,10 +30,12 @@ Cost: ~30s per fixture × 8 fixtures (full real-LLM run).
 from __future__ import annotations
 
 import pytest
+import yaml
 
 from opal.core_utils import llm_credentials_configured
 from opal.intent_review import review_user_intent
-from opal.knowledge_store import KnowledgeStore
+from opal.knowledge.knowledge_store import KnowledgeStore
+from opal.project_config import ProjectConfig
 from opal.session_integration import SessionManager
 
 
@@ -386,6 +391,13 @@ def _grade(
         )
 
 
+def _team_project(tmp_path) -> ProjectConfig:
+    """A project config whose team is jeff, the speaker, and his colleague lummy."""
+    users = {"jeff": {"role": "experimentalist"}, "lummy": {"role": "computational biologist"}}
+    (tmp_path / "project.yaml").write_text(yaml.safe_dump({"users": users}))
+    return ProjectConfig(str(tmp_path))
+
+
 # ---------------------------------------------------------------------------
 # The parametrized eval
 # ---------------------------------------------------------------------------
@@ -401,11 +413,13 @@ def test_fixture(fixture_name, tmp_path):
     declared — correct new-entry count and tags, expected content
     substrings present, correct resolution kinds against the right
     prior entries, correct merge metadata keys, correct task_scope
-    count and source. Any missing or wrong count, tag, kind, or
-    substring fails the test.
+    count and source, and no task_scope names a requester, because no
+    fixture asks for work for a colleague. Any missing or wrong count,
+    tag, kind, or substring fails the test.
     """
     fixture = FIXTURES[fixture_name]
     user_id = "jeff"
+    project_config = _team_project(tmp_path)
 
     store = KnowledgeStore(str(tmp_path / "knowledge_store.jsonl"))
     sessions_dir = tmp_path / "sessions"
@@ -435,6 +449,7 @@ def test_fixture(fixture_name, tmp_path):
         user_id=user_id,
         session_id=session_id,
         knowledge_store=store,
+        project_config=project_config,
     )
 
     new_entries = [store.get_entry(eid) for eid in result.new_statement_ids]
@@ -476,6 +491,9 @@ def test_fixture(fixture_name, tmp_path):
         payload = _json.loads(e.content)
         task_scopes.append(payload["scope"])
 
+    assert not [scope for scope in task_scopes if "requested_by" in scope], (
+        f"{fixture_name}: a task_scope was queued for a colleague: {task_scopes}"
+    )
     _grade(
         fixture_name=fixture_name,
         expected=fixture["expected"],

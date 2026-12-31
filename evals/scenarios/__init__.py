@@ -25,6 +25,10 @@ Workspace-snapshot layout:
       sessions/<user>/...     optional: pre-recorded session logs
       notebooks/...           optional: pre-existing investigation notebooks
       data/                   optional: data file symlinks if scenario uses them
+      sequence.yaml           optional: a sequence case's steps (evals/cycle_sequences)
+      withheld.yaml           optional: records kept out of the store until a step appends them
+      history.yaml            optional: a sequence case's starting history, which
+                              evals/cycle_sequences/seed.py writes the JSONL and sessions/ from
 """
 
 from __future__ import annotations
@@ -57,17 +61,24 @@ class LoadedScenario:
         return self.workspace_root / "sessions"
 
 
-def load_scenario_workspace(name: str, dest_root: Path) -> LoadedScenario:
+def load_scenario_workspace(
+    name: str,
+    dest_root: Path,
+    *,
+    scenarios_dir: Path = SCENARIOS_DIR,
+) -> LoadedScenario:
     """Copy scenario snapshot into dest_root/<name>/ and return a handle.
 
     Caller is responsible for dest_root being writable (typically pytest's
     tmp_path). The copy is one-shot: the scenario's committed JSONL becomes
     the *starting* state for the test, and the test mutates the copy freely.
+    scenarios_dir defaults to this directory; a gate test that owns a tiny
+    snapshot outside the eval corpus passes its own.
 
     Raises:
         ValueError: if no scenario with that name exists.
     """
-    src = SCENARIOS_DIR / name
+    src = Path(scenarios_dir) / name
     if not (src / "workspace.yaml").is_file():
         raise ValueError(
             f"Scenario {name!r} not found or missing workspace.yaml at {src}"
