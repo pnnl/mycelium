@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "biocyc": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "python",
+        "-m",
+        "ttym.mcp_server"
+      ],
+      "env": {}
+    }
+  }
+}

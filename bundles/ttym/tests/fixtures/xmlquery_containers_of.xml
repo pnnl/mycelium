@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-containers-of(ecoli~TRYPSYN-BPROTEIN)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-containers-of(ecoli~TRYPSYN-BPROTEIN)]</query>
+    <num_results>2</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Protein ID='ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <component-of>
+      <Protein resource='getxml?ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+    </component-of>
+    <component>
+      <Protein resource='getxml?ECOLI:TRYPSYN-BPROTEIN' orgid='ECOLI' frameid='TRYPSYN-BPROTEIN'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <synonym datatype='string'>TSase &amp;beta;2</synonym>
+    <synonym datatype='string'>B protein</synonym>
+    <synonym datatype='string'>&amp;beta;&lt;sub&gt;2&lt;/sub&gt; protein</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-3701' orgid='ECOLI' frameid='ENZRXN0-3701' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:RXN0-2382' orgid='ECOLI' frameid='RXN0-2382'/>
+        </reaction>
+        <common-name datatype='string'>tryptophan synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>tryptophan synthase, &amp;beta; subunit dimer</common-name>
+  </Protein>
+  <Protein ID='ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <component>
+      <Protein resource='getxml?ECOLI:TRYPSYN-APROTEIN' orgid='ECOLI' frameid='TRYPSYN-APROTEIN'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <component>
+      <Protein resource='#ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401'/>
+      <coefficient datatype='integer'>1</coefficient>
+    </component>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:TRYPSYN-ENZRXN' orgid='ECOLI' frameid='TRYPSYN-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:TRYPSYN-RXN' orgid='ECOLI' frameid='TRYPSYN-RXN'/>
+        </reaction>
+        <synonym datatype='string'>tryptophan desmolase</synonym>
+        <synonym datatype='string'>tryptophan synthetase</synonym>
+        <common-name datatype='string'>tryptophan synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+  </Protein>
+</ptools-xml>

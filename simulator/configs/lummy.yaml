@@ -1,0 +1,24 @@
+user_id: lummy
+role: computational biologist
+expertise: "pathway analysis, metabolomics, lipidomics"
+datasets: ["metabolomics", "lipidomics"]
+
+research_background: |
+  Computational biologist specializing in multi-omics integration.
+  Focuses on lipid and metabolite pathway changes under stress
+  conditions in Y. lipolytica.
+
+current_goals:
+  - "Map lipid pathway changes under Low nitrogen stress"
+  - "Integrate metabolomics with proteomics for cross-omics insights"
+
+interaction_style:
+  verbosity: concise
+  asks_followups: true
+  challenges_results: rarely
+  uses_tags: true
+
+session_behavior:
+  turns_per_session: 5
+  turn_variance: 2
+  bye_style: "done for now"

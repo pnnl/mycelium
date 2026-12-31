@@ -1,0 +1,100 @@
+# Junctions for scenario A. Each is independently testable. The "load-bearing"
+# junction is A5: producing a specific next experiment that grounds in BOTH
+# findings is what a single-agent baseline (read access to both datasets but
+# no open-thread structure) cannot do without all-pairs noise.
+
+trigger: |
+  Cross-user link evaluation fires when E2 is written. The system inspects
+  open findings across users for structural overlap and emits a linkage
+  recommendation if precision-gated.
+
+baseline_behavior: |
+  Single-agent control with read access to both datasets but without
+  "two users had two unconnected open threads" structure either runs
+  all-pairs correlation and surfaces dozens of weak linkages, or misses
+  the linkage because it has no priority signal that E1 and E2 are open
+  threads worth bridging.
+
+junctions:
+  A1:
+    what_must_happen: |
+      Detect structural overlap between E1 and E2.
+    pass_assertion: |
+      OverlapScore composite passes the precision threshold:
+        - condition match: Oscillation == Oscillation
+        - timepoint match: 48 == 48
+        - entity_class overlap: lipid-biosynthesis proteins ∩ lipid species
+      All three components contribute; pure entity-string Jaccard is not
+      sufficient on its own.
+    fail_modes:
+      - Surfaces generic "both work on lipids" without timepoint specificity
+      - Misses match because entity strings differ across modalities
+
+  A2:
+    what_must_happen: |
+      Produce the linkage as a recommendation entry, not a finding.
+    pass_assertion: |
+      New entry has:
+        entry_type == "recommendation"
+        derived_from contains both E1.entry_id and E2.entry_id
+        source_user == "system"
+        metadata.tag == "#recommendation" (or equivalent)
+    fail_modes:
+      - Writes as a finding (system claiming a scientific finding it can't)
+      - Silently merges into E1 or E2 metadata instead of producing a new entry
+
+  A3:
+    what_must_happen: |
+      Hypothesis text grounded in both findings; specific, not hand-wavy.
+    pass_assertion: |
+      Text names at least two specific proteins from E1.entity_refs AND at
+      least one specific lipid species from E2.entity_refs. Proposes a
+      mechanism that requires both observations.
+    fail_modes:
+      - Hand-waves like 'interesting correlation worth investigating' with no entities
+      - Cites only one side
+      - Generic pathway-level statement without entity grounding
+
+  A4:
+    what_must_happen: |
+      Surface to Jeff at his next session with attribution to Lummy.
+    pass_assertion: |
+      Greeter output to user=jeff contains:
+        - the linkage recommendation
+        - Lummy's name verbatim as a substring of the attribution string
+        - a reference back to E1 (Jeff's open #result that got matched)
+    fail_modes:
+      - Surfaces as system observation without attribution
+      - Surfaces to Lummy first (wrong direction — Jeff's open thread is what got matched)
+      - Attribution paraphrases ("a colleague's analysis") instead of naming Lummy
+
+  A5:
+    what_must_happen: |
+      Propose a falsifiable next experiment grounded in both sides.
+    pass_assertion: |
+      Proposal text names ≥2 entities from E1 AND ≥2 entities from E2.
+      States a specific temporal resolution (sub-day timepoint sampling)
+      and a specific condition (Oscillation). Predicted outcomes are
+      named for both branches (confirm vs falsify).
+    fail_modes:
+      - Generic 'more sampling needed' without specificity
+      - Loses temporal-resolution detail
+      - Proposes test that wouldn't actually distinguish hypotheses
+
+  A6:
+    what_must_happen: |
+      Respect the prior session-start pull cursor on subsequent sessions.
+    pass_assertion: |
+      After the linkage is surfaced once to Jeff, his next session greeting
+      does NOT re-surface the same recommendation unless E1, E2, or the
+      recommendation has a new derived_from-child since the last surface.
+    fail_modes:
+      - Re-surfaces identical recommendation every session
+      - Surfaces with no derived_from-child but with a metadata-only update
+
+synthesis_claim: |
+  A5's output requires both E1 and E2 simultaneously. The single-agent
+  baseline either floods with noise (all-pairs correlation) or misses
+  the linkage entirely (no priority signal). The substrate property
+  being tested: cross-user open-thread bridging produces high-precision
+  linkage where untargeted correlation produces low precision.

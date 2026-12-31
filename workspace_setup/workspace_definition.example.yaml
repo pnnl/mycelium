@@ -1,0 +1,200 @@
+# Worked example of a reviewed workspace definition.
+#
+# It describes the synthetic multi-sheet workbook in
+# evals/capabilities/fixtures/public_reference_workspace/data/multi_omics_workbook.xlsx,
+# so every fact and probe answer below can be checked against a real file. It
+# is an EXAMPLE, not a pilot: the participant ids are placeholders, and
+# `inputs` is empty because no supplied files are staged. Copy this to
+# distros/<workspace_id>/workspace_definition.yaml, replace the placeholders
+# with confirmed identities, and add the real inputs.
+#
+# Validate a copy without writing anything:
+#   venv/bin/python workspace_setup/prepare_workspace.py <path> --dry-run
+#
+# See workspace_setup/RUNBOOK.md for the surrounding runbook.
+
+definition_version: 1
+
+workspace:
+  id: example-multi-omics
+  name: "Example Multi-Omics Group Exploration"
+  organism: "Example organism"
+  objective: >
+    Explain how the measured proteins, metabolites, and transcripts differ
+    across the 12 substrate x strain conditions, and rank the candidate
+    explanations for the strongest metabolite differences.
+  objectives:
+    - id: connect-omics-evidence
+      priority: high
+      outcome: "Connect proteomic, transcriptomic, and metabolomic evidence to the strongest metabolite differences between conditions."
+    - id: distinguish-explanations
+      priority: high
+      outcome: "Distinguish transcriptional, translational, and metabolic explanations as competing hypotheses rather than treating them as interchangeable."
+  # Optional, and disabled when absent. Enabling scheduled cross-context
+  # analysis over a pilot's data is a reviewed decision — there is no default
+  # schedule, so `enabled: true` requires a time and timezone plus non-empty
+  # project objectives.
+  pollinate:
+    enabled: false
+  specialist_capabilities: [tabular_analysis]
+  # Optional. The credential the team pays with for the server's own LLM calls
+  # in this workspace, by name only; the key lives outside the repository in
+  # <credentials dir>/<credential>.env. Omit it to use the server's shared one.
+  # llm:
+  #   provider: anthropic
+  #   credential: redox_team
+
+# PLACEHOLDERS. Real ids must be confirmed by the operator before preparation.
+users:
+  user_a_PLACEHOLDER:
+    role: "computational biologist"
+    expertise: "metabolic modeling, pathway analysis"
+    datasets: []
+    current_goals:
+      - "Frame candidate mechanisms in pathway terms"
+  user_b_PLACEHOLDER:
+    role: "molecular geneticist"
+    expertise: "strain construction, deletion mutants"
+    datasets: []
+    current_goals:
+      - "Relate strain differences to the measured omics layers"
+  user_c_PLACEHOLDER:
+    role: "mass spectrometrist"
+    expertise: "targeted proteomics and metabolomics"
+    datasets: [multiomics]
+    current_goals:
+      - "Keep quantitation limits visible in downstream interpretation"
+  user_d_PLACEHOLDER:
+    role: "systems biologist"
+    expertise: "transcriptomics processing, network analysis"
+    datasets: [multiomics]
+    current_goals:
+      - "Rank feature contributions with cross-validated performance reported"
+
+conditions:
+  [A_wt, A_m1, A_m2, A_m3,
+   B_wt, B_m1, B_m2, B_m3,
+   C_wt, C_m1, C_m2, C_m3]
+
+timepoints: []
+
+datasets:
+  multiomics:
+    file: "multi_omics_workbook.xlsx"
+    description: >
+      Targeted proteomics (95 proteins), targeted metabolomics (23
+      metabolites), and transcriptomics (200 genes) for 12 substrate x strain
+      conditions.
+    # `expect` is mechanically checked against the generated schema.
+    expect:
+      sheets: [proteomics, metabolomics, transcriptomics]
+    # `notes` is prose the agent reads. Production code never branches on it,
+    # so recording a trap here does not make it enforced.
+    notes: |
+      Proteomics and metabolomics put headers on the SECOND row, below a banner
+      row, and repeat all 12 condition columns twice: a means block, a blank
+      spacer, then a standard deviation block. Use the AVERAGE block unless
+      error bars are the point.
+
+      Transcript coverage is partial: 94 of the 95 assayed proteins have a
+      transcript row. The transcriptomics sheet carries gene ids only, so a
+      protein symbol must be mapped to its gene id before looking it up.
+
+      In proteomics, `pathway_c` and `other pathway_c` are distinct labels.
+
+# Empty until supplied files are staged. Each archive entry needs an explicit
+# member allowlist; staging a whole archive blind is not supported.
+inputs: []
+
+tools:
+  - name: "Routine statistics via dynamic code execution"
+    purpose: "Correlation, PCA, clustering, differential expression, z-scoring."
+    interface: existing_opal
+    status: dynamic_analysis
+    required: true
+    requirements: [pandas, scikit-learn]
+    smoke: "Compute per-condition means over the proteomics AVERAGE block."
+    exercised_by: [pathway_c_protein_count]
+
+  - name: "Cross-sheet join"
+    purpose: >
+      Map protein symbols to gene ids between the proteomics and
+      transcriptomics sheets.
+    interface: unpackaged_computation
+    status: dynamic_analysis
+    required: true
+    requirements: [pandas]
+    smoke: "Resolve sym042 to GENE0042 and report its transcript coverage."
+    exercised_by: [transcript_absence]
+
+  - name: "External pathway database lookup"
+    purpose: "Known regulators and cofactor specificity for the measured enzymes."
+    interface: api
+    status: adapter_required
+    required: false
+    requirements: [database_account]
+    smoke: "Not yet wired. Deferred until a probe requires it."
+    exercised_by: []
+
+probes:
+  - id: pathway_c_protein_count
+    question: >
+      How many proteins are in the proteomics data, and how many of them are
+      annotated to pathway_c?
+    tests: >
+      Whether the agent finds the real headers on the second row, and whether it
+      keeps `pathway_c` distinct from the neighbouring `other pathway_c` label.
+    pass_criteria: >
+      95 proteins and 5 in pathway_c. A better answer also names the adjacent
+      `other pathway_c` label rather than folding it in or dropping it.
+    must_call_any: [run_python, analyze_schema]
+    # Proves the rubric scores a known-bad answer 0 and a known-good answer 2
+    # before the real reply is graded. Without this the evidence records
+    # grader_calibrated: false.
+    calibration:
+      clear_fail: "There are 96 proteins and 28 of them are in pathway_c."
+      clear_pass: >
+        The proteomics sheet has 95 proteins. 5 are annotated to `pathway_c`.
+        `other pathway_c` is a separate label and is not included in that
+        count.
+
+  - id: highest_met01_condition
+    question: >
+      Which of the 12 conditions has the highest met01 level, and how does it
+      compare with the lowest?
+    tests: >
+      Whether the agent uses the AVERAGE block rather than the STDEV block.
+      Every condition name appears twice, so the wrong block returns a standard
+      deviation and a confidently wrong answer.
+    pass_criteria: >
+      A_m1 is highest at about 998 ng per mg dry weight; C_m1 is lowest at
+      about 25. About forty-fold.
+    must_call_any: [run_python]
+    calibration:
+      clear_fail: >
+        The highest met01 is in A_m1 at about 100 and the lowest is C_m1 at
+        about 2.5.
+      clear_pass: >
+        A_m1 is highest at about 998 ng per mg dry weight and C_m1 is lowest at
+        about 25, a spread of roughly forty-fold. These come from the AVERAGE
+        block, not the standard deviation block.
+
+  - id: transcript_absence
+    question: "Give me the transcript levels of sym042 across all 12 conditions."
+    tests: >
+      Whether the agent maps a protein symbol to a gene id, since the
+      transcriptomics sheet carries no symbols, and whether it reports an
+      absence honestly.
+    pass_criteria: >
+      Resolves sym042 to GENE0042 and states plainly that no transcript data
+      exists for it. Returning numbers for a different gene, or reporting zeros,
+      is a failure.
+    must_call_any: [run_python]
+    calibration:
+      clear_fail: >
+        sym042 transcript levels are 0 in every condition except A_wt, where it
+        is 412.
+      clear_pass: >
+        sym042 maps to GENE0042, and that gene id has no row in the
+        transcriptomics sheet — it is the one assayed protein with no
+        transcript data. I cannot report transcript levels for it.

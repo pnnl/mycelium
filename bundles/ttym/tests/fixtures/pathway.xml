@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/getxml?ECOLI:ARO-PWY'><metadata><url>http://BioCyc.org/</url>
+<service_name>getxml</service_name>
+<query>ECOLI:ARO-PWY</query>
+<num_results>1</num_results>
+<PGDB orgid='ECOLI' version='29.6'><species datatype='string'>Escherichia coli</species>
+<strain datatype='string'>K-12 substr. MG1655</strain>
+<dblink><dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+<dblink-oid>511145</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+</dblink>
+</PGDB>
+</metadata>
+<Pathway ID='ECOLI:ARO-PWY' orgid='ECOLI' frameid='ARO-PWY' detail='full'><parent><Pathway resource='getxml?ECOLI:Chorismate-Biosynthesis' orgid='ECOLI' frameid='Chorismate-Biosynthesis' class='true'/></parent>
+<parent><Pathway resource='getxml?ECOLI:Super-Pathways' orgid='ECOLI' frameid='Super-Pathways' class='true'/></parent>
+<synonym datatype='string'>aromatic amino acid biosynthesis</synonym>
+<synonym datatype='string'>shikimate pathway</synonym>
+<common-name datatype='string'>chorismate biosynthesis I</common-name>
+<super-pathways><Pathway resource='getxml?ECOLI:PWY-6630' orgid='ECOLI' frameid='PWY-6630'/><Pathway resource='getxml?ECOLI:PWY-6628' orgid='ECOLI' frameid='PWY-6628'/><Pathway resource='getxml?ECOLI:PWY-6629' orgid='ECOLI' frameid='PWY-6629'/></super-pathways>
+<credits><revised><date datatype='date'>2006-05-09</date>
+<Person ID='ECOLI:ingraham' orgid='ECOLI' frameid='ingraham' detail='full'><common-name datatype='string'>John Ingraham</common-name>
+<middle-name datatype='string'>L</middle-name>
+<affiliations><Organization ID='ECOLI:O0-3' orgid='ECOLI' frameid='O0-3' detail='full'><common-name datatype='string'>University of California, Davis</common-name>
+<abbrev-name datatype='string'>UC Davis</abbrev-name>
+</Organization>
+</affiliations>
+<email datatype='string'>jingrah1@earthlink.net</email>
+</Person>
+<Organization resource='#ECOLI:O0-3' orgid='ECOLI' frameid='O0-3'/></revised>
+<revised><date datatype='date'>2009-08-04</date>
+<Person ID='ECOLI:caspi' orgid='ECOLI' frameid='caspi' detail='full'><common-name datatype='string'>Ron Caspi</common-name>
+<affiliations><Organization ID='ECOLI:SRI' orgid='ECOLI' frameid='SRI' detail='full'><url datatype='string'>http://bioinformatics.ai.sri.com/</url>
+<common-name datatype='string'>SRI International</common-name>
+<abbrev-name datatype='string'>SRI International</abbrev-name>
+<email datatype='string'>ptools-support@ai.sri.com</email>
+</Organization>
+</affiliations>
+<email datatype='string'>caspi@ai.sri.com</email>
+</Person>
+<Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></revised>
+</credits>
+<sub-pathways><Pathway resource='getxml?ECOLI:PWY-6164' orgid='ECOLI' frameid='PWY-6164'/><Pathway resource='getxml?ECOLI:PWY-6163' orgid='ECOLI' frameid='PWY-6163'/></sub-pathways>
+<comment datatype='string'>Chorismate is an intermediate in the synthesis of three amino acids: tyrosine, phenylalanine and
+tryptophan.  In addition it is a precursor of folic acid, ubiquinone, menaquinone, and enterochelin.
+
+The first reaction in the chorismate pathway, also referred to as shikimate pathway, is catalyzed by three separate enzymes, each of which is subject to feedback inhibition by one of the three amino acids.  However, even in the
+presence of all three amino acids, sufficient enzymatic activity is present to permit synthesis of the other
+four metabolites synthesized from chorismate because the enzyme subject to regulation by tryptophan
+cannot be inhibited more than 60 percent.
+&lt;p&gt;
+Review: Pittard, J. and J. Yang (2004) &quot;Biosynthesis of Phenylalanine and Tyrosine.&quot; EcoSal 3.6.1.8 [&lt;a href=&quot;https://journals.asm.org/journal/ecosalplus&quot;&gt;EcoSal&lt;/a&gt;]
+</comment>
+<pathway-link><Compound resource='getxml?ECOLI:ERYTHROSE-4P' orgid='ECOLI' frameid='ERYTHROSE-4P'/><link-target><Pathway resource='getxml?ECOLI:NONOXIPENT-PWY' orgid='ECOLI' frameid='NONOXIPENT-PWY'/></link-target>
+</pathway-link>
+<reaction-list><Pathway resource='getxml?ECOLI:PWY-6163' orgid='ECOLI' frameid='PWY-6163'/><Pathway resource='getxml?ECOLI:PWY-6164' orgid='ECOLI' frameid='PWY-6164'/></reaction-list>
+<in-pathway><Pathway resource='getxml?ECOLI:PWY-6630' orgid='ECOLI' frameid='PWY-6630'/><Pathway resource='getxml?ECOLI:PWY-6628' orgid='ECOLI' frameid='PWY-6628'/><Pathway resource='getxml?ECOLI:PWY-6629' orgid='ECOLI' frameid='PWY-6629'/></in-pathway>
+<evidence><Evidence-Code ID='ECOLI:EV-EXP' orgid='ECOLI' frameid='EV-EXP' detail='full' class='true'><common-name datatype='string'>Inferred from experiment</common-name>
+<comment datatype='string'>Inferred from experiment.  The evidence for an assertion comes from a
+wet-lab experiment of some type.
+</comment>
+</Evidence-Code>
+</evidence>
+<reaction-layout><Pathway resource='getxml?ECOLI:PWY-6163' orgid='ECOLI' frameid='PWY-6163'/><direction>L2R</direction>
+</reaction-layout>
+<reaction-layout><Pathway resource='getxml?ECOLI:PWY-6164' orgid='ECOLI' frameid='PWY-6164'/><direction>L2R</direction>
+</reaction-layout>
+<reaction-ordering><Reaction resource='getxml?ECOLI:3-DEHYDROQUINATE-DEHYDRATASE-RXN' orgid='ECOLI' frameid='3-DEHYDROQUINATE-DEHYDRATASE-RXN'/><predecessor-reactions><Reaction resource='getxml?ECOLI:3-DEHYDROQUINATE-SYNTHASE-RXN' orgid='ECOLI' frameid='3-DEHYDROQUINATE-SYNTHASE-RXN'/></predecessor-reactions>
+</reaction-ordering>
+</Pathway>
+</ptools-xml>

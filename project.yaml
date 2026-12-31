@@ -1,0 +1,50 @@
+# Server-wide OPAL configuration.
+#
+# Workspace settings (users, datasets, objectives, capabilities, Pollinate
+# schedule) belong in distros/<workspace_id>/project.yaml. This file holds the
+# settings shared by the whole server, and is the fallback config for a
+# workspace that has no distro of its own.
+project:
+  name: "OPAL server"
+  hub_id: "local"
+  description: >
+    Default configuration for workspaces without their own distro.
+  objectives: []
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "./store"
+
+auth:
+  # Bedrock only (the default provider): true means every LLM call requires
+  # AWS_BEARER_TOKEN_BEDROCK and never falls back to an AWS SSO profile. It
+  # does not control who can reach the server, and is ignored when
+  # OPAL_LLM_PROVIDER=anthropic.
+  require_bearer_token: true
+  # true means no workspace may use the server's shared credential: a
+  # workspace whose project.yaml names no llm credential fails its LLM calls
+  # instead (ADR-022). false keeps the shared credential for those workspaces.
+  # Development and setup tools (simulated sessions, acceptance probes,
+  # investigate.py, ask.py) use the shared credential either way.
+  require_workspace_credential: false
+
+capabilities:
+  # tabular_analysis is domain-neutral (PCA, differential, enrichment on any
+  # table), so investigations in a workspace without a distro can still use
+  # it. Domain packs (pathway_graph, biocyc, ...) belong in a distro.
+  specialist: [tabular_analysis]
+
+background_worker:
+  enabled: true
+  # Server-wide Pollinate switch. Pollinate also needs pollinate.enabled: true
+  # in the workspace's own project.yaml, and every workspace starts off, so
+  # this runs nothing until one opts in. false stops it in every workspace.
+  pollinate_enabled: true
+
+pollinate:
+  enabled: false
+
+users: {}
+
+datasets: {}

@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""CLI: generate a schema for a data file via opal.data_sensemaker.
+
+Usage:
+    scripts/sensemake <file_path> [--out <schema_dir>] [--full]
+
+Prints a summary to stdout. Writes schema JSON to:
+    <schema_dir>/schema__<stem>.json   (default: same dir as input file)
+
+LLM-driven. Requires credentials for the configured provider: ANTHROPIC_API_KEY
+with OPAL_LLM_PROVIDER=anthropic, or Bedrock credentials.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+# Run from repo root without installing.
+_SRC = Path(__file__).resolve().parent.parent / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+from opal.data_sensemaker import ingest_file
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(
+        description="Generate a schema (column roles + experimental design) for a data file.",
+    )
+    p.add_argument("file_path", help="Path to CSV or XLSX file (relative or absolute).")
+    p.add_argument(
+        "--out",
+        default=None,
+        help="Directory to write schema JSON. Defaults to same dir as input file.",
+    )
+    p.add_argument(
+        "--full",
+        action="store_true",
+        help="Print the full schema JSON to stdout instead of a summary.",
+    )
+    args = p.parse_args()
+
+    if not Path(args.file_path).exists():
+        print(f"error: file not found: {args.file_path}", file=sys.stderr)
+        return 2
+
+    schema = ingest_file(args.file_path, data_dir=args.out)
+
+    if args.full:
+        print(json.dumps(schema, indent=2))
+        return 0
+
+    print()
+    print(f"schema:       {schema.get('schema_path')}")
+    print(f"file:         {schema.get('file')}")
+    print(f"file_type:    {schema.get('file_type')}")
+    print(f"confirmed:    {schema.get('confirmed', False)}")
+
+    for sheet in schema.get("sheets", []):
+        print()
+        print(f"sheet [{sheet.get('sheet')}]  status={sheet.get('status')}")
+        if sheet.get("status") != "ok":
+            continue
+        print(f"  data_type:          {sheet.get('data_type')}")
+        print(f"  feature_id_column:  {sheet.get('feature_id_column')}")
+        print(f"  n_features:         {sheet.get('n_features')}")
+        print(f"  n_samples:          {sheet.get('n_samples')}")
+        print(f"  conditions:         {sheet.get('conditions')}")
+        print(f"  timepoints:         {sheet.get('timepoints')}")
+        ann = sheet.get("annotation_columns", [])
+        print(f"  annotation_columns: {len(ann)}  ({', '.join(ann[:6])}{'...' if len(ann) > 6 else ''})")
+        roles = sheet.get("columns", {})
+        if roles:
+            counts: dict[str, int] = {}
+            for col, info in roles.items():
+                r = (info or {}).get("role", "?")
+                counts[r] = counts.get(r, 0) + 1
+            print(f"  role counts:        {dict(sorted(counts.items()))}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

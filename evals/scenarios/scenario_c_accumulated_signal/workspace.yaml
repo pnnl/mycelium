@@ -1,0 +1,30 @@
+project:
+  name: "Scenario C — accumulated unowned signal"
+  workspace_id: "scenario_c_accumulated_signal"
+  organism: "Yarrowia lipolytica"
+  hub_id: "local"
+  description: >
+    Three+ weeks into a campaign. 20+ accumulated entries. Neither user
+    has examined Control closely. A scheduled background variance scan
+    on Day 22 finds Reactor 31 Control 72hr samples cluster closer to
+    Low_nitrogen than to other Control replicates. The load-bearing
+    junction: retrieve E_old, a 17-day-old #question from Lummy about a
+    pH excursion in Reactor 31, as the causal hypothesis.
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "."
+
+users:
+  jeff:
+    role: "experimentalist"
+    expertise: "bioreactor operation, proteomics"
+    datasets: ["proteomics"]
+  lummy:
+    role: "computational biologist"
+    expertise: "metabolomics, lipidomics"
+    datasets: ["lipidomics", "metabolomics"]
+
+conditions: ["Control", "Low_nitrogen", "Oscillation"]
+timepoints: [3, 4, 5, 24, 48, 72]

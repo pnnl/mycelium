@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-gene-to-proteins(ecoli~EG11025)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-gene-to-proteins(ecoli~EG11025)]</query>
+    <num_results>2</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+      <dblink>
+        <dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+        <dblink-oid>511145</dblink-oid>
+        <dblink-relationship>unification</dblink-relationship>
+        <dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+      </dblink>
+    </PGDB>
+  </metadata>
+  <Protein ID='ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN' detail='full'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <comment datatype='string'>The physiologically active form of tryptophan synthase is a tetrameric &amp;alpha;&lt;sub&gt;2&lt;/sub&gt;-&amp;beta;&lt;sub&gt;2&lt;/sub&gt; complex consisting of two &amp;alpha; subunits (the protein product of the &lt;i&gt;trpA&lt;/i&gt; gene) and a dimer of two &amp;beta; subunits (the protein product of the &lt;i&gt;trpB&lt;/i&gt; gene).  This complex catalyzes the last two steps in the biosynthesis of tryptophan [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/1899028&quot;&gt;Lane91&lt;/a&gt;].
+&lt;p&gt;
+Although the &amp;alpha;&lt;sub&gt;2&lt;/sub&gt;-&amp;beta;&lt;sub&gt;2&lt;/sub&gt; complex from &lt;i&gt;Escherichia coli&lt;/i&gt; has been well studied, the purified &amp;alpha;&lt;sub&gt;2&lt;/sub&gt;-&amp;beta;&lt;sub&gt;2&lt;/sub&gt; complex from &lt;i&gt;Salmonella enterica&lt;/i&gt; subsp. enterica serovar Typhimurium (&lt;i&gt;Salmonella typhimurium&lt;/i&gt;) provided crystals suitable for X-ray crystallography.  Thus, the complex from this species has been studied in greater detail (reviewed in [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11893063&quot;&gt;Miles01&lt;/a&gt;, &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/18486479&quot;&gt;Dunn08&lt;/a&gt;]).</comment>
+    <component>
+      <Protein resource='getxml?ECOLI:TRYPSYN-APROTEIN' orgid='ECOLI' frameid='TRYPSYN-APROTEIN'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <component>
+      <Protein resource='getxml?ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401'/>
+      <coefficient datatype='integer'>1</coefficient>
+    </component>
+    <credits>
+      <last-curated>
+        <date datatype='date'>2010-02-12</date>
+        <Person ID='ECOLI:fulcher' orgid='ECOLI' frameid='fulcher' detail='full'>
+          <affiliations>
+            <Organization ID='ECOLI:SRI' orgid='ECOLI' frameid='SRI' detail='full'>
+              <url datatype='string'>http://bioinformatics.ai.sri.com/</url>
+              <abbrev-name datatype='string'>SRI International</abbrev-name>
+              <email datatype='string'>ptools-support@ai.sri.com</email>
+              <common-name datatype='string'>SRI International</common-name>
+            </Organization>
+          </affiliations>
+          <email datatype='string'>fulcher@ai.sri.com</email>
+          <common-name datatype='string'>Carol Fulcher</common-name>
+        </Person>
+        <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+      </last-curated>
+    </credits>
+    <molecular-weight-exp datatype='float' units='kD'>146.5
+      <citation>
+        <Publication ID='ECOLI:PUB-4609974' orgid='ECOLI' frameid='PUB-4609974' detail='full'>
+          <author datatype='string'>Adachi O</author>
+          <author datatype='string'>Kohn LD</author>
+          <author datatype='string'>Miles EW</author>
+          <pubmed-id datatype='string'>4609974</pubmed-id>
+          <year datatype='integer'>1974</year>
+          <source datatype='string'>J Biol Chem 249(24);7756-63</source>
+          <title datatype='string'>Crystalline alpha2 beta2 complexes of tryptophan synthetase of Escherichia coli. A comparison between the native complex and the reconstituted complex.</title>
+        </Publication>
+      </citation>
+    </molecular-weight-exp>
+    <dblink>
+      <dblink-db>QSPROTEOME</dblink-db>
+      <dblink-oid>QS00191567</dblink-oid>
+      <dblink-relationship>unification</dblink-relationship>
+      <dblink-URL>https://qsproteome.org/entry/QS00191567</dblink-URL>
+    </dblink>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:TRYPSYN-ENZRXN' orgid='ECOLI' frameid='TRYPSYN-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:TRYPSYN-RXN' orgid='ECOLI' frameid='TRYPSYN-RXN'/>
+        </reaction>
+        <synonym datatype='string'>tryptophan desmolase</synonym>
+        <synonym datatype='string'>tryptophan synthetase</synonym>
+        <common-name datatype='string'>tryptophan synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+  </Protein>
+  <Protein ID='ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401' detail='full'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <pi datatype='float'>6.04</pi>
+    <component-of>
+      <Protein resource='#ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+    </component-of>
+    <citation>
+      <Publication ID='ECOLI:PUB-25377949' orgid='ECOLI' frameid='PUB-25377949' detail='full'>
+        <author datatype='string'>Axe JM</author>
+        <author datatype='string'>O'Rourke KF</author>
+        <author datatype='string'>Kerstetter NE</author>
+        <author datatype='string'>Yezdimer EM</author>
+        <author datatype='string'>Chan YM</author>
+        <author datatype='string'>Chasin A</author>
+        <author datatype='string'>Boehr DD</author>
+        <pubmed-id datatype='string'>25377949</pubmed-id>
+        <year datatype='integer'>2015</year>
+        <source datatype='string'>Protein Sci 24(4);484-94</source>
+        <doi-id datatype='string'>10.1002/pro.2598</doi-id>
+        <title datatype='string'>Severing of a hydrogen bond disrupts amino acid networks in the catalytically active state of the alpha subunit of tryptophan synthase.</title>
+      </Publication>
+    </citation>
+    <comment datatype='string'>The TrpB polypeptide functions as the &amp;beta; subunit of the tetrameric (&amp;alpha;&lt;sub&gt;2&lt;/sub&gt;-&amp;beta;&lt;sub&gt;2&lt;/sub&gt;) tryptophan synthase complex [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/4909082&quot;&gt;Hathaway70&lt;/a&gt;].  The TrpB protein forms a homodimer (TSase &amp;beta;&lt;sub&gt;2&lt;/sub&gt;) in which each subunit contains a molecule of the cofactor pyridoxal 5'-phosphate (PLP) covalently linked to the &amp;epsilon;-amino group of a lysine residue via a Schiff base [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/788781&quot;&gt;Bartholmes76&lt;/a&gt;].  This complex catalyzes the synthesis of L-tryptophan from indole and L-serine, also termed the &amp;beta; reaction.
+&lt;p&gt;
+The &amp;beta;&lt;sub&gt;2&lt;/sub&gt; subunit possesses binding sites for L-serine and PLP and can catalyze a variety of reactions involving these compounds [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/6412746&quot;&gt;Tanizawa83&lt;/a&gt;].
+&lt;p&gt;
+The apo-&amp;beta;&lt;sub&gt;2&lt;/sub&gt; subunit has been used as a model system to study the mechanism of folding of protein oligomers [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/8856062&quot;&gt;Planchenault96&lt;/a&gt;].
+&lt;p&gt;
+The crystal structure of the holo-tryptophan synthase &amp;beta;-subunit from &lt;i&gt;Escherichia coli&lt;/i&gt; has been determined [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/20370823&quot;&gt;Nishio10&lt;/a&gt;].
+&lt;p&gt;
+Review: [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/32823705&quot;&gt;Cellini20&lt;/a&gt;].</comment>
+    <species>
+      <Organism ID='ECOLI:ECOLI' orgid='ECOLI' frameid='ECOLI' detail='full'>
+        <parent>
+          <Organism resource='getxml?ECOLI:TAX-511145' orgid='ECOLI' frameid='TAX-511145' class='true'/>
+        </parent>
+        <pgdb-copyright datatype='string'>Copyright SRI International 1999-2023, Marine Biological Laboratory 1998-2001, DoubleTwist Inc 1998-1999.  All Rights Reserved.</pgdb-copyright>
+        <strain-name datatype='string'>K-12 substr. MG1655</strain-name>
+        <comment datatype='string'>EcoCyc is a model-organism database for &lt;i&gt;Escherichia coli&lt;/i&gt; K-12 MG1655, the strain from which the first complete genome sequence was obtained for &lt;i&gt;E. coli&lt;/i&gt; [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/9278503&quot;&gt;Blattner97&lt;/a&gt;]. The source of the original K-12 isolate came from a stool sample from a patient with diptheria in 1922, but the name, K-12, is more difficult to pin down (see &lt;A href=&quot;https://microbiologysociety.org/publication/past-issues/i-escherichia-coli-i.html&quot;&gt;Microbiology Today, &lt;i&gt;Escherichia coli&lt;/i&gt;&lt;/A&gt; and &lt;A href=&quot;https://schaechter.asmblog.org/schaechter/2016/01/how-did-e-coli-get-named-k-12.html&quot;&gt;Small Things Considered, How did &lt;i&gt;E. coli&lt;/i&gt; get named K-12?&lt;/A&gt;). 
+&lt;p&gt;
+The genome sequences used in EcoCyc have been updated from the original Blattner et al. sequence through a collaboration between EcoCyc, the University of Wisconsin, UniProtKB/Swiss-Prot, and the National Center for Biotechnology Information (NCBI). The &lt;i&gt;E. coli&lt;/i&gt; genome sequence used in EcoCyc currently was updated from version 2 to version 3, GenBank accession number U00096.3, at release 20.0 of EcoCyc. Annotation updates to the NCBI U00096.3 from EcoCyc are ongoing. However, despite the involvement of EcoCyc staff in these ongoing updates to the U00096 record, some annotation differences may be found, such as due to recent updates to EcoCyc.
+&lt;p&gt;
+EcoCyc also collaborates with the Gene Ontology Consortium and UniProtKB to maintain consistency between the databases. 
+&lt;p&gt;
+For more information, see &lt;A href=&quot;http://ecocyc.org&quot;&gt;EcoCyc.org&lt;/a&gt; and the link to Project Overview.</comment>
+        <rank>strain</rank>
+        <pgdb-footer-citation datatype='string'>&lt;a href=&quot;https://www.frontiersin.org/articles/10.3389/fmicb.2021.711077/full&quot;&gt;Frontiers in Microbiology 2021&lt;/a&gt;</pgdb-footer-citation>
+        <pgdb-name datatype='string'>EcoCyc</pgdb-name>
+        <genome>
+          <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+        </genome>
+        <pgdb-author>
+          <Person ID='ECOLI:pkarp' orgid='ECOLI' frameid='pkarp' detail='full'>
+            <middle-name datatype='string'>D.</middle-name>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <common-name datatype='string'>Peter Karp</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:paley' orgid='ECOLI' frameid='paley' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <common-name datatype='string'>Suzanne Paley</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:kr' orgid='ECOLI' frameid='kr' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <email datatype='string'>kr@ai.sri.com</email>
+            <common-name datatype='string'>Markus Krummenacker</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:kothari' orgid='ECOLI' frameid='kothari' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <email datatype='string'>kothari@ai.sri.com</email>
+            <common-name datatype='string'>Anamika Kothari</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:keseler' orgid='ECOLI' frameid='keseler' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <email datatype='string'>keseler@ai.sri.com</email>
+            <common-name datatype='string'>Ingrid Keseler</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:caspi' orgid='ECOLI' frameid='caspi' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+            </affiliations>
+            <email datatype='string'>caspi@ai.sri.com</email>
+            <common-name datatype='string'>Ron Caspi</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:moore' orgid='ECOLI' frameid='moore' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+              <Organization ID='ECOLI:O0-13' orgid='ECOLI' frameid='O0-13' detail='full'>
+                <common-name datatype='string'>Macquarie University</common-name>
+              </Organization>
+            </affiliations>
+            <email datatype='string'>lisa.moore@sri.com</email>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:ipaulsen' orgid='ECOLI' frameid='ipaulsen' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/>
+            </affiliations>
+            <common-name datatype='string'>Ian Paulsen</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:amackie' orgid='ECOLI' frameid='amackie' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/>
+            </affiliations>
+            <email datatype='string'>amanda.mackie@mq.edu.au</email>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:collado' orgid='ECOLI' frameid='collado' detail='full'>
+            <affiliations>
+              <Organization ID='ECOLI:O0-9' orgid='ECOLI' frameid='O0-9' detail='full'>
+                <abbrev-name datatype='string'>UNAM</abbrev-name>
+                <common-name datatype='string'>Centro de Ciencias Genomicas, Universidad Nacional Autonoma de Mexico</common-name>
+              </Organization>
+            </affiliations>
+            <email datatype='string'>collado@ccg.unam.mx</email>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:cesar' orgid='ECOLI' frameid='cesar' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/>
+            </affiliations>
+            <email datatype='string'>cbona18@ccg.unam.mx</email>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:sgama' orgid='ECOLI' frameid='sgama' detail='full'>
+            <comment datatype='string'>From UNAM.</comment>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/>
+            </affiliations>
+            <common-name datatype='string'>Socorro Gama-Castro</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:santos-zavaleta' orgid='ECOLI' frameid='santos-zavaleta' detail='full'>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/>
+            </affiliations>
+            <common-name datatype='string'>Alberto Santos-Zavaleta</common-name>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:tierrafria' orgid='ECOLI' frameid='tierrafria' detail='full'>
+            <middle-name datatype='string'>H</middle-name>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/>
+            </affiliations>
+            <email datatype='string'>vhugotp@ccg.unam.mx</email>
+          </Person>
+        </pgdb-author>
+        <pgdb-author>
+          <Person ID='ECOLI:figueroa' orgid='ECOLI' frameid='figueroa' detail='full'>
+            <middle-name datatype='string'>Lara</middle-name>
+            <affiliations>
+              <Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/>
+            </affiliations>
+            <email datatype='string'>palomalf@ccg.unam.mx</email>
+          </Person>
+        </pgdb-author>
+        <dblink>
+          <dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+          <dblink-oid>511145</dblink-oid>
+          <dblink-relationship>unification</dblink-relationship>
+          <dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+        </dblink>
+        <dblink>
+          <dblink-db>GOLD</dblink-db>
+          <dblink-oid>Gp0072557</dblink-oid>
+          <dblink-relationship>unification</dblink-relationship>
+          <dblink-URL>http://genomesonline.org/projects?id=Gp0072557</dblink-URL>
+        </dblink>
+        <pgdb-tier datatype='integer'>1</pgdb-tier>
+        <synonym datatype='string'>Escherichia coli K-12 substr. MG1655</synonym>
+        <common-name datatype='string'>Escherichia coli</common-name>
+      </Organism>
+    </species>
+    <component>
+      <Protein resource='getxml?ECOLI:TRYPSYN-BPROTEIN' orgid='ECOLI' frameid='TRYPSYN-BPROTEIN'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <credits>
+      <last-curated>
+        <date datatype='date'>2010-02-12</date>
+        <Person resource='#ECOLI:fulcher' orgid='ECOLI' frameid='fulcher'/>
+        <Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/>
+      </last-curated>
+    </credits>
+    <molecular-weight-exp datatype='float' units='kD'>89.0
+      <citation>
+        <Publication resource='#ECOLI:PUB-4609974' orgid='ECOLI' frameid='PUB-4609974'/>
+      </citation>
+    </molecular-weight-exp>
+    <dblink>
+      <dblink-db>QSPROTEOME</dblink-db>
+      <dblink-oid>QS00188553</dblink-oid>
+      <dblink-relationship>unification</dblink-relationship>
+      <dblink-URL>https://qsproteome.org/entry/QS00188553</dblink-URL>
+    </dblink>
+    <synonym datatype='string'>TSase &amp;beta;2</synonym>
+    <synonym datatype='string'>B protein</synonym>
+    <synonym datatype='string'>&amp;beta;&lt;sub&gt;2&lt;/sub&gt; protein</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-3701' orgid='ECOLI' frameid='ENZRXN0-3701' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:RXN0-2382' orgid='ECOLI' frameid='RXN0-2382'/>
+        </reaction>
+        <common-name datatype='string'>tryptophan synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>tryptophan synthase, &amp;beta; subunit dimer</common-name>
+  </Protein>
+</ptools-xml>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-genes-regulating-gene(ecoli~EG11025)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-genes-regulating-gene(ecoli~EG11025)]</query>
+    <num_results>3</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Gene ID='ECOLI:G0-10592' orgid='ECOLI' frameid='G0-10592' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <RNA resource='getxml?ECOLI:RNA0-328' orgid='ECOLI' frameid='RNA0-328'/>
+    </product>
+    <common-name datatype='string'>rydC</common-name>
+  </Gene>
+  <Gene ID='ECOLI:G0-8867' orgid='ECOLI' frameid='G0-8867' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <RNA resource='getxml?ECOLI:GCVB-RNA' orgid='ECOLI' frameid='GCVB-RNA'/>
+    </product>
+    <synonym datatype='string'>psrA11</synonym>
+    <synonym datatype='string'>IS145</synonym>
+    <common-name datatype='string'>gcvB</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG11029' orgid='ECOLI' frameid='EG11029' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:PD00423' orgid='ECOLI' frameid='PD00423'/>
+    </product>
+    <synonym datatype='string'>rtrY</synonym>
+    <common-name datatype='string'>trpR</common-name>
+  </Gene>
+</ptools-xml>

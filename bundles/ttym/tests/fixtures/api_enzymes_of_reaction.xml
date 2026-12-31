@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/apixml?fn=enzymes-of-reaction%26id=ECOLI:ACONITATEDEHYDR-RXN%26detail=LOW'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>apixml</service_name>
+    <query>fn=enzymes-of-reaction&amp;id=ECOLI:ACONITATEDEHYDR-RXN&amp;detail=LOW</query>
+    <num_results>2</num_results>
+    <PGDB orgid='ECOLI' version='29.6'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Protein ID='ECOLI:CPLX0-7761' orgid='ECOLI' frameid='CPLX0-7761' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <synonym datatype='string'>bifunctional aconitate hydratase 2 and 2-methylisocitrate dehydratase</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ACONITATEHYDRB-ENZRXN' orgid='ECOLI' frameid='ACONITATEHYDRB-ENZRXN' detail='low'>
+        <synonym datatype='string'>aconitase B</synonym>
+        <synonym datatype='string'>isocitrate hydro-lyase</synonym>
+        <synonym datatype='string'>aconitate hydratase</synonym>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-7761' orgid='ECOLI' frameid='CPLX0-7761'/>
+        </enzyme>
+        <common-name datatype='string'>D-&lt;i&gt;threo&lt;/i&gt;-isocitrate hydro-lyase</common-name>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:ACONITATEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEHYDR-RXN'/>
+        </reaction>
+      </Enzymatic-Reaction>
+      <Enzymatic-Reaction ID='ECOLI:ACONITATEDEHYDRB-ENZRXN' orgid='ECOLI' frameid='ACONITATEDEHYDRB-ENZRXN' detail='low'>
+        <synonym datatype='string'>aconitase B</synonym>
+        <synonym datatype='string'>aconitate hydratase</synonym>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-7761' orgid='ECOLI' frameid='CPLX0-7761'/>
+        </enzyme>
+        <common-name datatype='string'>citrate hydro-lyase</common-name>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:ACONITATEDEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-RXN'/>
+        </reaction>
+      </Enzymatic-Reaction>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-1505' orgid='ECOLI' frameid='ENZRXN0-1505' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-7761' orgid='ECOLI' frameid='CPLX0-7761'/>
+        </enzyme>
+        <common-name datatype='string'>(2&lt;i&gt;R&lt;/i&gt;,3&lt;i&gt;S&lt;/i&gt;)-2-methylisocitrate hydro-lyase</common-name>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:4.2.1.99-RXN' orgid='ECOLI' frameid='4.2.1.99-RXN'/>
+        </reaction>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>bifunctional aconitate hydratase B/2-methylisocitrate dehydratase</common-name>
+    <component>
+      <Protein resource='getxml?ECOLI:ACONITATEDEHYDRB-MONOMER' orgid='ECOLI' frameid='ACONITATEDEHYDRB-MONOMER'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+  </Protein>
+  <Protein ID='ECOLI:CPLX0-7760' orgid='ECOLI' frameid='CPLX0-7760' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <synonym datatype='string'>aconitase</synonym>
+    <synonym datatype='string'>isocitrate hydro-lyase</synonym>
+    <synonym datatype='string'>aconitate hydratase 1</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ACONITATEHYDR-ENZRXN' orgid='ECOLI' frameid='ACONITATEHYDR-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-7760' orgid='ECOLI' frameid='CPLX0-7760'/>
+        </enzyme>
+        <common-name datatype='string'>D-threo-isocitrate hydro-lyase (cis-aconitate-forming)</common-name>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:ACONITATEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEHYDR-RXN'/>
+        </reaction>
+      </Enzymatic-Reaction>
+      <Enzymatic-Reaction ID='ECOLI:ACONITATEDEHYDR-ENZRXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-7760' orgid='ECOLI' frameid='CPLX0-7760'/>
+        </enzyme>
+        <common-name datatype='string'>citrate hydro-lyase (cis-aconitate-forming)</common-name>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:ACONITATEDEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-RXN'/>
+        </reaction>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>aconitate hydratase A</common-name>
+    <component>
+      <Protein resource='getxml?ECOLI:ACONITASE-MONOMER' orgid='ECOLI' frameid='ACONITASE-MONOMER'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+  </Protein>
+</ptools-xml>

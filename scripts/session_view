@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""
+session_view — turn-level reconstruction of an OPAL session.
+
+Reads a session JSONL file (produced by SessionFileWriter) and emits a
+turn-aligned view: for each user message, the ordered tool calls that
+followed it and the assistant response that closed the turn.
+
+Why this exists: a raw session file is a flat stream of events
+(session_start, turn, tool_call, session_end) that's hard to read. This
+script groups them by turn so you can see the whole conversation plus
+every computational step Claude took between turns.
+
+Usage:
+    scripts/session_view <SESSION_ID> [--user USER_ID] [--format json|md]
+    scripts/session_view --list [--user USER_ID]
+    scripts/session_view --latest [--user USER_ID]
+
+Defaults: format=md, user search across all user dirs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SESSIONS_DIR = PROJECT_ROOT / "store" / "sessions"
+
+
+@dataclass
+class Turn:
+    index: int
+    user_message: str | None = None
+    tool_calls: list[dict] = field(default_factory=list)
+    assistant_message: str | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Session:
+    session_id: str
+    user_id: str
+    path: str
+    started_at: str | None = None
+    ended_at: str | None = None
+    turns: list[Turn] = field(default_factory=list)
+    summary_entry_id: str | None = None
+
+
+def find_session_file(session_id: str, user: str | None) -> Path:
+    """Locate the file for a session_id. If user is given, look only there."""
+    if not SESSIONS_DIR.is_dir():
+        sys.exit(f"sessions dir not found: {SESSIONS_DIR}")
+    candidates: list[Path] = []
+    user_dirs = [SESSIONS_DIR / user] if user else [d for d in SESSIONS_DIR.iterdir() if d.is_dir()]
+    for d in user_dirs:
+        path = d / f"{session_id}.jsonl"
+        if path.is_file():
+            candidates.append(path)
+    if not candidates:
+        where = f"under {user}/" if user else "across all users"
+        sys.exit(f"no session file {session_id}.jsonl found {where}")
+    if len(candidates) > 1:
+        sys.exit(f"session_id {session_id} is ambiguous (matches: {candidates}); pass --user to disambiguate")
+    return candidates[0]
+
+
+def list_sessions(user: str | None) -> list[Path]:
+    """Return all session files, optionally filtered to one user."""
+    if not SESSIONS_DIR.is_dir():
+        return []
+    if user:
+        d = SESSIONS_DIR / user
+        return sorted(d.glob("*.jsonl")) if d.is_dir() else []
+    out = []
+    for d in sorted(SESSIONS_DIR.iterdir()):
+        if d.is_dir():
+            out.extend(sorted(d.glob("*.jsonl")))
+    return out
+
+
+def parse_session(path: Path) -> Session:
+    """Walk the JSONL stream and bucket events into turns.
+
+    Rules:
+      - user turn opens a new turn bucket
+      - tool_call events append to the currently-open bucket
+      - assistant turn closes the current bucket
+      - two user turns in a row → flush first with note:missing_assistant
+      - assistant turn with no preceding user turn → flush with note:missing_user
+      - tool_calls before any turn event → held in a prologue turn (index 0)
+    """
+    user_id = path.parent.name
+    session_id = path.stem
+
+    session = Session(session_id=session_id, user_id=user_id, path=str(path))
+    current: Turn | None = None
+    turn_counter = 0
+
+    def open_turn() -> Turn:
+        nonlocal turn_counter
+        turn_counter += 1
+        return Turn(index=turn_counter)
+
+    def flush(t: Turn | None) -> None:
+        if t is None:
+            return
+        if t.user_message is None and t.assistant_message is None and not t.tool_calls:
+            return  # empty — skip
+        if t.user_message is None and t.assistant_message is not None:
+            t.notes.append("missing_user_message")
+        if t.user_message is not None and t.assistant_message is None:
+            t.notes.append("missing_assistant_response")
+        session.turns.append(t)
+
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = e.get("event")
+
+            if kind == "session_start":
+                session.started_at = e.get("timestamp")
+                continue
+
+            if kind == "session_end":
+                flush(current)
+                current = None
+                session.ended_at = e.get("timestamp")
+                session.summary_entry_id = e.get("summary_entry_id")
+                continue
+
+            if kind == "turn":
+                role = e.get("role")
+                content = e.get("content", "")
+                if role == "user":
+                    flush(current)
+                    current = open_turn()
+                    current.user_message = content
+                elif role == "assistant":
+                    if current is None:
+                        current = open_turn()
+                    current.assistant_message = content
+                    # Merge tool_calls field from the turn record if present.
+                    # These are names only — the real tool_call events carry
+                    # full arguments and results.
+                    flush(current)
+                    current = None
+                continue
+
+            if kind == "tool_call":
+                if current is None:
+                    current = open_turn()
+                current.tool_calls.append({
+                    "tool_name": e.get("tool_name"),
+                    "arguments": e.get("arguments", {}),
+                    "result": e.get("result", ""),
+                    "duration_ms": e.get("duration_ms"),
+                    "error": e.get("error"),
+                })
+                continue
+
+    # Flush any open turn at EOF (session did not emit session_end).
+    flush(current)
+    return session
+
+
+def render_md(session: Session) -> str:
+    lines: list[str] = []
+    lines.append(f"# Session {session.session_id} — {session.user_id}")
+    lines.append(f"- file: `{session.path}`")
+    lines.append(f"- started: {session.started_at or '?'}")
+    lines.append(f"- ended:   {session.ended_at or '(open)'}")
+
+    n_turns = len(session.turns)
+    n_user = sum(1 for t in session.turns if t.user_message is not None)
+    n_asst = sum(1 for t in session.turns if t.assistant_message is not None)
+    n_tools = sum(len(t.tool_calls) for t in session.turns)
+    n_missing = sum(1 for t in session.turns if "missing_assistant_response" in t.notes)
+    lines.append(f"- turns:   {n_turns} ({n_user} user, {n_asst} assistant"
+                 + (f", {n_missing} missing assistant" if n_missing else "")
+                 + ")")
+    lines.append(f"- tools:   {n_tools}")
+    lines.append("")
+
+    for t in session.turns:
+        lines.append(f"## Turn {t.index}")
+        if t.notes:
+            lines.append(f"> ⚠ {', '.join(t.notes)}")
+        if t.user_message is not None:
+            lines.append("")
+            lines.append("**user:**")
+            lines.append("")
+            lines.append("```")
+            lines.append(t.user_message)
+            lines.append("```")
+        if t.tool_calls:
+            lines.append("")
+            lines.append(f"**tool calls ({len(t.tool_calls)}):**")
+            for i, tc in enumerate(t.tool_calls, 1):
+                name = tc.get("tool_name")
+                dur = tc.get("duration_ms")
+                err = tc.get("error")
+                header = f"{i}. `{name}`" + (f" ({dur} ms)" if dur is not None else "")
+                if err:
+                    header += f" — ERROR: {err}"
+                lines.append("")
+                lines.append(header)
+                args = tc.get("arguments") or {}
+                if args:
+                    lines.append("   args:")
+                    lines.append("   ```json")
+                    for ln in json.dumps(args, indent=2).splitlines():
+                        lines.append("   " + ln)
+                    lines.append("   ```")
+                result = tc.get("result") or ""
+                if result:
+                    lines.append("   result:")
+                    lines.append("   ```")
+                    # Truncate result DISPLAY at 4k to keep markdown readable;
+                    # the file itself has the full content.
+                    display = result if len(result) <= 4000 else result[:4000] + f"\n... [truncated {len(result) - 4000} chars; see raw file]"
+                    for ln in display.splitlines():
+                        lines.append("   " + ln)
+                    lines.append("   ```")
+        if t.assistant_message is not None:
+            lines.append("")
+            lines.append("**assistant:**")
+            lines.append("")
+            lines.append("```")
+            lines.append(t.assistant_message)
+            lines.append("```")
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+def render_json(session: Session) -> str:
+    return json.dumps(asdict(session), indent=2)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="View a session as a turn-level transcript.")
+    p.add_argument("session_id", nargs="?", help="Session id (e.g. 2026-04-20T18_58_45Z)")
+    p.add_argument("--user", help="Restrict to one user_id (useful if session ids collide)")
+    p.add_argument("--format", choices=["md", "json"], default="md")
+    p.add_argument("--list", action="store_true", help="List available sessions and exit")
+    p.add_argument("--latest", action="store_true", help="View the most recent session (per user or overall)")
+    args = p.parse_args()
+
+    if args.list:
+        for f in list_sessions(args.user):
+            print(f"{f.parent.name}/{f.stem}")
+        return
+
+    if args.latest:
+        sessions = list_sessions(args.user)
+        if not sessions:
+            sys.exit("no sessions found")
+        target = sessions[-1]
+    else:
+        if not args.session_id:
+            p.error("session_id is required unless --list or --latest is passed")
+        target = find_session_file(args.session_id, args.user)
+
+    session = parse_session(target)
+    if args.format == "md":
+        print(render_md(session))
+    else:
+        print(render_json(session))
+
+
+if __name__ == "__main__":
+    main()

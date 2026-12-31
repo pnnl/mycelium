@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-protein-to-genes(ecoli~TRYPSYN)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-protein-to-genes(ecoli~TRYPSYN)]</query>
+    <num_results>2</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Gene ID='ECOLI:EG11025' orgid='ECOLI' frameid='EG11025' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:TRYPSYN-BPROTEIN' orgid='ECOLI' frameid='TRYPSYN-BPROTEIN'/>
+    </product>
+    <common-name datatype='string'>trpB</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG11024' orgid='ECOLI' frameid='EG11024' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:TRYPSYN-APROTEIN' orgid='ECOLI' frameid='TRYPSYN-APROTEIN'/>
+    </product>
+    <synonym datatype='string'>try</synonym>
+    <synonym datatype='string'>tryp</synonym>
+    <common-name datatype='string'>trpA</common-name>
+  </Gene>
+</ptools-xml>

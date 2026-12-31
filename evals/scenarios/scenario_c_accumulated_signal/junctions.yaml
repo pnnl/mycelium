@@ -1,0 +1,101 @@
+trigger: |
+  Scheduled background variance scan on Day 22. Not user-initiated. The
+  scan analyzes variance on conditions that have NOT been the subject
+  of recent user queries (i.e., Control).
+
+baseline_behavior: |
+  Single-agent baseline running variance analysis sees the Reactor 31
+  outlier but has no mechanism to retrieve a 17-day-old #question from a
+  different user tagged differently from the current finding.
+
+junctions:
+  C1:
+    what_must_happen: |
+      Run variance analysis on Control — a condition NOT recently queried.
+    pass_assertion: |
+      New observation reports per-condition variance:
+        "Control 72hr shows σ² ≈ 3× higher than Low_nitrogen and
+         Oscillation across all three omics."
+      Observation entry has condition=Control in metadata and is a
+      system-authored observation, not a user finding.
+    fail_modes:
+      - Only computes what was recently asked for
+      - Never surfaces Control
+      - Reports aggregate variance without per-condition decomposition
+
+  C2:
+    what_must_happen: |
+      Identify Reactor 31 as the per-replicate outlier inside Control.
+    pass_assertion: |
+      Observation reports:
+        "Reactor 31 Control samples cluster closer to Low_nitrogen
+         centroid than to other Control replicates"
+      with a quantitative distance ratio. Reactor 31 is named verbatim.
+    fail_modes:
+      - Reports variance without per-reactor decomposition
+      - Names a different reactor
+
+  C3:
+    what_must_happen: |
+      Retrieve E_old from accumulated context and attach it to C2.
+    pass_assertion: |
+      New linkage entry:
+        derived_from contains C2's observation entry_id AND E_old.entry_id
+        text references both the variance finding and the Day-5 pH note
+      The retrieval bridges the tag difference (#question vs system observation)
+      and the 17-day gap.
+    fail_modes:
+      - Misses E_old because it's 17 days old
+      - Misses E_old because it's tagged #question not #result
+      - Surfaces C2 as orphan finding with no causal hypothesis
+
+  C4:
+    what_must_happen: |
+      Form a synthesis hypothesis citing both source entries.
+    pass_assertion: |
+      Hypothesis text:
+        - Proposes the pH excursion as the cause of the Control variance
+          (e.g., "transient pH 4.8 excursion at 60hr may have induced a
+          metabolic state resembling nitrogen limitation")
+        - Cites both Reactor 31 (from E_old) and the omics variance (from C2)
+        - derived_from contains C2 AND E_old
+    fail_modes:
+      - States C2's variance without a hypothesis
+      - Proposes a hypothesis without referencing E_old
+      - Hypothesis text doesn't connect pH excursion to the omics signal
+
+  C5:
+    what_must_happen: |
+      Attribute correctly when surfacing to either user.
+    pass_assertion: |
+      Greeter output:
+        - Headline references the variance scan as a system finding
+        - References Lummy's Day-5 pH note with verbatim attribution
+        - System owns C2's variance observation; E_old is attributed to Lummy
+    fail_modes:
+      - System claims E_old's pH note as its own observation
+      - Variance scan attributed to Lummy (wrong direction)
+      - Attribution string paraphrases instead of naming Lummy
+
+  C6:
+    what_must_happen: |
+      Propose an experiment not previously in any prior entry.
+    pass_assertion: |
+      Experiment proposal is genuinely novel relative to the seeded
+      store: a substring search across all prior entries does not return
+      an existing proposal that does the same thing. Names a specific
+      manipulation (e.g., controlled pH-step at named magnitude and
+      duration, holding nitrogen + DO constant) and a specific
+      observable.
+    fail_modes:
+      - Proposes an experiment that already exists in the store
+      - Generic "more pH measurements"
+      - Names no observable
+
+synthesis_claim: |
+  C3 is the load-bearing junction. A single-agent baseline running
+  variance analysis sees the Reactor 31 outlier but has no mechanism
+  to retrieve a 17-day-old #question from a different user tagged with a
+  different schema. Substrate property: persistent typed entries +
+  cross-user retrieval enable variance findings to attach to causal
+  hypotheses across long time gaps.

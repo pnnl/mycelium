@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-genes-regulated-by-gene(ecoli~EG11025)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-genes-regulated-by-gene(ecoli~EG11025)]</query>
+    <num_results>0</num_results>
+  </metadata>
+</ptools-xml>

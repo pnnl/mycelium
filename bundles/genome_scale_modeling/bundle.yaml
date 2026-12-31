@@ -1,0 +1,25 @@
+schema_version: 1
+id: genome_scale_modeling
+name: Genome-scale metabolic modeling
+
+ownership:
+  readme: README.md
+  license: LICENSE
+
+runtime:
+  kind: python-mcp-stdio
+  package: .
+  module: genome_scale_modeling.mcp_server
+  skill: SKILL.md
+  allowed_tools:
+    - list_models
+    - inspect_model
+    - run_cobra_task
+    - list_micom_presets
+    - run_micom_tradeoff
+  context_environment:
+    - OPAL_WORKSPACE_DATA_DIR
+    - PYTHONHASHSEED
+
+secrets:
+  environment: []

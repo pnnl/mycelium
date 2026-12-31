@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/getxml?ECOLI:ACONITATEDEHYDR-RXN'><metadata><url>http://BioCyc.org/</url>
+<service_name>getxml</service_name>
+<query>ECOLI:ACONITATEDEHYDR-RXN</query>
+<num_results>1</num_results>
+<PGDB orgid='ECOLI' version='29.6'><species datatype='string'>Escherichia coli</species>
+<strain datatype='string'>K-12 substr. MG1655</strain>
+<dblink><dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+<dblink-oid>511145</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+</dblink>
+</PGDB>
+</metadata>
+<Reaction ID='ECOLI:ACONITATEDEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-RXN' detail='full'><parent><Reaction resource='getxml?ECOLI:Chemical-Reactions' orgid='ECOLI' frameid='Chemical-Reactions' class='true'/></parent>
+<parent><Reaction resource='getxml?ECOLI:Small-Molecule-Reactions' orgid='ECOLI' frameid='Small-Molecule-Reactions' class='true'/></parent>
+<enzymatic-reaction><Enzymatic-Reaction ID='ECOLI:ACONITATEDEHYDRB-ENZRXN' orgid='ECOLI' frameid='ACONITATEDEHYDRB-ENZRXN' detail='low'><synonym datatype='string'>aconitase B</synonym>
+<synonym datatype='string'>aconitate hydratase</synonym>
+<enzyme><Protein resource='getxml?ECOLI:CPLX0-7761' orgid='ECOLI' frameid='CPLX0-7761'/></enzyme>
+<common-name datatype='string'>citrate hydro-lyase</common-name>
+<reaction><Reaction resource='#ECOLI:ACONITATEDEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-RXN'/></reaction>
+</Enzymatic-Reaction>
+<Enzymatic-Reaction ID='ECOLI:ACONITATEDEHYDR-ENZRXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-ENZRXN' detail='low'><enzyme><Protein resource='getxml?ECOLI:CPLX0-7760' orgid='ECOLI' frameid='CPLX0-7760'/></enzyme>
+<common-name datatype='string'>citrate hydro-lyase (cis-aconitate-forming)</common-name>
+<reaction><Reaction resource='#ECOLI:ACONITATEDEHYDR-RXN' orgid='ECOLI' frameid='ACONITATEDEHYDR-RXN'/></reaction>
+</Enzymatic-Reaction>
+</enzymatic-reaction>
+<gibbs-0 datatype='float' units='kcal/mol'>3.3529968</gibbs-0>
+<reaction-direction>REVERSIBLE</reaction-direction>
+<comment datatype='string'>The nonoxidizable tertiary alcohol in citrate is converted
+to an oxidizable secondary alcohol in isocitrate.  Cis-aconitate is
+the unsaturated intermediate.
+&lt;p&gt;
+The prpD gene encodes 2-methylcitrate dehydratase activity [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11782506&quot;&gt;Blank et al., 2002&lt;/a&gt;] and also encodes the minor aconitase activity, aconitase C [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11782506&quot;&gt;Blank et al., 2002&lt;/a&gt;], which constitutes 5% or less of cellular activity and is observed in an acnA acnB double mutant [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/9202458&quot;&gt;Gruer et al., 1997&lt;/a&gt;].</comment>
+<in-pathway><Pathway resource='getxml?ECOLI:FERMENTATION-PWY' orgid='ECOLI' frameid='FERMENTATION-PWY'/><Reaction resource='getxml?ECOLI:RXN-14047' orgid='ECOLI' frameid='RXN-14047'/><Pathway resource='getxml?ECOLI:TCA' orgid='ECOLI' frameid='TCA'/><Pathway resource='getxml?ECOLI:GLYOXYLATE-BYPASS' orgid='ECOLI' frameid='GLYOXYLATE-BYPASS'/></in-pathway>
+<left><Compound resource='getxml?ECOLI:CIT' orgid='ECOLI' frameid='CIT'/></left>
+<right><Compound resource='getxml?ECOLI:CIS-ACONITATE' orgid='ECOLI' frameid='CIS-ACONITATE'/></right>
+<right><Compound resource='getxml?ECOLI:WATER' orgid='ECOLI' frameid='WATER'/></right>
+<physiologically-relevant datatype='boolean'>true</physiologically-relevant>
+</Reaction>
+</ptools-xml>

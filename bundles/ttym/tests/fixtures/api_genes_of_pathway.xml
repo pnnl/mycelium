@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/apixml?fn=genes-of-pathway%26id=ECOLI:ARO-PWY%26detail=LOW'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>apixml</service_name>
+    <query>fn=genes-of-pathway&amp;id=ECOLI:ARO-PWY&amp;detail=LOW</query>
+    <num_results>10</num_results>
+    <PGDB orgid='ECOLI' version='29.6'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Gene ID='ECOLI:EG10074' orgid='ECOLI' frameid='EG10074' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROB-MONOMER' orgid='ECOLI' frameid='AROB-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroB</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10079' orgid='ECOLI' frameid='EG10079' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROG-MONOMER' orgid='ECOLI' frameid='AROG-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroG</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10080' orgid='ECOLI' frameid='EG10080' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROH-MONOMER' orgid='ECOLI' frameid='AROH-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroH</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10078' orgid='ECOLI' frameid='EG10078' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROF-MONOMER' orgid='ECOLI' frameid='AROF-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroF</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10075' orgid='ECOLI' frameid='EG10075' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROC-MONOMER' orgid='ECOLI' frameid='AROC-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroC</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10073' orgid='ECOLI' frameid='EG10073' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROA-MONOMER' orgid='ECOLI' frameid='AROA-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroA</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10082' orgid='ECOLI' frameid='EG10082' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROL-MONOMER' orgid='ECOLI' frameid='AROL-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroL</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10081' orgid='ECOLI' frameid='EG10081' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROK-MONOMER' orgid='ECOLI' frameid='AROK-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroK</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10077' orgid='ECOLI' frameid='EG10077' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROE-MONOMER' orgid='ECOLI' frameid='AROE-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroE</common-name>
+  </Gene>
+  <Gene ID='ECOLI:EG10076' orgid='ECOLI' frameid='EG10076' detail='low'>
+    <parent>
+      <Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/>
+    </parent>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <product>
+      <Protein resource='getxml?ECOLI:AROD-MONOMER' orgid='ECOLI' frameid='AROD-MONOMER'/>
+    </product>
+    <common-name datatype='string'>aroD</common-name>
+  </Gene>
+</ptools-xml>

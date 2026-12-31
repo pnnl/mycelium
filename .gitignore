@@ -1,0 +1,61 @@
+# Virtual environment
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# App state (regenerated at runtime). Per-workspace runtime dirs live under
+# store/{workspace_id}/ and must not be tracked; otherwise production writes
+# dirty the EC2 checkout and block deploys. Keep only deterministic fixtures.
+store/*
+!store/
+!store/fixtures/
+!store/fixtures/**
+
+# Generated schema inference output. Regenerate with analyze_schema/get_schema.
+schemas/
+
+# Workspace input data is staged on each server, often large or private, and
+# not committed by default. Files already tracked stay tracked; to commit a new
+# dataset on purpose, use `git add -f`. This also keeps private genome-scale
+# models (SBML files and their hash catalogs) out of git.
+data/*
+!data/.gitkeep
+
+# Solo-baseline run outputs are reproducible artifacts and can be large.
+scripts/solo_baseline/outputs/
+
+# Per-developer Claude Code config (contains absolute paths)
+.claude/settings.local.json
+
+# Secrets for systemd EnvironmentFile (AWS_BEARER_TOKEN_BEDROCK, NGROK_AUTHTOKEN)
+.env
+
+# Private keys — never commit
+*.pem
+
+# Operator-local AWS material: SSH keys, instance/profile targets, account ids.
+# `*.pem` above covers the key file only; aws/keys.txt and any future target
+# config in this directory must never be tracked.
+aws/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Tool bundles: a partner's bundle is often installed under bundles/<id>/ on a
+# server without being committed, so a new bundle folder is ignored by default.
+# The bundles listed here are committed. See bundles/README.md.
+bundles/*
+!bundles/README.md
+!bundles/install.py
+!bundles/ttym/
+!bundles/genome_scale_modeling/

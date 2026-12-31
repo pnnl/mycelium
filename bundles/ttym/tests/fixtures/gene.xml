@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/getxml?ECOLI:EG12316'><metadata><url>http://BioCyc.org/</url>
+<service_name>getxml</service_name>
+<query>ECOLI:EG12316</query>
+<num_results>1</num_results>
+<PGDB orgid='ECOLI' version='29.6'><species datatype='string'>Escherichia coli</species>
+<strain datatype='string'>K-12 substr. MG1655</strain>
+<dblink><dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+<dblink-oid>511145</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+</dblink>
+</PGDB>
+</metadata>
+<Gene ID='ECOLI:EG12316' orgid='ECOLI' frameid='EG12316' detail='full'><parent><Gene resource='getxml?ECOLI:Genes' orgid='ECOLI' frameid='Genes' class='true'/></parent>
+<replicon><Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/></replicon>
+<knockout-growth-observations><Growth-Observation ID='ECOLI:OBS0-49' orgid='ECOLI' frameid='OBS0-49' detail='low'><parent><Growth-Observation resource='getxml?ECOLI:Primary-Growth-Observations' orgid='ECOLI' frameid='Primary-Growth-Observations' class='true'/></parent>
+<growth-status>NORMAL</growth-status>
+<with-growth-media><growth-media resource='getxml?ECOLI:MIX0-806' orgid='ECOLI' frameid='MIX0-806'/></with-growth-media>
+</Growth-Observation>
+<Growth-Observation ID='ECOLI:OBS0-40' orgid='ECOLI' frameid='OBS0-40' detail='low'><parent><Growth-Observation resource='getxml?ECOLI:Primary-Growth-Observations' orgid='ECOLI' frameid='Primary-Growth-Observations' class='true'/></parent>
+<growth-status>NORMAL</growth-status>
+<with-growth-media><growth-media resource='getxml?ECOLI:MIX0-800' orgid='ECOLI' frameid='MIX0-800'/></with-growth-media>
+</Growth-Observation>
+<Growth-Observation ID='ECOLI:OBS0-37' orgid='ECOLI' frameid='OBS0-37' detail='low'><parent><Growth-Observation resource='getxml?ECOLI:Primary-Growth-Observations' orgid='ECOLI' frameid='Primary-Growth-Observations' class='true'/></parent>
+<growth-status>NORMAL</growth-status>
+<with-growth-media><growth-media resource='getxml?ECOLI:MIX0-800' orgid='ECOLI' frameid='MIX0-800'/></with-growth-media>
+</Growth-Observation>
+<Growth-Observation ID='ECOLI:OBS0-33' orgid='ECOLI' frameid='OBS0-33' detail='low'><parent><Growth-Observation resource='getxml?ECOLI:Primary-Growth-Observations' orgid='ECOLI' frameid='Primary-Growth-Observations' class='true'/></parent>
+<growth-status>NORMAL</growth-status>
+<with-growth-media><growth-media resource='getxml?ECOLI:MIX0-54' orgid='ECOLI' frameid='MIX0-54'/></with-growth-media>
+</Growth-Observation>
+<Growth-Observation ID='ECOLI:OBS0-44' orgid='ECOLI' frameid='OBS0-44' detail='low'><parent><Growth-Observation resource='getxml?ECOLI:Primary-Growth-Observations' orgid='ECOLI' frameid='Primary-Growth-Observations' class='true'/></parent>
+<growth-status>NORMAL</growth-status>
+<with-growth-media><growth-media resource='getxml?ECOLI:MIX0-803' orgid='ECOLI' frameid='MIX0-803'/></with-growth-media>
+</Growth-Observation>
+</knockout-growth-observations>
+<transcription-direction datatype='string'>+</transcription-direction>
+<product><Protein resource='getxml?ECOLI:ACONITATEDEHYDRB-MONOMER' orgid='ECOLI' frameid='ACONITATEDEHYDRB-MONOMER'/></product>
+<centisome-position datatype='float' units='CENTISOMES'>2.8355205</centisome-position>
+<synonym datatype='string'>yacJ</synonym>
+<synonym datatype='string'>yacI</synonym>
+<left-end-position datatype='integer'>131615</left-end-position>
+<common-name datatype='string'>acnB</common-name>
+<dblink><dblink-db>ASKA</dblink-db>
+<dblink-oid>ECK0117+b0118+JW0114+acnB</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>https://shigen.nig.ac.jp/ecoli/strain/quicksearch/list?keyword=ECK0117+b0118+JW0114+acnB#quicksearchListAskaCloneMinus</dblink-URL>
+</dblink>
+<dblink><dblink-db>KEIO</dblink-db>
+<dblink-oid>ECK0117+b0118+JW0114+acnB</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>https://shigen.nig.ac.jp/ecoli/strain/quicksearch/list?keyword=ECK0117+b0118+JW0114+acnB</dblink-URL>
+</dblink>
+<dblink><dblink-db>REGULONDB</dblink-db>
+<dblink-oid>b0118</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>https://regulondb.ccg.unam.mx/search/b0118</dblink-URL>
+</dblink>
+<dblink><dblink-db>STRING</dblink-db>
+<dblink-oid>511145.b0118</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://string-db.org/network/511145.b0118</dblink-URL>
+</dblink>
+<dblink><dblink-db>ASAP</dblink-db>
+<dblink-oid>ABE-0000411</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://asap.ahabs.wisc.edu/asap/feature_info.php?FeatureID=ABE-0000411</dblink-URL>
+</dblink>
+<dblink><dblink-db>ECHOBASE</dblink-db>
+<dblink-oid>EB2222</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.york.ac.uk/res/thomas/Gene.cfm?recordID=EB2222</dblink-URL>
+</dblink>
+<dblink><dblink-db>OU-MICROARRAY</dblink-db>
+<dblink-oid>b0118</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>https://genexpdb.okstate.edu/databases/genexpdb/?query=b0118</dblink-URL>
+</dblink>
+<dblink><dblink-db>CGSC</dblink-db>
+<dblink-oid>36955</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>https://ecgrc.net/?s=36955</dblink-URL>
+</dblink>
+<component-of><Transcription-Unit resource='getxml?ECOLI:TU0-14608' orgid='ECOLI' frameid='TU0-14608'/><Transcription-Unit resource='getxml?ECOLI:TU796' orgid='ECOLI' frameid='TU796'/></component-of>
+<right-end-position datatype='integer'>134212</right-end-position>
+<regulated-by><Regulation ID='ECOLI:REG0-16584' orgid='ECOLI' frameid='REG0-16584' detail='full'><parent><Regulation resource='getxml?ECOLI:Transcription-Factor-Binding' orgid='ECOLI' frameid='Transcription-Factor-Binding' class='true'/></parent>
+<regulated-entity><Gene resource='#ECOLI:EG12316' orgid='ECOLI' frameid='EG12316'/></regulated-entity>
+<mode datatype='string'>+</mode>
+<regulator><Protein resource='getxml?ECOLI:CPLX-127' orgid='ECOLI' frameid='CPLX-127'/></regulator>
+<comment datatype='string'>Activation of &lt;i&gt;acnB&lt;/i&gt; by Cra was detected in presence of acetate and fructose [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/29394395&quot;&gt;Kim et al., 2018&lt;/a&gt;]</comment>
+<associated-binding-site><DNA-Binding-Site ID='ECOLI:BS0-10976' orgid='ECOLI' frameid='BS0-10976' detail='full'><replicon><Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/></replicon>
+<evidence><Evidence-Code ID='ECOLI:EV-EXP-CHIP-EXO-MANUAL' orgid='ECOLI' frameid='EV-EXP-CHIP-EXO-MANUAL' detail='full' class='true'><parent><Evidence-Code resource='getxml?ECOLI:EV-EXP-CHIP-EXO' orgid='ECOLI' frameid='EV-EXP-CHIP-EXO' class='true'/></parent>
+<common-name datatype='string'>ChIP-exo evidence used in manual assertion</common-name>
+<credits><imported-from-meta><date datatype='date'>2018-03-05</date>
+<Person ID='ECOLI:paley' orgid='ECOLI' frameid='paley' detail='full'><common-name datatype='string'>Suzanne Paley</common-name>
+<affiliations><Organization ID='ECOLI:SRI' orgid='ECOLI' frameid='SRI' detail='full'><url datatype='string'>http://bioinformatics.ai.sri.com/</url>
+<common-name datatype='string'>SRI International</common-name>
+<abbrev-name datatype='string'>SRI International</abbrev-name>
+<email datatype='string'>ptools-support@ai.sri.com</email>
+</Organization>
+</affiliations>
+</Person>
+<Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></imported-from-meta>
+</credits>
+<dblink><dblink-db>ECO</dblink-db>
+<dblink-oid>0006008</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>/ECO/NEW-IMAGE?object=0006008</dblink-URL>
+</dblink>
+<comment datatype='string'>A type of chromatin immunoprecipation-exonuclease evidence that is used in a manual assertion.</comment>
+</Evidence-Code>
+<Publication ID='ECOLI:PUB-29394395' orgid='ECOLI' frameid='PUB-29394395' detail='full'><year datatype='integer'>2018</year>
+<pubmed-id datatype='string'>29394395</pubmed-id>
+<source datatype='string'>Nucleic Acids Res 46(6);2901-2917</source>
+<doi-id datatype='string'>10.1093/nar/gky069</doi-id>
+<title datatype='string'>Systems assessment of transcriptional regulation on central carbon metabolism by Cra and CRP.</title>
+<author datatype='string'>Kim D</author>
+<author datatype='string'>Seo SW</author>
+<author datatype='string'>Gao Y</author>
+<author datatype='string'>Nam H</author>
+<author datatype='string'>Guzman GI</author>
+<author datatype='string'>Cho BK</author>
+<author datatype='string'>Palsson BO</author>
+</Publication>
+</evidence>
+<involved-in-regulation><Regulation resource='#ECOLI:REG0-16584' orgid='ECOLI' frameid='REG0-16584'/></involved-in-regulation>
+</DNA-Binding-Site>
+</associated-binding-site>
+<evidence><Evidence-Code ID='ECOLI:EV-EXP-IEP-RNA-SEQ' orgid='ECOLI' frameid='EV-EXP-IEP-RNA-SEQ' detail='full' class='true'><parent><Evidence-Code resource='getxml?ECOLI:EV-HTP-HEP' orgid='ECOLI' frameid='EV-HTP-HEP' class='true'/></parent>
+<common-name datatype='string'>High-throughput RNA-seq evidence</common-name>
+<credits><imported-from-meta><date datatype='date'>2018-03-05</date>
+<Person resource='#ECOLI:paley' orgid='ECOLI' frameid='paley'/><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></imported-from-meta>
+</credits>
+<dblink><dblink-db>ECO</dblink-db>
+<dblink-oid>0000295</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>/ECO/NEW-IMAGE?object=0000295</dblink-URL>
+</dblink>
+<comment datatype='string'>A type of transcript evidence based on high-throughput sequencing of fragmented cDNA molecules.</comment>
+</Evidence-Code>
+<Publication resource='#ECOLI:PUB-29394395' orgid='ECOLI' frameid='PUB-29394395'/></evidence>
+</Regulation>
+</regulated-by>
+<accession-2 datatype='string'>ECK0117</accession-2>
+<accession-1 datatype='string'>b0118</accession-1>
+</Gene>
+</ptools-xml>

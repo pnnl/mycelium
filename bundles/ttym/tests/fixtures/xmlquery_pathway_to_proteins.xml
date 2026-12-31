@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-pathway-to-proteins(ecoli~TRPSYN-PWY)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-pathway-to-proteins(ecoli~TRPSYN-PWY)]</query>
+    <num_results>5</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Protein ID='ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <component-of>
+      <Protein resource='getxml?ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+    </component-of>
+    <component>
+      <Protein resource='getxml?ECOLI:TRYPSYN-BPROTEIN' orgid='ECOLI' frameid='TRYPSYN-BPROTEIN'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <synonym datatype='string'>TSase &amp;beta;2</synonym>
+    <synonym datatype='string'>B protein</synonym>
+    <synonym datatype='string'>&amp;beta;&lt;sub&gt;2&lt;/sub&gt; protein</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-3701' orgid='ECOLI' frameid='ENZRXN0-3701' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:CPLX0-2401' orgid='ECOLI' frameid='CPLX0-2401'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:RXN0-2382' orgid='ECOLI' frameid='RXN0-2382'/>
+        </reaction>
+        <common-name datatype='string'>tryptophan synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>tryptophan synthase, &amp;beta; subunit dimer</common-name>
+  </Protein>
+  <Protein ID='ECOLI:TRYPSYN-APROTEIN' orgid='ECOLI' frameid='TRYPSYN-APROTEIN' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <component-of>
+      <Protein resource='getxml?ECOLI:TRYPSYN' orgid='ECOLI' frameid='TRYPSYN'/>
+    </component-of>
+    <gene>
+      <Gene resource='getxml?ECOLI:EG11024' orgid='ECOLI' frameid='EG11024'/>
+    </gene>
+    <synonym datatype='string'>Try</synonym>
+    <synonym datatype='string'>TrpA</synonym>
+    <synonym datatype='string'>TSase &amp;alpha;</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-3381' orgid='ECOLI' frameid='ENZRXN0-3381' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:TRYPSYN-APROTEIN' orgid='ECOLI' frameid='TRYPSYN-APROTEIN'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:RXN0-2381' orgid='ECOLI' frameid='RXN0-2381'/>
+        </reaction>
+        <common-name datatype='string'>indoleglycerol phosphate aldolase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>tryptophan synthase subunit &amp;alpha;</common-name>
+  </Protein>
+  <Protein ID='ECOLI:ANTHRANSYN-CPLX' orgid='ECOLI' frameid='ANTHRANSYN-CPLX' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/>
+    </parent>
+    <component>
+      <Protein resource='getxml?ECOLI:ANTHRANSYNCOMPI-MONOMER' orgid='ECOLI' frameid='ANTHRANSYNCOMPI-MONOMER'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <component>
+      <Protein resource='getxml?ECOLI:ANTHRANSYNCOMPII-MONOMER' orgid='ECOLI' frameid='ANTHRANSYNCOMPII-MONOMER'/>
+      <coefficient datatype='integer'>2</coefficient>
+    </component>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ANTHRANSYN-ENZRXN' orgid='ECOLI' frameid='ANTHRANSYN-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:ANTHRANSYN-CPLX' orgid='ECOLI' frameid='ANTHRANSYN-CPLX'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:ANTHRANSYN-RXN' orgid='ECOLI' frameid='ANTHRANSYN-RXN'/>
+        </reaction>
+        <synonym datatype='string'>ASase</synonym>
+        <synonym datatype='string'>anthranilate synthetase</synonym>
+        <common-name datatype='string'>anthranilate synthase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+  </Protein>
+  <Protein ID='ECOLI:ANTHRANSYNCOMPII-MONOMER' orgid='ECOLI' frameid='ANTHRANSYNCOMPII-MONOMER' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <component-of>
+      <Protein resource='#ECOLI:ANTHRANSYN-CPLX' orgid='ECOLI' frameid='ANTHRANSYN-CPLX'/>
+    </component-of>
+    <gene>
+      <Gene resource='getxml?ECOLI:EG11027' orgid='ECOLI' frameid='EG11027'/>
+    </gene>
+    <synonym datatype='string'>TrpD</synonym>
+    <synonym datatype='string'>TrpGD</synonym>
+    <synonym datatype='string'>anthranilate synthase component II</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:ENZRXN0-6543' orgid='ECOLI' frameid='ENZRXN0-6543' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:ANTHRANSYNCOMPII-MONOMER' orgid='ECOLI' frameid='ANTHRANSYNCOMPII-MONOMER'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:PRTRANS-RXN' orgid='ECOLI' frameid='PRTRANS-RXN'/>
+        </reaction>
+        <synonym datatype='string'>N-(5-phospho-D-ribosyl)-anthranilate:pyrophosphate phospho-&amp;alpha;-D-ribosyltransferase</synonym>
+        <synonym datatype='string'>phosphoribosyl-anthranilate pyrophosphorylase</synonym>
+        <common-name datatype='string'>anthranilate phosphoribosyl transferase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>anthranilate synthase subunit TrpD</common-name>
+  </Protein>
+  <Protein ID='ECOLI:PRAI-IGPS' orgid='ECOLI' frameid='PRAI-IGPS' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <gene>
+      <Gene resource='getxml?ECOLI:EG11026' orgid='ECOLI' frameid='EG11026'/>
+    </gene>
+    <synonym datatype='string'>TrpC</synonym>
+    <synonym datatype='string'>TrpF</synonym>
+    <catalyzes>
+      <Enzymatic-Reaction ID='ECOLI:IGPSYN-ENZRXN' orgid='ECOLI' frameid='IGPSYN-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:PRAI-IGPS' orgid='ECOLI' frameid='PRAI-IGPS'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:IGPSYN-RXN' orgid='ECOLI' frameid='IGPSYN-RXN'/>
+        </reaction>
+        <synonym datatype='string'>IGP synthase</synonym>
+        <synonym datatype='string'>indole-3-glycerol phosphate synthetase</synonym>
+        <synonym datatype='string'>indoleglycerol phosphate synthase</synonym>
+        <common-name datatype='string'>indole-3-glycerol phosphate synthase</common-name>
+      </Enzymatic-Reaction>
+      <Enzymatic-Reaction ID='ECOLI:PRAISOM-ENZRXN' orgid='ECOLI' frameid='PRAISOM-ENZRXN' detail='low'>
+        <enzyme>
+          <Protein resource='#ECOLI:PRAI-IGPS' orgid='ECOLI' frameid='PRAI-IGPS'/>
+        </enzyme>
+        <reaction>
+          <Reaction resource='getxml?ECOLI:PRAISOM-RXN' orgid='ECOLI' frameid='PRAISOM-RXN'/>
+        </reaction>
+        <synonym datatype='string'>PRA isomerase</synonym>
+        <synonym datatype='string'>PRAI</synonym>
+        <synonym datatype='string'>N-(5'-phosphoribosyl) anthranilate isomerase</synonym>
+        <synonym datatype='string'>phosphoribosyl anthranilate isomerase</synonym>
+        <common-name datatype='string'>phosphoribosylanthranilate isomerase</common-name>
+      </Enzymatic-Reaction>
+    </catalyzes>
+    <common-name datatype='string'>fused indole-3-glycerol phosphate synthase/phosphoribosylanthranilate isomerase</common-name>
+  </Protein>
+</ptools-xml>

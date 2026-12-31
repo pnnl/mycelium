@@ -1,0 +1,37 @@
+# Core platform
+fastmcp<3
+openai
+anthropic
+
+# Data science
+numpy
+pandas
+openpyxl
+Pillow
+imagecodecs
+pypdf
+python-docx
+scipy
+scikit-learn
+networkx
+tifffile
+
+# Web / server
+fastapi
+pyngrok
+
+# Cloud
+boto3
+
+# Utilities
+pyyaml
+jinja2
+cachetools
+diskcache
+email-validator
+pathvalidate
+
+# Testing
+pytest
+pytest-asyncio
+fpdf2

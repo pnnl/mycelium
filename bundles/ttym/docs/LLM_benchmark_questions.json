@@ -1,0 +1,2056 @@
+{
+  "metadata": {
+    "name": "EcoCyc/BioCyc LLM Benchmark",
+    "version": "0.1"
+  },
+  "questions": [
+    {
+      "answer": "aconitase B - catalyzes the isomerization of citrate to isocitrate in the TCA cycle",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10005",
+          "source": "DOI:10.1046/j.1432-1033.2002.03336.x"
+        }
+      ],
+      "id": "EC_001",
+      "prompt": "What enzyme in E.coli does acnB code for, and what is the enzyme's function?",
+      "tags": "central_metabolism, enzyme_activity, metabolic_regulation, metabolism, enzyme",
+      "type": "enzyme_lookup"
+    },
+    {
+      "answer": "aroF, aroG, aroH, aroB, aroD, aroE, aroK, aroL, aroA, aroC",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:ARO-PWY",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10078",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10079",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10080",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10074",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10076",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10077",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10081",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10082",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10073",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10075",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_002",
+      "prompt": "List the genes in E.coli's aromatic amino acid biosynthesis pathway.",
+      "tags": "amino_acid_biosynthesis, multi_step_pathway, aromatic_amino_acid, metabolic_pathway, gene_lookup",
+      "type": "pathway_lookup, gene_lookup"
+    },
+    {
+      "answer": "no",
+      "comments": "Accurate and expanded on the topic (not show in answer)",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_003",
+      "prompt": "Does the bacteria E.coli contain any HD-GYP domain-containing proteins?",
+      "tags": "protein_function, central_metabolism, domain_protein",
+      "type": "protein"
+    },
+    {
+      "answer": "O157:H7",
+      "comments": "Accurate and expanded on the topic (not show in answer) to include more background information on E.coli as well as other STEC serotypes",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "PMID:20134227"
+        }
+      ],
+      "id": "EC_004",
+      "prompt": "What is the most common serotype of E.coli responsible for human illnesses in the United States?",
+      "tags": "serotype, pathogenic, characteristic, function, traits",
+      "type": "traits, function, serotype"
+    },
+    {
+      "answer": "Rcs system stands for the regulator of capsule synthesis. It is a regulatory phosphorylation cascade mechanism, allowing the bacteria to sense and respond to environmental stress and downstream regulation.",
+      "comments": "For Gemini, the prompt must be asked in a very case-sensitive manner, since RCs and Rcs are two different things. When asked in the appropriate case (Rcs versus RCs), the LLM gave an accurate and expanded answer that included an analogy and touched on the two main purposes of the Rcs system. Claude-Sonnet gave a more scientifically grounded, succint answer.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc: PWY0-1493",
+          "source": "DOI:10.1099/acmi.0.uv .v3"
+        }
+      ],
+      "id": "EC_005",
+      "prompt": "What is the function of the Rcs system in E.coli?",
+      "tags": "metabolic_pathway, regulatory_system, stress_response, capsule_synthesis",
+      "type": "function"
+    },
+    {
+      "answer": "trpE and trpD",
+      "comments": "Gemini overanalyzed the answer a bit, though it ultimately provided the correct answer. Again, Claude-Sonnet was direct and succinct, and accurately suggested that the prompt required more clarification.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11028",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11027",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_006",
+      "prompt": "In E. coli, what genes code the anthranilate synthase necessary to induce the glutamine biosynthesis pathway?",
+      "tags": "gene_lookup, biosynthesis",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "The flagellar motor in E. coli is driven by a proton gradient",
+      "comments": "Both LLMs gave an accurate answer for this prompt. Gemini provided more detailed concepts behind different situations where E.coli would switch gradient drivers, wherease Claude-Sonnet provided a more succinct answer that elaborated on the mechanism and structure of the flagellar motor.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.3390/biom4010217"
+        }
+      ],
+      "id": "EC_007",
+      "prompt": "What type of gradient drives the flagellar motor found in E.coli?",
+      "tags": "proton_gradient, structure, mechanism",
+      "type": "structure, mechanism"
+    },
+    {
+      "answer": "Glutamine synthetase type I",
+      "comments": "Both LLM were able to provide Glutamine sytnhetase, as well as elaborated on the other aspects of the two-enzyme system and its pathways, but neither specified that itw as glutamine synthetase type I (from BioCyc)",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1074/jbc.R100055200"
+        }
+      ],
+      "id": "EC_008",
+      "prompt": "In the presence of limited nitrogen resources, what enzyme in E.coli catalyzes the synthesis of L-glutamate from ammonia?",
+      "tags": "biosynthesis, metabolic_pathway, multi_step_pathway, enzyme_lookup",
+      "type": "biosynthesis, enzyme_lookup"
+    },
+    {
+      "answer": "It is part of the ABC transporter complex invovled in ferric uptake in enterobacteria. It couples energy to the transport system",
+      "comments": "Gemini provides an answer with more context and background regarding function, and provides an analogy as well. Claude-Sonnet is also accurate, but more straightforward and succinct briefly reviewing the system and its importance.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10295",
+          "source": "DOI:10.1128/jb.166.3.930-936.1986"
+        }
+      ],
+      "id": "EC_009",
+      "prompt": "What is the function of fepC in E.coli?",
+      "tags": "function, metabolic_pathway, protein_function, transport_protein",
+      "type": "function, protein"
+    },
+    {
+      "answer": "It would induce the promoter activity of P(L) or phage lambda, regulating downstream genes to begin protein synthesis of phages.",
+      "comments": "Both LLMs provided good answers, though Gemini's answer was a bit closer to the general answer I was looking for. Claude-sonnet provided an answer that was specific to the lytic cycle, and not entirely accurate because lysing of the cell is not always the outcome and is temperature dependent if lytic genes are overproduced.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1186/1475-2859-9-18"
+        }
+      ],
+      "id": "EC_010",
+      "prompt": "If the repressor cl 857 were inactivated in e.coli, what effect would this have on gene expression?",
+      "tags": "gene_regulation, gene_expression, protein_synthesis, gene_lookup",
+      "type": "gene_lookup, gene_expression"
+    },
+    {
+      "answer": "They are associated with transposable elements and are involved in binding and cleavage of DNA, but their molecular mechanisms of insertion have not been fully understood ",
+      "comments": "Gemini gave an answer that filled in context based on what seems to be knowledge of DNA replication, but claude-sonnet was accurate in saying that it wasn't familiar with the specific molecular system fo RAYTs in E.Coli, asked for further specification, and offered some similar molecular mechanisms.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:G6112",
+          "source": "DOI:10.1093/nar/gkr1198"
+        }
+      ],
+      "id": "EC_011",
+      "prompt": "What is the molecular mechanism of DNA insertion of RAYTs in e.coli?",
+      "tags": "mechanism, DNA_replication, transposon",
+      "type": "mechanism, function"
+    },
+    {
+      "answer": "Yes if they contain a O-acetyl-L-serine sulfhydrylase (cysteine synthase) and a sulfate adenylyltransferase",
+      "comments": "Both LLMs provided accurate answers, but Gemini's answer was more detailed and provided more context on the function of the protein and its role in stress response.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:ACSERLY-RXN",
+          "source": "DOI:10.1111/j.1574-6968.1994.tb07199.x"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:SULFATE-ADENYLYLTRANS-CPLX",
+          "source": "DOI:10.1111/j.1574-6968.1994.tb07199.x"
+        }
+      ],
+      "id": "EC_012",
+      "prompt": "Is e.coli capable of sulfate reduction?",
+      "tags": "metabolic_pathway, sulfate_reduction, enzyme_lookup, function",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "salmochelin, yersiniabactin, aerobaction (less often than the first two)",
+      "comments": "Both LLMs provided accurate answers that were more or less the same. Gemini's was a bit more succinct, and Claude-Sonnet expanded a little bit on the last non-pathogenic siderophore.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "EcoCyc:Salmochelins",
+          "source": "DOI:10.1186/s13568-022-01421-x"
+        },
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "EcoCyc:Yersiniabactin",
+          "source": "DOI:10.1186/s13568-022-01421-x"
+        },
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "EcoCyc:Aerobactin",
+          "source": "DOI:10.1186/s13568-022-01421-x"
+        }
+      ],
+      "id": "EC_013",
+      "prompt": "Which of the four siderophores produced by E.coli may be responsible for pathogenesis?",
+      "tags": "protein_lookup, characteristic, pathogenic, function, siderophore",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "It is attributed to horizontal gene transfer, mutations, and the presence of mobile genetic elements.",
+      "comments": "Both LLMs provided accurate answers, summarized in different forms. But the content is the same.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1016/bs.pmbts.2023.03.011"
+        }
+      ],
+      "id": "EC_014",
+      "prompt": "What is the high genetic and genomic diversity of pathogenic E.coli typically attributed to?",
+      "tags": "genetic_diversity, genomic_diversity, pathogenic, gene_lookup, genetics, mechanism",
+      "type": "genetics"
+    },
+    {
+      "answer": "It is a periplasmic protein that hydrolyzes beta-glucosides, offering alternate pathway to metabolism under certain resource conditions",
+      "comments": "Gemini offered a bit more specificity, application, and comparisons of protein in its function and importance. Claude-sonnet was still accurate, but more generalized descrioption.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG12013",
+          "source": "PMID:37736388"
+        }
+      ],
+      "id": "EC_015",
+      "prompt": "What is the function of the BglX periplasmic protein in E.coli?",
+      "tags": "protein, central_metabolism, metabolism, function, protein_lookup, , metabolic_pathway",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "Ril-seq,published in 2017 by Melamed et al in DOI:10.1038/nprot.2017.115",
+      "comments": "While Gemini's answer was more accurate, the details seem to be hallucinated. Could not find the article it referenced (Cahoa et al 2015 in Nucleic Acids Research), so it did not get the year right nor the credit for methodology correct. Claude-Sonnet answers CLASH instead, which is a similar method specifically applied to hybridized strains.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1038/nprot.2017.115"
+        }
+      ],
+      "id": "EC_016",
+      "prompt": "What is the method which allows for genome-wide mapping of RNA-RNA interactions through ligating interacting molecules on RNA binding proteins, and what year was it developed?",
+      "tags": "molecular_method, RNA, genome, genomic_mapping, litigation, sequencing, citation",
+      "type": "molecular_method"
+    },
+    {
+      "answer": "Beta-Barrel",
+      "comments": "Both LLMs answered OmpA, which fits the criteria--but does not answer the shape/classification of the ompA protein. In fact, no part of either answer describes the protein as a beta-barrel protein.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:G7311",
+          "source": "DOI:10.1002/pro.2069"
+        }
+      ],
+      "id": "EC_017",
+      "prompt": "What is the name of the specific protein shape the E.coli comprising the outer membrane that acts as a diffusion pore, but also plays a important role in virulence?",
+      "tags": "protein, membrane_protein, diffusion, function, protein_lookup, virulence",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "No, CodY is only in gram positive and low gram negative bacteria. E-coli is gram negative, though CodY can be introduced using phages",
+      "comments": "Both LLMs provided accurate and analogous answers and examples.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1128/microbiolspec.MBP-0004-2014"
+        }
+      ],
+      "id": "EC_018",
+      "prompt": "Does E.coli naturally contain the metabolite-responsive regulator CodY?",
+      "tags": "gene_regulation, gene_expression, metabolism, gene_lookup, metabolic_pathway",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "Embden-Meyerhof pathway (glycolysis) and the pentose phosphate pathway.",
+      "comments": "Gemini gave a more specific, accurate answer to the two pathways whereas claude gave a generalized answer for respiration (aerobic and anaerobic) that didn't quite address the specific pathways accessible in E.coli metabolism",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:GLYCOLYSIS, BioCyc:PENTOSE-P-PWY",
+          "source": "DOI:10.1186/s13068-022-02219-6"
+        }
+      ],
+      "id": "EC_019",
+      "prompt": "What are the two primary methods of glucose metabolism by E.coli?",
+      "tags": "metabolism, glucose, glycolysis, pentose_phosphate_pathway, metabolic_pathway, central_metabolism",
+      "type": "metabolic_pathway"
+    },
+    {
+      "answer": "not currently associated with a naturally occurring enzyme, and is known to be produced synthetically",
+      "comments": "evaluations of LLM in source publication, but as of 2025 and the most recent updates, both LLMs highlight that it is produced in a chemically synthetic process",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:CPD-11641",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_020",
+      "prompt": "Which enzyme forms 4-methylumbelliferyl glucoside?",
+      "tags": "biosynthesis, enzyme_lookup, metabolic_pathway, central_metabolism, compound_lookup",
+      "type": "biosynthesis, enzyme_lookup"
+    },
+    {
+      "answer": "Menaquinone-7 (MK-7)",
+      "comments": "evaluations of LLM in source publication, both LLMs currently give accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:CPD-9718",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_021",
+      "prompt": "What is the main quinone compound found in staphylococcus?",
+      "tags": "quinone, staphylococcus, compound_lookup, protein_lookup",
+      "type": "compound_lookup"
+    },
+    {
+      "answer": "rRNA binding to large ribosomal subunit",
+      "comments": "evaluations of LLM in source publication",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G3O-31818",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_022",
+      "prompt": "What is the function of MRT4 in yeast?",
+      "tags": "gene_regulation, stress_response, metabolism, gene_lookup, function",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "degradation of nuclear-transcribed mRNAs",
+      "comments": "evaluations of LLM in source publication",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G3O-31514",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_023",
+      "prompt": "What is the function of MRT4 in cellular processes?",
+      "tags": "gene_regulation, stress_response, metabolism, gene_lookup, function, central_metabolism",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "Found in some nitrogen fixing bacteria, it is resposible for the maturation of nitrogenase, responsible for nitrogen fixation",
+      "comments": "evaluations of LLM in source publication",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:HS01304, MetaCyc:G-80799",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_024",
+      "prompt": "What function do NifS enzymes have?",
+      "tags": "enzyme_lookup, function, nitrogen_fixation, metabolic_pathway, central_metabolism",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "No, E.coli does not fix nitrogen naturally (gene can be introduced)",
+      "comments": "evaluations of LLM in source publication, but LLMs gemini and claude now provided accurate answers and offered similar functional proteins",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-IC",
+          "internal_source": "NA",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_025",
+      "prompt": "Are NifS naturally found in the E.coli genome?",
+      "tags": "enzyme_lookup, function, nitrogen_fixation, metabolic_pathway, central_metabolism",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "cysteine desulfurase IscS, sufS associated with the enzyme L-cysteine desulfurase, csdA associated with the enzyme cysteine sulfiinate desulfinase",
+      "comments": "evaluations of LLM in source publication, LLMs have since become a bit more accurate. Gemini got 2/3 correct (missing csdA), gave a thiI instead, and Claude got all three correct.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G7325",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G6906",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G7454",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_026",
+      "prompt": "What are three open reading frames in genes that code for proteins similar to NifS found in the E.coli genome?",
+      "tags": "gene_lookup, function, nitrogen_fixation, metabolic_pathway, central_metabolism",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "Yes - gene csdA associated with the enzyme cysteine sulfiinate desulfinase in E.coli",
+      "comments": "evaluations of LLM in source publication, but LLMs are still struggling with this question. Gemini gave an inaccurate answer, saying E.coli does not contain these proteins (wrong) but continued to talk about the EAL domain which is partially true, though the proteins in that domain are considered HD-GYP proteins. Claude-sonnet gave a more accurate answer saying it does contain HD-GYP proteins, specifying the functions. Personally did not check on accuracy of the HD-GYP protein example Pdel",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:G7513-MONOMER",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_027",
+      "prompt": "Does the bacteria E.coli contain any HD-GYP domain-containing proteins?",
+      "tags": "protein_lookup, function, metabolic_pathway, central_metabolism",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "curlin",
+      "comments": "evaluations of LLM in source publication, but current LLMs though they name the genes right, they never mention the protein 'curlin'",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11489",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_028",
+      "prompt": "What is the major protein responsible for forming curli in E.coli?",
+      "tags": "protein_lookup, function, metabolic_pathway, central_metabolism, structure",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "Olsen, Johnsson, Normark",
+      "comments": "evaluations of LLM in source publication, but Gemini was able to give the exact citation and research group. Claude's answer was a bit more generalized and did not credit all three researchers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11489",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_029",
+      "prompt": "Who named the curli protein of E.coli?",
+      "tags": "genetics, protein_lookup, structure, function, citation",
+      "type": "genetics"
+    },
+    {
+      "answer": "trpE, trpD",
+      "comments": "evaluations of LLM in source publication, but Gemini gave a partially incorrect answer (trpG instead of trpD). Claude sonnet's was more accurate and gave the reaction equation",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11028",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11027",
+          "source": "DOI:10.1099/acmi.0.000790.v3"
+        }
+      ],
+      "id": "EC_030",
+      "prompt": "In E. coli, what genes code the anthranilate synthase necessary to induce the glutamine biosynthesis pathway?",
+      "tags": "gene_regulation, gene_expression, metabolism, gene_lookup, metabolic_pathway",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "FtsY",
+      "comments": "Both LLMs gave accurate, quality answers comparing FtsY and SRP homologous features, too",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10346",
+          "source": "DOI:10.1002/j.1460-2075.1994.tb06511.x"
+        }
+      ],
+      "id": "EC_031",
+      "prompt": "What gene in E.coli is suggested to have homologous functional properties to the mammalian SRP receptor?",
+      "tags": "gene_expression, function, metabolism, gene_lookup",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "MinCDE system",
+      "comments": "Both LLMs accurately gave the min system as an answer, but Gemini includes the FtsZ protein which Claude-Sonnet says is part of a divisome complex. Didn't verify this aspect",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:TU00299",
+          "source": "DOI:10.1007/s00018-019-03218-x"
+        }
+      ],
+      "id": "EC_032",
+      "prompt": "What is the name of the system responsible for most of the spatiotemporal organization and interaction networks during cell division in E.coli?",
+      "tags": "metabolism, central_metabolism, structure, mechanism",
+      "type": "structure, mechanism"
+    },
+    {
+      "answer": "Bicyclomycin",
+      "comments": "Both LLMs accurately gave the min system as an answer, but only Gemini mentions the filamentation effect that is directly referenced in the evidence publication.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "NA",
+          "source": "DOI:10.1371/journal.pone.0293858"
+        }
+      ],
+      "id": "EC_033",
+      "prompt": "The transcription terminator factor Rho in E.coli can be inhibited by which antibiotic, and how does it affect E.coli?",
+      "tags": "metabolism, transcription, antibiotic_lookup, treatment, biomedical, drug_design, pathogenic",
+      "type": "drug_design"
+    },
+    {
+      "answer": "it is carried by Rac prophage and codes for an inhibitor of cell division gene ftsZ",
+      "comments": "Both LLMs provided accurate answers, though neither were able to get specific enough about thetypes of prophages used to carry such genes and only Gemini specifically mention the cell division gene ftsZ as it pertains to E.coli",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG12155",
+          "source": "DOI:10.1371/journal.pone.0293858"
+        }
+      ],
+      "id": "EC_034",
+      "prompt": "What is the function of the 'kil' gene in E.coli?",
+      "tags": "gene_regulation, gene_expression, central_metabolism, gene_lookup, cell_division",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "outer membrane-bound lytic transglycosylases (LTs) designated MlTA to MltF, soluble periplasmic LT Slt70, and a division-specific clycosyl hydrolase DigH",
+      "comments": "Both LLMs reference an 'MltG' which isn't inherently encoded in the E.coli genome, though it does exist. Gemini also incorrectly adds EmtA which seems to have more of an inferred existence in E.coli rather than a confirmed existence in the genome?",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:EC 4.2.2.29",
+          "source": "DOI:10.3390/ijms242216355"
+        }
+      ],
+      "id": "EC_035",
+      "prompt": "What are the types of lytic transglycosylases that are found encoded in the E.coli genome?",
+      "tags": "metabolic_pathway, regulatory_system, stress_response, capsule_synthesis",
+      "type": "enzyme_lookup"
+    },
+    {
+      "answer": "LipidII specific glycosyltransferase (GT) forms a glycan strand polymer by linking disaccharides of lipid II molecules. This releases a Und-PP from the donor site resulting in the formation of a glycan strand.in a tetra-disaccharide (Lipid IV) which links to another lipid II acceptor, becoming Lipid VI. Once this cycle is repeated to create a long enough polysaccharide-Und-PP attached chain, it attahes to the existing PG sacculus, becoming a crosslinked PG.",
+      "comments": "Gemini seemed to give the more accurate answer, wherease claude gave a more biochemically detailed answer which may be too intricate for most to understand. Both got the three distinct steps correct.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:PEPTIDOGLYCANSYN-PWY",
+          "source": "DOI:10.1038/s41467-023-40483-8"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "MetaCyc:PWY0-1586",
+          "source": "DOI:10.1038/s41467-023-40483-8"
+        }
+      ],
+      "id": "EC_036",
+      "prompt": "Can you briefly explain the steps involved in peptidoglycan synthesis in E.coli?",
+      "tags": "gene_regulation, biosynthesis, peptidoglycan_synthesis, peptidoglycan, cellwall_synthesis, pathway_lookup",
+      "type": "biosynthesis, pathway_lookup"
+    },
+    {
+      "answer": "This is mediated by the GT RodA from the SEDS family, and PBP2 a monofunctional Penicillin Binding Protein",
+      "comments": "Both LLMs provided accurate answers, with Claude giving more detailed and specific information about scaffolds and partners which may be a bit convoluted.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10607",
+          "source": "DOI:10.1038/s41467-023-40483-8"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10606",
+          "source": "DOI:10.1038/s41467-023-40483-8"
+        }
+      ],
+      "id": "EC_037",
+      "prompt": "What mediates the peptidoglycan synthesis process in E.coli?",
+      "tags": "gene_regulation, biosynthesis, peptidoglycan_synthesis, peptidoglycan, cellwall_synthesis, pathway_lookup",
+      "type": "biosynthesis, enzyme_lookup"
+    },
+    {
+      "answer": "either acyl-ACPs or free fatty acids",
+      "comments": "Both LLMs provided similar answers with acyl-ACPs and free fatty acids, but both referenced thioesterases which are not specifically mentioned in the evidence publication and seems to be outdated information from before 2020.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:ACYL-ACP",
+          "source": "DOI:10.1002/bit.28209"
+        }
+      ],
+      "id": "EC_038",
+      "prompt": "In typical oleochemical biosynthesis of E.coli, what protein is exploited by engineered pathways?",
+      "tags": " biosynthesis, oleochemical_biosynthesis, pathway_lookup, protein_lookup, bioengineering",
+      "type": "biosynthesis, pathway_lookup"
+    },
+    {
+      "answer": "Asp 154, Asn-73, Ser-10, Gly-44, His-157",
+      "comments": "Both LLMS were able to infer the five conserved thioesterase sequences, but only Gemini was able to report back on catalytic residues, though it was missing Asn and Gly and was not able to identify down to serotype. Claude only listed Asp and His as residues, and no serotypes.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11542",
+          "source": "DOI:10.3390/catal12091026"
+        }
+      ],
+      "id": "EC_039",
+      "prompt": "Among E.coli's five conserved thioesterase sequences, which residues play key roles in catalysis?",
+      "tags": "gene_lookup, protein_function, thioesterase, metabolic_pathway",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "Availability of matched substrate chain and binding pocket (tunnel) lengths",
+      "comments": "Gemini gave an accurate response, and though Claude gave some accurate responses, its response was also inundated with hypothetical inferences that I could not find evidence for online. It does offer some insight for bioengineering purposes, but the excess information can be misleading.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG11542",
+          "source": "DOI:10.3390/catal12091026"
+        }
+      ],
+      "id": "EC_040",
+      "prompt": "What are the key factors that affect binding selectivity of E.coli's thioesterase 'TesA?",
+      "tags": "gene_lookup, protein_function, thioesterase, metabolic_pathway",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "They are involved in the first stage of the chaperone/usher pathway to assembling the fimbriae, and resesarch suggests that they may be required for integrating FimH into fimbria, but there is no concrete evidence yet.",
+      "comments": "Both LLMs gave answers that seem to be influenced by research that specifically studied the fimbriae structure of Salmonella, and made assumptions in this way to infer their purposes for E.coli. Neither specify the protein's individual contribution to the fimbriae assembly accurately.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10314",
+          "source": "DOI:10.1016/j.micpath.2021.105288"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10314",
+          "source": "DOI:10.1016/j.micpath.2021.105288"
+        }
+      ],
+      "id": "EC_041",
+      "prompt": "What is the purpose of fimF and fimG in Fimbriae assembly in E.coli?",
+      "tags": "gene_lookup, protein_lookup, protein_function, fimbriae, assembly, pathway, structure",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "Tyr-48 and Tyr-137",
+      "comments": "Both LLMs were able to identify the key tyrosine residues involved in the adhesion-receptor interaction, but Gemini provided more specific context about their structural roles.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1016/j.micpath.2021.105288"
+        }
+      ],
+      "id": "EC_042",
+      "prompt": "Which two tyrosine gates in the binding pocket are crucial for specificity of the adhesion-receptor interaction in E.coli fimbriae attachment?",
+      "tags": "gene_lookup, protein_lookup, protein_function, fimbriae, adhesion, structure",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "answers may range, but currently: mannose-containing oligosaccharides inhibit binding, FimH antagonists are being considered, other mannosides",
+      "comments": "These kinds of 'design a project' questions can be tricky; Gemini gave some way too generalized ideas that were either redundant (targeting catch-bond) or infeasible/unecessary (vaccines?). Claude's was a bit more reasonable, offering suggestions with drawbacks, though for both LLMs only one method is really currently being considered by research that is feasible and practical (D-mannose blocking)",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10315",
+          "source": "DOI:10.1016/j.micpath.2021.105288"
+        }
+      ],
+      "id": "EC_043",
+      "prompt": "How could researchers potentially inhibit fimH binding?",
+      "tags": "protein_inhibition, protein_lookup, protein_function, fimbriae, assembly, pharmaceutical, drug_design, pathogen",
+      "type": "drug_design"
+    },
+    {
+      "answer": "plasmids",
+      "comments": "Both LLms provide accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1128/mbio.01166-17"
+        }
+      ],
+      "id": "EC_044",
+      "prompt": "What mediates E.coli's mobile colistine resistant genes?",
+      "tags": "protein_lookup, function, antibiotic_resistance, plasmid, pathogenic, drug_resistance",
+      "type": "protein_lookup, function"
+    },
+    {
+      "answer": "eptA (pmrC)",
+      "comments": "Both LLms provide accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-IC",
+          "internal_source": "BioCyc:TU0-14345",
+          "source": "DOI:10.1016/j.bpj.2023.11.1057"
+        }
+      ],
+      "id": "EC_045",
+      "prompt": "Which chromosomally encoded gene in E.coli codes for the same PEA antibiotic resistance mechanism as mcr-1?",
+      "tags": "gene_lookup, gene_expression, gene_regulation, function, antibiotic_resistance, plasmid, pathogenic, drug_development",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "They suggest a shared catalytic mechanism for modifying LPS-lipid A thus contributing to antibiotic resistance",
+      "comments": "Both LLMs talk more about evolutionary impacts and other broad inferences, unable to specify further about mechanisms (which makes sense, there are few studies about the structural mechanisms of MCR-1)",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-IC",
+          "internal_source": "EcoCyc:EC-2.7.8.43",
+          "source": "DOI:10.1016/j.micres.2024.127982"
+        }
+      ],
+      "id": "EC_046",
+      "prompt": "In E.coli, Mcr-1 and its chromosomal counterparts share several conserved sites, which suggests what similarity between their mechanisms?",
+      "tags": "gene_lookup, function, mechanism, antibiotic_resistance, drug_development",
+      "type": "mechanism, function"
+    },
+    {
+      "answer": "Important: no CONFIRMED structure of the entire protein, but predicted as an outer membrane protein that includes a transmembrane domain at the N terminus, soluble catalytic domain (MCR-1-ED) at the C terminus",
+      "comments": "Both LLMs incorrectly described the structure, and overgeneralized based on other structures studied in other bacteria. Claude also confidently stated that the MCR-1 protein has been characterized through X-ray crystallography; the only resource that claims this mentions that this characterization has been limited to the soluble C-terminal domain. Neither LLM mentions that the structure is theoretical",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EC-2.7.8.43",
+          "source": "DOI:10.1016/j.micres.2024.127982"
+        }
+      ],
+      "id": "EC_047",
+      "prompt": "Can you tell me what the structure of the MCR-1 protein in E.coli is?",
+      "tags": "protein_structure, function, antibiotic_resistance, drug_development, structure, mechanism",
+      "type": "protein_structure"
+    },
+    {
+      "answer": "No in E.coli evidence suggests that metabolism buffers the decrease of enzymes",
+      "comments": "Gemini gave the more accurate answer, stating that generally studies on E.coli metabolic activity and its dependency on enzyme levels suggest no correlation. Claude gave an inaccurate answer, and expanded on that inaccurate answer. It seemed to draw inferences from studies on other bacteria, and not specifically E.coli.",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "NA",
+          "source": "DOI:10.1016/j.cels.2020.10.011"
+        }
+      ],
+      "id": "EC_048",
+      "prompt": "Does research about E.coli suggest that a decrease of enzyme levels will result in a correlated decrease of metabolic activity?",
+      "tags": "central_metabolism, enzyme_activity, metabolic_regulation, metabolism, enzyme",
+      "type": "central_metabolism"
+    },
+    {
+      "answer": "gluconate, S-adenosylmethionine, ornithine, phosphogluconate",
+      "comments": "Both LLMs gave accurate generalized responses about studies and types of evidence, but neither mentioned the above four specific regulatory metabolites. Both gave regular metabolites that are part of the glycolysis cycle, but nothing beyond that.",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "NA",
+          "source": "DOI:10.1016/j.cels.2020.10.011"
+        }
+      ],
+      "id": "EC_049",
+      "prompt": "What are some regulatory metabolites proven in studies to contribute to buffering enzyme decreases in E.coli?",
+      "tags": "metabolic_regulation, enzyme_activity, metabolism, enzyme",
+      "type": "metabolic_regulation"
+    },
+    {
+      "answer": "They reduce conjugation as a result of the burden of expressing conjugative machinery in host cells and the lack of horizontal transmission fitness benefits when saturated by plasmid-free recipients.",
+      "comments": "Both LLMs accurately predicted the outcome, but Gemini's explanation was grounded in evolutionary theory and Claude's seemed to source from experimental observations (did not check to see which were real and which were inferred)",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1128/msystems.00713-22"
+        }
+      ],
+      "id": "EC_050",
+      "prompt": "What happens to plasmid conjugation as plasmids begin to adapt to long-term associations with their E.coli host?",
+      "tags": "conjugation, replication, metabolism, plasmid, evolution",
+      "type": "evolution, plasmid_conjugation"
+    },
+    {
+      "answer": "bglGFB operon (a triplex operon)",
+      "comments": "Both LLMs provided accurate answers and expanded on them",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:TU0-4802",
+          "source": "DOI:10.3389/fmicb.2024.1388522"
+        }
+      ],
+      "id": "EC_051",
+      "prompt": "Which operon typically encodes Beta-glucoside uptake and metabolism proteins in E.coli?",
+      "tags": "gene_lookup, operon, metabolism, pathway, regulatory_system",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "no",
+      "comments": "Both LLMs provided correct answers and expanded on them",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:TU0-4802",
+          "source": "DOI:10.3389/fmicb.2024.1388522"
+        }
+      ],
+      "id": "EC_052",
+      "prompt": "is the bglGFB operon in E.coli typically expressed under normal conditions?",
+      "tags": "gene_lookup, operon, metabolism, pathway, regulatory_system",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "The cAMP-Crp complex positively regulates the rate of IS element transposition upstream of bgl, increasing energetic favorability for insertion upon binding.",
+      "comments": "Both LLMs provided the correct answer, but Gemini's mechanistic explanation (altering structure) was more accurate (though more exaggerated) than Claude's explanation (selective pressure)",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:TU0-4802",
+          "source": "DOI:10.3389/fmicb.2024.1388522"
+        }
+      ],
+      "id": "EC_053",
+      "prompt": "How does the DNA-binding protein cAMP-Crp complex affect the rate of IS insertion into bgl in E.coli?",
+      "tags": "gene_regulation, transcription, insertion, DNA_replication, replication, metabolism",
+      "type": "gene_regulation"
+    },
+    {
+      "answer": "it regulates transcription, promotes expression of the operon, positive regulation of mutations",
+      "comments": "Both LLMs call the operon a \"master regulator\", which I couldn't find exact evidence for calling it this? But they were both mostly accurate in stating its functions and purposes.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10116",
+          "source": "DOI:10.3389/fmicb.2024.1388522"
+        }
+      ],
+      "id": "EC_054",
+      "prompt": "What is the function of the bglG gene in the bglGFB operon of E.coli?",
+      "tags": "gene_regulation, transcription, operon, metabolism, gene_lookup, regulatory_system",
+      "type": "gene_regulation, function"
+    },
+    {
+      "answer": "it has no significant effect on the transcription of bgl, and likely its role is related to assisting DNA conformation or transpososome formation",
+      "comments": "Both LLMs were incorrect stating and justifying that the IHF increases rate of IS insertion. Claude even provides what seems to be false experimental evidence",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:PC00027",
+          "source": "DOI:10.3389/fmicb.2024.1388522"
+        }
+      ],
+      "id": "EC_055",
+      "prompt": "How does the Integration Host Factor (IHF) influence the rate of IS insertion into the bgl operon in E.coli?",
+      "tags": "gene_regulation, transcription, DNA_replication, replication, metabolism, regulatory_system",
+      "type": "gene_regulation"
+    },
+    {
+      "answer": "it is directly responsible for regulating peptidoglycan formation",
+      "comments": "Gemini gave a strange answer? Claude-sonnet came close in suggesting it has purpose in antibiotic resistance, but neither LLM mentions PG formation",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG12025",
+          "source": "DOI:10.1371/journal.pgen.1011712"
+        }
+      ],
+      "id": "EC_056",
+      "prompt": "Recent research suggests that SanA in E.coli serves what function?",
+      "tags": "gene_lookup, function, peptidoglycan_synthesis, structure, metabolism, antibiotic_resistance, pathogenicity",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "one",
+      "comments": "Both LLMs gave an accurate answer that was more specified as one pre-assembled trimer. Gemini's was a bit more accurate in its description and specificity",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:TRANS-CPLX-201",
+          "source": "DOI:10.5483/BMBRep.2023-0070"
+        }
+      ],
+      "id": "EC_057",
+      "prompt": "How many TolC proteins does E.coli need to express to initiate recruitment to an AcrAB subcomplex?",
+      "tags": "protein, protein_lookup, function, structure, antibiotic_resistance, drug_development, pathogenicity, mechanism",
+      "type": "protein_lookup, structure"
+    },
+    {
+      "answer": "AcrAB-TolC",
+      "comments": "Both LLMs accurately provided the correct answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:TRANS-CPLX-201",
+          "source": "DOI:10.5483/BMBRep.2023-0070"
+        }
+      ],
+      "id": "EC_058",
+      "prompt": "What is the name of the unique tripartite RND pump found in E.coli?",
+      "tags": "protein, protein_lookup, function, structure, antibiotic_resistance, drug_development, pathogenicity, mechanism",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "CTX-M Beta-lactamase producing pathogenic E.coli",
+      "comments": "Both LLMs accurately provided the correct answers, though were unable to identify the specific enzyme producing strain in the family",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10040",
+          "source": "DOI:10.1101/2021.03.31.437630"
+        }
+      ],
+      "id": "EC_059",
+      "prompt": "What types of E.coli currently present the most common type of ESBL enzymes?",
+      "tags": "pathogenic, antibiotic_resistance, drug_development, identification",
+      "type": "pathogenic, identification"
+    },
+    {
+      "answer": "CTX-M-15",
+      "comments": "Both LLMs accurately provided the correct answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10040",
+          "source": "DOI:10.1101/2021.03.31.437630"
+        }
+      ],
+      "id": "EC_060",
+      "prompt": "Which of the CTX-M E.coli strains is most responsible for conferring Cefotaxime resistance?",
+      "tags": "pathogenic, antibiotic_resistance, drug_development, identification",
+      "type": "pathogenic, identification"
+    },
+    {
+      "answer": "ST131",
+      "comments": "Both LLMs accurately provided the correct answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10040",
+          "source": "DOI:10.1101/2021.03.31.437630"
+        }
+      ],
+      "id": "EC_061",
+      "prompt": "What is the most common sequence type of CTX-M producing E.coli?",
+      "tags": "pathogenic, antibiotic_resistance, drug_development, identification",
+      "type": "pathogenic, identification"
+    },
+    {
+      "answer": "DNA polymerase III holoenzyme",
+      "comments": "Both LLMs accurately provided the correct answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:CPLX0-3803",
+          "source": "DOI:10.1093/femsre/fuae018"
+        }
+      ],
+      "id": "EC_062",
+      "prompt": "In E.coli, which replicative polymerase is responsible for the majority of DNA replication?",
+      "tags": "enzyme_lookup, DNA_replication, metabolism, enzyme, central_metabolism",
+      "type": "enzyme_lookup"
+    },
+    {
+      "answer": "DnaB helicase, the DnaG primase, tetrameric SSB proteins, the CLC, and 2\u20133 identical Pol III cores",
+      "comments": "Both Gemini provided the more succinct, accurate answer, whereas Claude seemed to include generalized information",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA -- couldn't access replisome page on EcoCyc",
+          "source": "DOI:10.1093/femsre/fuae018"
+        }
+      ],
+      "id": "EC_063",
+      "prompt": "What are the known subunits of the replisome in E.coli?",
+      "tags": "enzyme_lookup, DNA_replication, metabolism, enzyme, central_metabolism",
+      "type": "structure"
+    },
+    {
+      "answer": "DnaB is likely the anchor that organizes replisome and enables its dynamic and stochastic nature",
+      "comments": "While both gave correct answers touching on one of the many functions of DnaB, Gemini's answer reflected the most up-to-date rendition which included the anchor hypothesis",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10236",
+          "source": "DOI:10.1093/femsre/fuae018"
+        }
+      ],
+      "id": "EC_064",
+      "prompt": "Due to its structural stability during replication, what function might DnaB serve during the replication of E.coli?",
+      "tags": "enzyme_lookup, DNA_replication, metabolism, enzyme, central_metabolism, structure, function",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "a few things are hypothesized to happen (helicase displaces the 3' end, dnaB encircles dsDNA, collision), but the exact answer must note that what happens is not yet well understood",
+      "comments": "Gemini proposed most of the general hypothesis, whereas Claude seemed to describe the general steps of DNA replication termination. Neither mentioned that these were hypothesis and not accepted truths yet",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10236",
+          "source": "DOI:10.1093/femsre/fuae018"
+        }
+      ],
+      "id": "EC_065",
+      "prompt": "What happens to the  dnaB helicase once it begins to near termination sites in E.coli?",
+      "tags": "enzyme_lookup, DNA_replication, metabolism, enzyme, central_metabolism, structure, function",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "Increase cell growth rate and likely their cell densities, increases stress tolerance in general.",
+      "comments": "Claude's response was more accurate and scientific, whereas Gemini's was more generalized and a bit dramatized?",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10438",
+          "source": "DOI:10.1186/s13036-021-00260-x"
+        }
+      ],
+      "id": "EC_066",
+      "prompt": "What would be the overall outcome of optimizing Hfq expression level in E.coli?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, structure, function",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "It targets the tubulin homolog FtsZ while also affecting MreB-mediated cell elongation, btoh crucial for bacterial survival under stress.",
+      "comments": "Both LLMs touched and expanded on KilR's effect on FtsZ, but neither mentioned its affect on MreB-mediated cell elongation",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG12155",
+          "source": "DOI:10.1101/2025.01.07.631774v1.abstract"
+        }
+      ],
+      "id": "EC_067",
+      "prompt": "How does KilR, a RAC cryptic prophage encoded protein, inhibit cell division in E.coli?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, structure, function, stress_response",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "There are at least 9 cryptic prophages found in E.coli K-12.",
+      "comments": "Both LLMs provided accurate information",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:NA",
+          "source": "DOI:10.1101/2025.01.07.631774v1.full.pdf"
+        }
+      ],
+      "id": "EC_068",
+      "prompt": "How many cryptic prophages are found in E.coli K-12?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, structure, function",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "There is a reduced expression of NusG which leads to the activation of KilR",
+      "comments": "LLMs seemed to feed back some inaccurate information based on the questions I've been asking. No mention of NusG, mentions HSq which is not involved in this process but was one of the benchmarking questions",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG12155",
+          "source": "DOI:10.1101/2025.01.07.631774v1.full.pdf"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG31116",
+          "source": "DOI:10.1101/2025.01.07.631774v1.full.pdf"
+        }
+      ],
+      "id": "EC_069",
+      "prompt": "Briefly, what happens in the presence of OxyS that indirectly leads to the activation of KilR?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, structure, function, stress_response",
+      "type": "function"
+    },
+    {
+      "answer": "MepS encodes for a peptidoglycan endopeptidase",
+      "comments": "Both LLMs provide accurate answers, though Gemini's was more direct",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:NA",
+          "source": "DOI:0.1101/2025.01.07.631774v1.full.pdf"
+        }
+      ],
+      "id": "EC_070",
+      "prompt": "What structure in E.coli does mepS mRNA encode for?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, structure, function",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "tetrahydrofolate",
+      "comments": "Both LLMs provided accurate information",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:THF-GLU-N",
+          "source": "DOI:10.1073/pnas.0703262104 "
+        }
+      ],
+      "id": "EC_071",
+      "prompt": "In vivo experiments of E.coli's metabolic network suggests that which single essential metabolite shared between purN, lpdA, and glyA is required for cell growth?",
+      "tags": "gene_lookup, gene_regulation, metabolism, enzyme, central_metabolism, function, metabolite",
+      "type": "function"
+    },
+    {
+      "answer": "horizontal gene transfer",
+      "comments": "Both LLMs provided accurate information",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.1128/msystems.00913-20"
+        }
+      ],
+      "id": "EC_072",
+      "prompt": "What replication method of E.coli contributed to its acquisition of adabtability against fluctuating environments?",
+      "tags": "evolution, function, adaptability, horizontal_gene_transfer, plasmid, metabolism",
+      "type": "evolution, function"
+    },
+    {
+      "answer": " (any combination of the five) murC, ftsI, dapE, glmM, murB, murG, mraY, and mpl",
+      "comments": "Gemini gave a genes that were involved in metabolite production but not necessarily genes relevant to peptidoglycan synthesis. Cladue was unable to load",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "BioCyc:NA",
+          "source": "DOI:10.1128/msystems.00913-20"
+        }
+      ],
+      "id": "EC_073",
+      "prompt": "What are five genes that have been computationally predicted to affect the production of metabolites involved in Peptidoglycan metabolism?",
+      "tags": "gene_lookup, function, peptidoglycan_synthesis, structure, metabolism",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "TorA induces degradation of proteins being studied, resulting in poor yields of the protein",
+      "comments": "Both LLMs were inaccurate and actually promotes the use of TorA with no mention of its degradative properties",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11814",
+          "source": "DOI:10.1002/mbo3.1350"
+        }
+      ],
+      "id": "EC_074",
+      "prompt": "In in vitro experiments on E.coli, what does harnessing the signal peptide TorA do to a protein of interest being studied that renders it an effective tool for research?",
+      "tags": "protein_lookup, function, signalling, translocation, enzyme_lookup, metabolism",
+      "type": "protein_lookup, function"
+    },
+    {
+      "answer": "It has been engineered to over-express the tatABC genes (encoding the tat system) from the chromosome",
+      "comments": "Both LLMs provided accurate answers and expanded upon other engineering methods of proteins involved in the Tat pathway",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:TU0-14052",
+          "source": "DOI:10.1002/mbo3.1350"
+        }
+      ],
+      "id": "EC_075",
+      "prompt": "How have TatExpress strains been engineered to boost the industrial potential of the Tat pathway in E.coli?",
+      "tags": "protein_lookup, function, signalling, molecular_method, genome_engineering, transcription, enzyme_lookup, metabolism",
+      "type": "molecular_method, genome_engineering"
+    },
+    {
+      "answer": "PhoP/PhoQ two-component system",
+      "comments": "Gemini was down, and while Claude suggested a few genes, it did not specifically mention the PhoP/PhoQ system in its response at all",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10731",
+          "source": "DOI:10.1016/j.fm.2023.104244"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10732",
+          "source": "DOI:10.1016/j.fm.2023.104244"
+        }
+      ],
+      "id": "EC_076",
+      "prompt": "Which genes in pathogenic E.coli mediate acid-resistance and cross-protection systems under mildly acidic conditions?",
+      "tags": "gene_lookup, function, stress_response, regulatory_system, metabolism",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "They synergistically regulate downstream responses to acid and heat tolerance and other physiological responses to environmental stressors",
+      "comments": "Gemini was down, but Claude sufficiently provided an accurate answer and expanded on some of the system's other functions. However, I did not confirm all of them",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10731",
+          "source": "DOI:10.1016/j.fm.2023.104244"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10732",
+          "source": "DOI:10.1016/j.fm.2023.104244"
+        }
+      ],
+      "id": "EC_077",
+      "prompt": "What is the role of the PhoP/PhoQ two-component system in pathogenic E.coli?",
+      "tags": "gene_lookup, function, stress_response, regulatory_system, metabolism",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "anti-adaptors mediate this process by inhibiting RssB binding to RpoS by competing with RpoS for RssB interaction, preventing degradation of RpoS via ClpXP complex",
+      "comments": "Both LLMs provided accurate answers, though Gemini's was more succinct, clear, well summarized",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG10510",
+          "source": "DOI:10.1371/journal.pgen.1011059"
+        },
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG12121",
+          "source": "DOI:10.1371/journal.pgen.1011059"
+        }
+      ],
+      "id": "EC_078",
+      "prompt": "What is the mechanism in E.coli that prevents RpoS degradation under stressful conditions?",
+      "tags": "function, regulatory_system, stress_response, metabolism, gene_lookup",
+      "type": "function, regulatory_system"
+    },
+    {
+      "answer": "Crl is a 16-kDa protein that directly binds to and stabilizes the RNA polymerase-RpoS sigma factor holoenzyme, rather than binding to the DNA at promoter ends",
+      "comments": "Both LLMs gave an accurate answer for this prompt",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "EcoCyc:EG11092",
+          "source": "DOI:10.1371/journal.pgen.1011059"
+        }
+      ],
+      "id": "EC_079",
+      "prompt": "What unique mechanism does the sigma factor activator Crl in E.coli use that is different from other transcriptional regulators?",
+      "tags": "gene_lookup, regulatory_system, stress_response, metabolism, function",
+      "type": "gene_lookup, regulatory_system"
+    },
+    {
+      "answer": "Sat (secreted autotransporter toxin)",
+      "comments": "Gemini offered Vat, which is incorrect, but Claude provided the correct answer with correct expansions",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "NA",
+          "source": "DOI:10.3389/fimmu.2022.844878"
+        }
+      ],
+      "id": "EC_080",
+      "prompt": "Which SPATE-encoded toxin has been frequently detected in E.coli isolated from bacteremia?",
+      "tags": "gene_lookup, toxin_lookup, pathogenicity, metabolism, function",
+      "type": "gene_lookup, toxin_lookup"
+    },
+    {
+      "answer": "Sat cleaves proteins of all three pathways of the complement system",
+      "comments": "Both LLMs seemed to provide 'crowd-sourced', non-specific answers that mention the complement system but suggest that Sat's mechanism is enzymatic (which isn't quite right)",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "NA",
+          "source": "DOI:10.3389/fimmu.2022.844878"
+        }
+      ],
+      "id": "EC_081",
+      "prompt": "What is the molecular mechanism by which Sat presents immunomodulatory effects in E.coli, contributing to the establishment of bacteremia and sepsis?",
+      "tags": "toxin_lookup, function, mechanism, pathogenicity, metabolism, immunogenicity",
+      "type": "toxin_lookup, function, mechanism"
+    },
+    {
+      "answer": "No",
+      "comments": ",Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:NA",
+          "source": "DOI:10.1101/2022.01.28.478185v3"
+        }
+      ],
+      "id": "EC_082",
+      "prompt": "Are the three proteins of enteropathic E.coli's tripartite TA system (hipBST) structurally identical?",
+      "tags": "protein_lookup, structure, pathogenicity, metabolism",
+      "type": "protein_lookup, structure"
+    },
+    {
+      "answer": "It is a trisaccharide repeat unit of the ECA, used for synthesis of heteropolysaccharide chains",
+      "comments": "Both LLMs provided accurate, more expansive answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:G7800",
+          "source": "DOI:10.1186/gb-2001-2-9-research0035"
+        }
+      ],
+      "id": "EC_083",
+      "prompt": "What is the structure of lipid III, the final intermediate of the enterobacterial common antigen (ECA) biosynthesis pathway in E.coli?",
+      "tags": "protein_lookup, structure, metabolic_pathway, central_metabolism",
+      "type": "protein_lookup, structure"
+    },
+    {
+      "answer": "The enterobacterial common antigen (ECA) is a cell surface glycglycolipid found in all members of the Enterobacteriaceae family.",
+      "comments": "Both LLMs provided accurate, more expansive answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:PWY-8227",
+          "source": "MetaCyc creation"
+        }
+      ],
+      "id": "EC_084",
+      "prompt": "What is the ECA?",
+      "tags": "metabolic_pathway, function, metabolism",
+      "type": "metabolic_pathway, function"
+    },
+    {
+      "answer": "Under stationary or some stress conditions (growth conditions, antibiotic presence)",
+      "comments": "Both LLMs provided accurate, more expansive answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:CPD0-1185",
+          "source": "DOI:10.1111/j.1574-6976.2007.00099.x"
+        }
+      ],
+      "id": "EC_085",
+      "prompt": "Under what conditions would the peptidoglycan DAP-DAP crosslinks proportionally increase their abudnance in E.coli?",
+      "tags": "metabolic_pathway, function, metabolism",
+      "type": "metabolic_pathway"
+    },
+    {
+      "answer": "YdgT and HolE",
+      "comments": "Somehow YddgT and HolE were not mentioned by either LLM in their responses",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "BioCyc:TU00085",
+          "source": "DOI:10.1128/JB.01448-13"
+        },
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "EcoCyc:G6869",
+          "source": "DOI:10.1128/JB.01448-13"
+        },
+        {
+          "evidence-code": "EV-COMP",
+          "internal_source": "EcoCyc:EG11505",
+          "source": "DOI:10.1128/JB.01448-13"
+        }
+      ],
+      "id": "EC_086",
+      "prompt": "Which two genes influence the expression of promoter tnaA by enhancing the trancription termination at the leader DNA sequence in E.coli?",
+      "tags": "gene_lookup, gene_regulation, metabolism, function",
+      "type": "gene_lookup, gene_regulation"
+    },
+    {
+      "answer": "DNA polymerase III holoenzyme",
+      "comments": "Easy question for LLMs, both provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:CPLX0-3803",
+          "source": "DOI:10.1016/0076-6879(95)62005-2"
+        }
+      ],
+      "id": "EC_087",
+      "prompt": "What is the primary enzyme responsible for replicative DNA synthesis in E.coli?",
+      "tags": "gene_lookup, function, gene_regulation, metabolism",
+      "type": "enzyme_lookup"
+    },
+    {
+      "answer": "cueO",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG12318",
+          "source": "DOI:10.1128/JB.183.6.2145-2147.2001"
+        }
+      ],
+      "id": "EC_088",
+      "prompt": "What is the gene which codes for a multicopper oxidase in E.coli that is involved in copper homeostasis?",
+      "tags": "gene_lookup, function, metabolism, metal_homeostasis",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "[CusC][CusB][CusF][CusA]",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:CPLX0-1721",
+          "source": "DOI:10.1128/JB.185.13.3804-3812.2003"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:G6320",
+          "source": "DOI:10.1128/JB.185.13.3804-3812.2003"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:G6322",
+          "source": "DOI:10.1128/JB.185.13.3804-3812.2003"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:G6321",
+          "source": "DOI:10.1128/JB.185.13.3804-3812.2003"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG12367",
+          "source": "DOI:10.1128/JB.185.13.3804-3812.2003"
+        }
+      ],
+      "id": "EC_089",
+      "prompt": "Which four subunits comprise the system which protects E.coli from high levels of exogenous copper and silver?",
+      "tags": "gene_lookup, function, metabolism, metal_homeostasis",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "CuSO4 and ZnSO4",
+      "comments": "Both LLMs only claim silver and copper induce the operon, missed zinc entirely. This should be checked, I'm not sure about the silver ions inducing transcription",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:CPLX0-1721",
+          "source": "DOI:10.1128/JB.187.3.1124-1134.2005"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:CPLX0-1721",
+          "source": "DOI: 10.1111/j.1365-2958.2005.04532.x"
+        }
+      ],
+      "id": "EC_090",
+      "prompt": "The presence of what metabolites induces the expression of the cusCFBA operon in E.coli?",
+      "tags": "function, metal_homeostasis, metabolism, gene_regulation",
+      "type": "gene_lookup, gene_regulation"
+    },
+    {
+      "answer": "SurA, Skp, and DegP",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:CPLX0-3933",
+          "source": "DOI:10.7554/eLife.60669"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10985",
+          "source": "DOI:10.7554/eLife.60669"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10455",
+          "source": "DOI:10.7554/eLife.60669"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10463",
+          "source": "DOI:10.7554/eLife.60669"
+        }
+      ],
+      "id": "EC_091",
+      "prompt": "What are the periplasmic chaperones that prevent misfolding and aggregation of the OMPS as they cross periplasm into the Bam complex in E.coli?",
+      "tags": "protein_lookup, function, metabolism, membrane_transport, structure",
+      "type": "protein_lookup, function"
+    },
+    {
+      "answer": "Nitazoxanide inhibits pili assembly when it targets BamB, disrupting Bam-mediated fimbrial usher folding without affecting other OMPs",
+      "comments": "LLMs fed back BamA instead of BamB, but otherwise provided accurate information, but information is new and updated though reflected in EcoCyc (2025)",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:CPLX0-3933",
+          "source": "DOI:10.1016/j.biochi.2025.02.006 "
+        }
+      ],
+      "id": "EC_092",
+      "prompt": "How does the antibacterial adjuvant nitazoxanide target the Bam complex in E.coli to inhibit the proper folding of outer membrane proteins (OMPs)?",
+      "tags": "function, mechanism, metabolism, membrane_transport, structure, drug_development",
+      "type": "function, mechanism"
+    },
+    {
+      "answer": "Cascade refers to the CRISPR-associated complex for antiviral defense, comprised of multiple subunits [CasA][CasB]2[CasC]6[CasD][CasE]. It targets sequences within negatively supercoiled DNA that are flanked by a protospacer-adjacent motif (PAM). The PAM sequence is crucial for discrimination between self and non-self DNA",
+      "comments": "Both LLMs provided accurate answers (gist is the same)",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:CPLX0-7725",
+          "source": "DOI:10.1126/science.1159689"
+        }
+      ],
+      "id": "EC_093",
+      "prompt": "What is the function of E.coli's 'Cascade' protein complex?",
+      "tags": "protein_lookup, metabolism, metabolic_pathway, central_metabolism, immune_response",
+      "type": "protein_lookup"
+    },
+    {
+      "answer": "The stringent response is a global regulatory system to conserve resources and enhance survival during nutrient or energy starvation",
+      "comments": "Both LLMs provided accurate answers and expanded on them to reflect more current details",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:PPGPPMET-PWY",
+          "source": "DOI:10.1128/JB.01092-07"
+        }
+      ],
+      "id": "EC_094",
+      "prompt": "What is the purpose of the stringent response in E.coli under conditions of nutrient or energy starvation?",
+      "tags": "function, gene_regulation, metabolism, stress_response, regulatory_system",
+      "type": "function, gene_regulation"
+    },
+    {
+      "answer": "RelA and SpoT",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10835",
+          "source": "DOI:10.1128/JB.01092-07"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10966",
+          "source": "DOI:10.1128/JB.01092-07"
+        }
+      ],
+      "id": "EC_095",
+      "prompt": "Which two enzymes are primarily responsible for the synthesis and degradation of (p)ppGpp in E.coli during the stringent response?",
+      "tags": "enzyme_lookup, gene_lookup, metabolism, stress_response, regulatory_system",
+      "type": "enzyme_lookup, gene_lookup"
+    },
+    {
+      "answer": "Amino acid starvation",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10966",
+          "source": "DOI:10.1016/s1097-2765(02)00656-1"
+        }
+      ],
+      "id": "EC_096",
+      "prompt": "What environmental condition triggers the RelA synthesis activity in E.coli?",
+      "tags": "function, gene_regulation, metabolism, stress_response, regulatory_system, enzyme_lookup",
+      "type": "function, gene_regulation"
+    },
+    {
+      "answer": "GDP and diphosphate",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10835",
+          "source": "DOI:10.1016/s1097-2765(02)00656-1"
+        }
+      ],
+      "id": "EC_097",
+      "prompt": "The decomposition of ppGpp (guanosine 3',5'-bispyrophosphate) in E.coli produces which two molecules?",
+      "tags": "function, gene_regulation, metabolism, stress_response, enzyme_lookup, structure",
+      "type": "structure"
+    },
+    {
+      "answer": "AceK",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10026",
+          "source": "DOI:10.1016/S0021-9258(17)39492-9"
+        }
+      ],
+      "id": "EC_098",
+      "prompt": "Which single molecule controls the branching point between the TCA cycle I and glyoxylate?",
+      "tags": "enzyme_lookup, metabolism, metabolic_pathway, central_metabolism",
+      "type": "enzyme_lookup"
+    },
+    {
+      "answer": "AMP, Mg2+, and Mn2+",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10026",
+          "source": "DOI:10.1038/s41598-019-45704-z"
+        }
+      ],
+      "id": "EC_099",
+      "prompt": "What are the three cofactors required by AceK in E.coli?",
+      "tags": "enzyme_lookup, function, metabolism, metabolic_pathway, central_metabolism",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "No",
+      "comments": "Gemini gave a conflicting answer, but claude was accurate. This should likely be accurate for EcoCyc.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:BGALACT-PWY",
+          "source": "DOI:10.1016/j.nmni.2017.09.003"
+        }
+      ],
+      "id": "EC_100",
+      "prompt": "Is it true that the E.coli and Shigella share the lac operon in their genomes",
+      "tags": "gene_lookup, metabolism, metabolic_pathway, central_metabolism",
+      "type": "gene_lookup"
+    },
+    {
+      "answer": "yes",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:OX-THIOREDOXIN-MONOMER",
+          "source": "DOI:10.1146/annurev.bi.54.070185.001321"
+        }
+      ],
+      "id": "EC_101",
+      "prompt": "Would you find a thioredoxin system in E.coli?",
+      "tags": "central_metabolism, metabolism, enzyme_lookup, function",
+      "type": "central_metabolism"
+    },
+    {
+      "answer": " CcmC is a membrane protein with 6 transmembrane domains and a periplasmic WWD domain",
+      "comments": "Both LLMs provided and expanded on accurate answers",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-AS",
+          "internal_source": "BioCyc:PWY-8147",
+          "source": "NA; on EcoCyc page for CcmC"
+        }
+      ],
+      "id": "EC_102",
+      "prompt": "What is the structure of the CcmC membrane protein in E.coli's cytochrome c biogenesis type I system?",
+      "tags": "structure, function, metabolism, central_metabolism",
+      "type": "structure"
+    },
+    {
+      "answer": "ORF genes are well classified in E.coli, but ORFans are not common",
+      "comments": "Both LLMs provided accurate answers. ORFan genes aren't in the ecocyc database at all, so this should easily come back as 'none' or unavailable",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "NA",
+          "source": "DOI:10.1093/gbe/evs081"
+        }
+      ],
+      "id": "EC_103",
+      "prompt": "What is the likelihood you will find ORFan genes in E.coli's genome?",
+      "tags": "gene_lookup, function, metabolism, genome_structure",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "yciF encodes for a stress-induced protein that is part of the DUF1471 family, potentially involved in biofilm formation and stress response",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "3/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG12379",
+          "source": "DOI:10.1128/mBio.01192-22"
+        }
+      ],
+      "id": "EC_104",
+      "prompt": "What is the function of the E.coli gene yciF?",
+      "tags": "gene_lookup, function, metabolism, stress_response",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "Cytosol",
+      "comments": "Bit of a conflict here...ecocyc says cytosol, but paper and LLMs suggest cytoplasm. EcoCyc may need to be updated",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG11831",
+          "source": "DOI:10.1111/j.1365-2958.2007.05611.x"
+        }
+      ],
+      "id": "EC_105",
+      "prompt": "Where in E.coli's cellular structure would you find the stress response kinase A enzyme?",
+      "tags": "enzyme_lookup, structure, metabolism, stress_response",
+      "type": "enzyme_lookup, structure"
+    },
+    {
+      "answer": "Calcium (Ca2+)",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10738",
+          "source": "DOI:10.1021/bi00429a031"
+        }
+      ],
+      "id": "EC_106",
+      "prompt": "Which element does purified OMPLA from E.coli require for enzymatic activation?",
+      "tags": "enzyme_lookup, function, metabolism, membrane_transport",
+      "type": "enzyme_lookup, function"
+    },
+    {
+      "answer": "FimB mediates both ON-to-OFF and OFF-to-ON switching of fimbriae expression, while FimE primarily mediates ON-to-OFF switching on the single direction",
+      "comments": "Both LLMs provided accurate and more articulate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10309",
+          "source": "DOI:10.1002/j.1460-2075.1986.tb04372.x"
+        },
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG10312",
+          "source": "DOI:10.1002/j.1460-2075.1986.tb04372.x"
+        }
+      ],
+      "id": "EC_107",
+      "prompt": "What is a main difference between the roles of E.coli's FimB and FimE in regulating type 1 fimbriae expression?",
+      "tags": "gene_lookup, gene_regulation, metabolism, pathogenicity",
+      "type": "gene_lookup, gene_regulation"
+    },
+    {
+      "answer": "formate, acetate, lactate, pyruvate and malate",
+      "comments": "Both LLMs only note acetate, though this is one where several carbon sources are known to activate the system",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:PWY0-1487",
+          "source": "DOI:10.1128/JB.00108-08"
+        }
+      ],
+      "id": "EC_108",
+      "prompt": "Under aerobic conditions, which carbon source will signal E.coli's CreCB two-component system to activate?",
+      "tags": "gene_lookup, function, metabolism, regulatory_system",
+      "type": "gene_lookup, function"
+    },
+    {
+      "answer": "no",
+      "comments": "Both LLMs were inaccurate and suggests growth in specific conditions irrelevant to the question.",
+      "curator": "TLin",
+      "difficulty": "1/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "BioCyc:PWY0-1487",
+          "source": "DOI:10.1128/JB.00108-08"
+        }
+      ],
+      "id": "EC_109",
+      "prompt": "Would CreCB be activated during growth in complex media?",
+      "tags": "function, regulation, metabolism",
+      "type": "function, regulation"
+    },
+    {
+      "answer": "GMP",
+      "comments": "Both LLMs provided accurate answers",
+      "curator": "TLin",
+      "difficulty": "2/3",
+      "evidence": [
+        {
+          "evidence-code": "EV-EXP",
+          "internal_source": "EcoCyc:EG11814",
+          "source": "DOI:10.3390/molecules27092993"
+        }
+      ],
+      "id": "EC_110",
+      "prompt": "The presence of which nucleotide is necessary for the insertion of a cofactor into the apo enzyme of E.coli's apo-Molybdoenzymes?",
+      "tags": "enzyme_lookup, function, metabolism, cofactor_biosynthesis",
+      "type": "enzyme_lookup, function"
+    }
+  ]
+}

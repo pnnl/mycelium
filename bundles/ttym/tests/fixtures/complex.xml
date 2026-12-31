@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/getxml?ECOLI:CPLX0-1721'><metadata><url>http://BioCyc.org/</url>
+<service_name>getxml</service_name>
+<query>ECOLI:CPLX0-1721</query>
+<num_results>1</num_results>
+<PGDB orgid='ECOLI' version='29.6'><species datatype='string'>Escherichia coli</species>
+<strain datatype='string'>K-12 substr. MG1655</strain>
+<dblink><dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+<dblink-oid>511145</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+</dblink>
+</PGDB>
+</metadata>
+<Protein ID='ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721' detail='full'><parent><Protein resource='getxml?ECOLI:Protein-Complexes' orgid='ECOLI' frameid='Protein-Complexes' class='true'/></parent>
+<synonym datatype='string'>CusCFBA</synonym>
+<catalyzes><Enzymatic-Reaction ID='ECOLI:ENZRXN0-6607' orgid='ECOLI' frameid='ENZRXN0-6607' detail='low'><enzyme><Protein resource='#ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/></enzyme>
+<common-name datatype='string'>copper/silver export system</common-name>
+<reaction><Reaction resource='getxml?ECOLI:TRANS-RXN0-280' orgid='ECOLI' frameid='TRANS-RXN0-280'/></reaction>
+</Enzymatic-Reaction>
+<Enzymatic-Reaction ID='ECOLI:ENZRXN0-6606' orgid='ECOLI' frameid='ENZRXN0-6606' detail='low'><enzyme><Protein resource='#ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/></enzyme>
+<common-name datatype='string'>copper/silver export system</common-name>
+<reaction><Reaction resource='getxml?ECOLI:TRANS-RXN-90' orgid='ECOLI' frameid='TRANS-RXN-90'/></reaction>
+</Enzymatic-Reaction>
+</catalyzes>
+<common-name datatype='string'>copper/silver export system</common-name>
+<component><Protein resource='getxml?ECOLI:G6320-MONOMER' orgid='ECOLI' frameid='G6320-MONOMER'/><coefficient datatype='integer'>3</coefficient>
+</component>
+<component><Protein resource='getxml?ECOLI:G6322-MONOMER' orgid='ECOLI' frameid='G6322-MONOMER'/><coefficient datatype='integer'>6</coefficient>
+</component>
+<component><Protein resource='getxml?ECOLI:G6321-MONOMER' orgid='ECOLI' frameid='G6321-MONOMER'/><coefficient datatype='integer'>1</coefficient>
+</component>
+<component><Protein resource='getxml?ECOLI:YBDE-MONOMER' orgid='ECOLI' frameid='YBDE-MONOMER'/><coefficient datatype='integer'>3</coefficient>
+</component>
+<credits><last-curated><date datatype='date'>2008-11-12</date>
+<Person ID='ECOLI:djohnson' orgid='ECOLI' frameid='djohnson' detail='full'><common-name datatype='string'>Aaron Johnson</common-name>
+<affiliations><Organization ID='ECOLI:TIGR' orgid='ECOLI' frameid='TIGR' detail='full'><common-name datatype='string'>TIGR</common-name>
+</Organization>
+<Organization ID='ECOLI:O0-10' orgid='ECOLI' frameid='O0-10' detail='full'><common-name datatype='string'>J. Craig Venter Institute</common-name>
+<abbrev-name datatype='string'>JCVI</abbrev-name>
+</Organization>
+</affiliations>
+<email datatype='string'>djohnson@jcvi.org</email>
+</Person>
+<Organization resource='#ECOLI:O0-10' orgid='ECOLI' frameid='O0-10'/></last-curated>
+<last-curated><date datatype='date'>2013-06-18</date>
+<Person ID='ECOLI:amackie' orgid='ECOLI' frameid='amackie' detail='full'><affiliations><Organization ID='ECOLI:O0-13' orgid='ECOLI' frameid='O0-13' detail='full'><common-name datatype='string'>Macquarie University</common-name>
+</Organization>
+</affiliations>
+<email datatype='string'>amanda.mackie@mq.edu.au</email>
+</Person>
+<Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/></last-curated>
+<last-curated><date datatype='date'>2014-01-29</date>
+<Person resource='#ECOLI:amackie' orgid='ECOLI' frameid='amackie'/><Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/></last-curated>
+<last-curated><date datatype='date'>2014-02-02</date>
+<Person resource='#ECOLI:amackie' orgid='ECOLI' frameid='amackie'/><Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/></last-curated>
+</credits>
+<dblink><dblink-db>PDB</dblink-db>
+<dblink-oid>3NE5</dblink-oid>
+<dblink-relationship>Structure</dblink-relationship>
+<dblink-URL>http://www.rcsb.org/structure/3NE5</dblink-URL>
+</dblink>
+<comment datatype='string'>The &lt;i&gt;cusCFBA&lt;/i&gt; operon in &lt;i&gt;E. coli&lt;/i&gt; K-12 encodes proteins that function together as a copper/silver efflux system. CusCBA is a tripartite complex that spans both the inner and outer membrane and, along with the periplasmic chaperone CusF, functions to export copper and silver ions from both the the cytoplasm and the periplasm to the extracellular environment. CusC forms a channel in the outer membrane, CusB is a member of the membrane fusion protein (MFP) family and CusA is a resistance-nodulation-division (RND) permease. CusF is the periplasmic copper binding protein [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11283292&quot;&gt;Franke et al., 2001&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11222619&quot;&gt;Grass &amp; Rensing, 2001&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/12813074&quot;&gt;Franke et al., 2003&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/18847219&quot;&gt;Bagai et al., 2008&lt;/a&gt;].
+&lt;p&gt;
+Through its efflux function, CusCFBA helps to protect &lt;i&gt;E. coli&lt;/i&gt; K-12 from high levels of exogenous copper and silver however its primary physiological role may be to export endogenous copper(I) ions that accumulate in the periplasm under anaerobic amino acid limitation (a host-relevant environment). Free Cu(I) accumulates in the periplasmic space of &lt;i&gt;E. coli&lt;/i&gt; grown under anaerobic amino acid limitation largely due to lack of methionine which is the principal intracellular Cu(I) chelator, although anaerobiosis will also favor the accumulation of Cu(I) over Cu(II). &lt;i&gt;&amp;Delta;copA&lt;/i&gt; and/or &lt;i&gt;&amp;Delta;cusC&lt;/i&gt; mutants show compromised growth during fumarate respiration under anaerobic and amino acid-limited conditions possibly due to Cu(I) induced damage to the Fe-S clusters of fumarate reductase [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/23893112&quot;&gt;Fung et al., 2013&lt;/a&gt;].
+&lt;p&gt;
+A co-crystal structure of the CusBA complex has been resolved at 2.9&amp;Aring;. The trimeric CusA permease directly contacts with 6 CusB molecules which form a hexameric funnel-like structure [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/21350490&quot;&gt;Su et al., 2011&lt;/a&gt;]. Crystal structures of CusBA in complex with copper(I) are also available [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/22683351&quot;&gt;Su et al., 2012&lt;/a&gt;].
+&lt;p&gt;
+Copper and silver extrusion through CusCFBA is dependent upon the proton-motive-force [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/9324262&quot;&gt;Li et al., 1997&lt;/a&gt;]. Selectable silver resistance is mediated by the CusCFBA system [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/18419149&quot;&gt;Lok et al., 2008&lt;/a&gt;]. An in-frame chromosomal deletion mutant of &lt;i&gt;cusA&lt;/i&gt; yielded a silver-sensitive &lt;i&gt;E. coli&lt;/i&gt; mutant strain which did not differ in copper resistance to its isogenic parent [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11283292&quot;&gt;Franke et al., 2001&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11739772&quot;&gt;Gupta et al., 2001&lt;/a&gt;]. When combined with a mutation in &lt;i&gt;cueO&lt;/i&gt; which is responsible for copper tolerance under aerobic conditions, &lt;i&gt;cusA, cusB, cusC,&lt;/i&gt; and &lt;i&gt;cusF&lt;/i&gt; mutants are copper-sensitive [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/12813074&quot;&gt;Franke et al., 2003&lt;/a&gt;]. Induced expression of &lt;i&gt;cusAB&lt;/i&gt; from a plasmid results in resistance to fosfomycin [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11566977&quot;&gt;Nishino &amp; Yamaguchi, 2001&lt;/a&gt;]. The phenotypes of &lt;i&gt;cusA&lt;/i&gt; and &lt;i&gt;copA&lt;/i&gt; mutants are not additive, so it has been suggested that the CusCFBA system may only be involved in export of copper and silver from the periplasm [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11222619&quot;&gt;Grass &amp; Rensing, 2001&lt;/a&gt;].
+&lt;p&gt;
+CusCBA complexes exist in dynamic exchange between disassembled and assembled states; metal binding to CusB shifts the disassembled proteins towards the assembled state [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/28607072&quot;&gt;Santiago et al., 2017&lt;/a&gt;].
+&lt;p&gt;
+The &lt;i&gt;cusCFBA&lt;/i&gt; operon is induced upon addition of CuSO&lt;sub&gt;4&lt;/sub&gt; [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/15773991&quot;&gt;Yamamoto &amp; Ishihama, 2005&lt;/a&gt;] or ZnSO&lt;sub&gt;4&lt;/sub&gt; [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/15659689&quot;&gt;Lee et al., 2005&lt;/a&gt;]. Induction is dependent upon the CusRS two-component system [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11004187&quot;&gt;Munson et al., 2000&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/15773991&quot;&gt;Yamamoto &amp; Ishihama, 2005&lt;/a&gt;].  Northern hybridization, RT-PCR, primer extension analyses, and expression of an operon fusion indicate that &lt;i&gt;cusCFBA&lt;/i&gt; mRNA is induced by the presence of silver and copper ions [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/11283292&quot;&gt;Franke et al., 2001&lt;/a&gt;].
+&lt;p&gt;
+Mechanical stress (more specifically, octahedral shear stress) in the cell envelope promotes disassembly of CusCBA and enhances sensitivity to copper stress [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/31772020&quot;&gt;Genova et al., 2019&lt;/a&gt;].
+&lt;p&gt;
+Reviews: [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/12829268&quot;&gt;Rensing &amp; Grass, 2003&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/12829273&quot;&gt;Nies, 2003&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/12829274&quot;&gt;Silver, 2003&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/20981744&quot;&gt;Su et al., 2011a&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/22411977&quot;&gt;Long et al., 2012&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/23046651&quot;&gt;Mealman et al., 2012&lt;/a&gt;; &lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/23657864&quot;&gt;Delmar et al., 2013&lt;/a&gt;]
+&lt;br&gt;Comment: [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/23913325&quot;&gt;Outten &amp; Munson, 2013&lt;/a&gt;]</comment>
+<citation><Publication ID='ECOLI:PUB-18202673' orgid='ECOLI' frameid='PUB-18202673' detail='full'><year datatype='integer'>2008</year>
+<pubmed-id datatype='string'>18202673</pubmed-id>
+<source datatype='string'>Nat Chem Biol 4(2);85-6</source>
+<title datatype='string'>Copper shares a piece of the pi.</title>
+<author datatype='string'>Franz KJ</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-16166532' orgid='ECOLI' frameid='PUB-16166532' detail='full'><year datatype='integer'>2005</year>
+<pubmed-id datatype='string'>16166532</pubmed-id>
+<source datatype='string'>J Bacteriol 187(19);6701-7</source>
+<title datatype='string'>TolC is involved in enterobactin efflux across the outer membrane of Escherichia coli.</title>
+<author datatype='string'>Bleuel C</author>
+<author datatype='string'>Grosse C</author>
+<author datatype='string'>Taudte N</author>
+<author datatype='string'>Scherer J</author>
+<author datatype='string'>Wesenberg D</author>
+<author datatype='string'>Krauss GJ</author>
+<author datatype='string'>Nies DH</author>
+<author datatype='string'>Grass G</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-11399769' orgid='ECOLI' frameid='PUB-11399769' detail='full'><year datatype='integer'>2001</year>
+<pubmed-id datatype='string'>11399769</pubmed-id>
+<source datatype='string'>J Biol Chem 276(33);30670-7</source>
+<title datatype='string'>The independent cue and cus systems confer copper tolerance during aerobic and anaerobic growth in Escherichia coli.</title>
+<author datatype='string'>Outten FW</author>
+<author datatype='string'>Huffman DL</author>
+<author datatype='string'>Hale JA</author>
+<author datatype='string'>O'Halloran TV</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-12829274' orgid='ECOLI' frameid='PUB-12829274' detail='full'><year datatype='integer'>2003</year>
+<pubmed-id datatype='string'>12829274</pubmed-id>
+<source datatype='string'>FEMS Microbiol Rev 27(2-3);341-53</source>
+<title datatype='string'>Bacterial silver resistance: molecular biology and uses and misuses of silver compounds.</title>
+<author datatype='string'>Silver S</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-31586033' orgid='ECOLI' frameid='PUB-31586033' detail='full'><year datatype='integer'>2019</year>
+<pubmed-id datatype='string'>31586033</pubmed-id>
+<source datatype='string'>J Biol Chem 294(45);16978-16991</source>
+<title datatype='string'>Zinc excess increases cellular demand for iron and decreases tolerance to copper in  &lt;i&gt;Escherichia coli&lt;/i&gt;.</title>
+<author datatype='string'>Xu Z</author>
+<author datatype='string'>Wang P</author>
+<author datatype='string'>Wang H</author>
+<author datatype='string'>Yu ZH</author>
+<author datatype='string'>Au-Yeung HY</author>
+<author datatype='string'>Hirayama T</author>
+<author datatype='string'>Sun H</author>
+<author datatype='string'>Yan A</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-26079272' orgid='ECOLI' frameid='PUB-26079272' detail='full'><year datatype='integer'>2015</year>
+<pubmed-id datatype='string'>26079272</pubmed-id>
+<source datatype='string'>Biochemistry 54(27);4226-35</source>
+<title datatype='string'>Models for the Metal Transfer Complex of the N-Terminal Region of CusB and CusF.</title>
+<author datatype='string'>Ucisik MN</author>
+<author datatype='string'>Chakravorty DK</author>
+<author datatype='string'>Merz KM</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-34838522' orgid='ECOLI' frameid='PUB-34838522' detail='full'><year datatype='integer'>2022</year>
+<pubmed-id datatype='string'>34838522</pubmed-id>
+<source datatype='string'>J Mol Biol 434(2);167376</source>
+<doi-id datatype='string'>10.1016/j.jmb.2021.167376</doi-id>
+<title datatype='string'>Transport Across Two Membrane Bilayers in E. coli by Efflux Pumps of Different Dimensions.</title>
+<author datatype='string'>Yang L</author>
+<author datatype='string'>Pandeya A</author>
+<author datatype='string'>Li L</author>
+<author datatype='string'>Ojo I</author>
+<author datatype='string'>Li Z</author>
+<author datatype='string'>Wei Y</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-35180521' orgid='ECOLI' frameid='PUB-35180521' detail='full'><year datatype='integer'>2022</year>
+<pubmed-id datatype='string'>35180521</pubmed-id>
+<source datatype='string'>J Hazard Mater 430;128474</source>
+<doi-id datatype='string'>10.1016/j.jhazmat.2022.128474</doi-id>
+<title datatype='string'>Emerging pollutant metformin in water promotes the development of multiple-antibiotic resistance in Escherichia coli via chromosome mutagenesis.</title>
+<author datatype='string'>Wei Z</author>
+<author datatype='string'>Wei Y</author>
+<author datatype='string'>Li H</author>
+<author datatype='string'>Shi D</author>
+<author datatype='string'>Yang D</author>
+<author datatype='string'>Yin J</author>
+<author datatype='string'>Zhou S</author>
+<author datatype='string'>Chen T</author>
+<author datatype='string'>Li J</author>
+<author datatype='string'>Jin M</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-35816552' orgid='ECOLI' frameid='PUB-35816552' detail='full'><year datatype='integer'>2022</year>
+<pubmed-id datatype='string'>35816552</pubmed-id>
+<source datatype='string'>PLoS Genet 18(7);e1010180</source>
+<doi-id datatype='string'>10.1371/journal.pgen.1010180</doi-id>
+<title datatype='string'>Periplasmic oxidized-protein repair during copper stress in E. coli: A focus on the metallochaperone CusF.</title>
+<author datatype='string'>Vergnes A</author>
+<author datatype='string'>Henry C</author>
+<author datatype='string'>Grassini G</author>
+<author datatype='string'>Loiseau L</author>
+<author datatype='string'>El Hajj S</author>
+<author datatype='string'>Denis Y</author>
+<author datatype='string'>Galinier A</author>
+<author datatype='string'>Vertommen D</author>
+<author datatype='string'>Aussel L</author>
+<author datatype='string'>Ezraty B</author>
+</Publication>
+</citation>
+<citation><Publication ID='ECOLI:PUB-35777694' orgid='ECOLI' frameid='PUB-35777694' detail='full'><year datatype='integer'>2022</year>
+<pubmed-id datatype='string'>35777694</pubmed-id>
+<source datatype='string'>N Biotechnol 71;11-20</source>
+<doi-id datatype='string'>10.1016/j.nbt.2022.06.004</doi-id>
+<title datatype='string'>Iron availability enhances the cellular energetics of aerobic Escherichia coli cultures while upregulating anaerobic respiratory chains.</title>
+<author datatype='string'>Baez A</author>
+<author datatype='string'>Sharma AK</author>
+<author datatype='string'>Bryukhanov A</author>
+<author datatype='string'>Anderson ED</author>
+<author datatype='string'>Rudack L</author>
+<author datatype='string'>Olivares-Hernandez R</author>
+<author datatype='string'>Quan D</author>
+<author datatype='string'>Shiloach J</author>
+</Publication>
+</citation>
+<species><Organism ID='ECOLI:ECOLI' orgid='ECOLI' frameid='ECOLI' detail='full'><parent><Organism resource='getxml?ECOLI:TAX-511145' orgid='ECOLI' frameid='TAX-511145' class='true'/></parent>
+<pgdb-copyright datatype='string'>Copyright SRI International 1999-2023, Marine Biological Laboratory 1998-2001, DoubleTwist Inc 1998-1999.  All Rights Reserved.</pgdb-copyright>
+<synonym datatype='string'>Escherichia coli K-12 substr. MG1655</synonym>
+<common-name datatype='string'>Escherichia coli</common-name>
+<strain-name datatype='string'>K-12 substr. MG1655</strain-name>
+<pgdb-author><Person ID='ECOLI:pkarp' orgid='ECOLI' frameid='pkarp' detail='full'><common-name datatype='string'>Peter Karp</common-name>
+<middle-name datatype='string'>D.</middle-name>
+<affiliations><Organization ID='ECOLI:SRI' orgid='ECOLI' frameid='SRI' detail='full'><url datatype='string'>http://bioinformatics.ai.sri.com/</url>
+<common-name datatype='string'>SRI International</common-name>
+<abbrev-name datatype='string'>SRI International</abbrev-name>
+<email datatype='string'>ptools-support@ai.sri.com</email>
+</Organization>
+</affiliations>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:paley' orgid='ECOLI' frameid='paley' detail='full'><common-name datatype='string'>Suzanne Paley</common-name>
+<affiliations><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:kr' orgid='ECOLI' frameid='kr' detail='full'><common-name datatype='string'>Markus Krummenacker</common-name>
+<affiliations><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+<email datatype='string'>kr@ai.sri.com</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:kothari' orgid='ECOLI' frameid='kothari' detail='full'><common-name datatype='string'>Anamika Kothari</common-name>
+<affiliations><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+<email datatype='string'>kothari@ai.sri.com</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:keseler' orgid='ECOLI' frameid='keseler' detail='full'><common-name datatype='string'>Ingrid Keseler</common-name>
+<affiliations><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+<email datatype='string'>keseler@ai.sri.com</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:caspi' orgid='ECOLI' frameid='caspi' detail='full'><common-name datatype='string'>Ron Caspi</common-name>
+<affiliations><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+<email datatype='string'>caspi@ai.sri.com</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:moore' orgid='ECOLI' frameid='moore' detail='full'><affiliations><Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/><Organization resource='#ECOLI:SRI' orgid='ECOLI' frameid='SRI'/></affiliations>
+<email datatype='string'>lisa.moore@sri.com</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:ipaulsen' orgid='ECOLI' frameid='ipaulsen' detail='full'><common-name datatype='string'>Ian Paulsen</common-name>
+<affiliations><Organization resource='#ECOLI:O0-13' orgid='ECOLI' frameid='O0-13'/></affiliations>
+</Person>
+</pgdb-author>
+<pgdb-author><Person resource='#ECOLI:amackie' orgid='ECOLI' frameid='amackie'/></pgdb-author>
+<pgdb-author><Person ID='ECOLI:collado' orgid='ECOLI' frameid='collado' detail='full'><affiliations><Organization ID='ECOLI:O0-9' orgid='ECOLI' frameid='O0-9' detail='full'><common-name datatype='string'>Centro de Ciencias Genomicas, Universidad Nacional Autonoma de Mexico</common-name>
+<abbrev-name datatype='string'>UNAM</abbrev-name>
+</Organization>
+</affiliations>
+<email datatype='string'>collado@ccg.unam.mx</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:cesar' orgid='ECOLI' frameid='cesar' detail='full'><affiliations><Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/></affiliations>
+<email datatype='string'>cbona18@ccg.unam.mx</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:sgama' orgid='ECOLI' frameid='sgama' detail='full'><common-name datatype='string'>Socorro Gama-Castro</common-name>
+<comment datatype='string'>From UNAM.</comment>
+<affiliations><Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/></affiliations>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:santos-zavaleta' orgid='ECOLI' frameid='santos-zavaleta' detail='full'><common-name datatype='string'>Alberto Santos-Zavaleta</common-name>
+<affiliations><Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/></affiliations>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:tierrafria' orgid='ECOLI' frameid='tierrafria' detail='full'><middle-name datatype='string'>H</middle-name>
+<affiliations><Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/></affiliations>
+<email datatype='string'>vhugotp@ccg.unam.mx</email>
+</Person>
+</pgdb-author>
+<pgdb-author><Person ID='ECOLI:figueroa' orgid='ECOLI' frameid='figueroa' detail='full'><middle-name datatype='string'>Lara</middle-name>
+<affiliations><Organization resource='#ECOLI:O0-9' orgid='ECOLI' frameid='O0-9'/></affiliations>
+<email datatype='string'>palomalf@ccg.unam.mx</email>
+</Person>
+</pgdb-author>
+<dblink><dblink-db>NCBI-TAXONOMY-DB</dblink-db>
+<dblink-oid>511145</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&amp;id=511145</dblink-URL>
+</dblink>
+<dblink><dblink-db>GOLD</dblink-db>
+<dblink-oid>Gp0072557</dblink-oid>
+<dblink-relationship>unification</dblink-relationship>
+<dblink-URL>http://genomesonline.org/projects?id=Gp0072557</dblink-URL>
+</dblink>
+<comment datatype='string'>EcoCyc is a model-organism database for &lt;i&gt;Escherichia coli&lt;/i&gt; K-12 MG1655, the strain from which the first complete genome sequence was obtained for &lt;i&gt;E. coli&lt;/i&gt; [&lt;a href=&quot;http://www.ncbi.nlm.nih.gov/pubmed/9278503&quot;&gt;Blattner et al., 1997&lt;/a&gt;]. The source of the original K-12 isolate came from a stool sample from a patient with diptheria in 1922, but the name, K-12, is more difficult to pin down (see &lt;A href=&quot;https://microbiologysociety.org/publication/past-issues/i-escherichia-coli-i.html&quot;&gt;Microbiology Today, &lt;i&gt;Escherichia coli&lt;/i&gt;&lt;/A&gt; and &lt;A href=&quot;https://schaechter.asmblog.org/schaechter/2016/01/how-did-e-coli-get-named-k-12.html&quot;&gt;Small Things Considered, How did &lt;i&gt;E. coli&lt;/i&gt; get named K-12?&lt;/A&gt;).
+&lt;p&gt;
+The genome sequences used in EcoCyc have been updated from the original Blattner et al. sequence through a collaboration between EcoCyc, the University of Wisconsin, UniProtKB/Swiss-Prot, and the National Center for Biotechnology Information (NCBI). The &lt;i&gt;E. coli&lt;/i&gt; genome sequence used in EcoCyc currently was updated from version 2 to version 3, GenBank accession number U00096.3, at release 20.0 of EcoCyc. Annotation updates to the NCBI U00096.3 from EcoCyc are ongoing. However, despite the involvement of EcoCyc staff in these ongoing updates to the U00096 record, some annotation differences may be found, such as due to recent updates to EcoCyc.
+&lt;p&gt;
+EcoCyc also collaborates with the Gene Ontology Consortium and UniProtKB to maintain consistency between the databases.
+&lt;p&gt;
+For more information, see &lt;A href=&quot;http://ecocyc.org&quot;&gt;EcoCyc.org&lt;/a&gt; and the link to Project Overview.</comment>
+<pgdb-name datatype='string'>EcoCyc</pgdb-name>
+<pgdb-tier datatype='integer'>1</pgdb-tier>
+<genome><Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/></genome>
+<rank>strain</rank>
+<pgdb-footer-citation datatype='string'>&lt;a href=&quot;https://www.frontiersin.org/articles/10.3389/fmicb.2021.711077/full&quot;&gt;Frontiers in Microbiology 2021&lt;/a&gt;</pgdb-footer-citation>
+</Organism>
+</species>
+</Protein>
+</ptools-xml>

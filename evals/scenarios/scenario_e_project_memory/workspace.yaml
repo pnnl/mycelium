@@ -1,0 +1,26 @@
+project:
+  name: "Scenario E — Project Memory client behavior"
+  workspace_id: "scenario_e_project_memory"
+  organism: "Yarrowia lipolytica"
+  hub_id: "local"
+  description: >
+    Isolated routing clues exercise relevant start, condition/assay restraint,
+    topic changes, peer attribution, and stored-evidence drill-down.
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "."
+
+users:
+  jeff:
+    role: "experimentalist"
+    expertise: "bioreactor operation, proteomics"
+    datasets: ["proteomics"]
+  lummy:
+    role: "computational biologist"
+    expertise: "metabolomics, lipidomics"
+    datasets: ["lipidomics", "metabolomics"]
+
+conditions: ["Nitrogen-limited", "Nitrogen-replete", "Glucose-excess", "DO-oscillation"]
+timepoints: [24, 48]

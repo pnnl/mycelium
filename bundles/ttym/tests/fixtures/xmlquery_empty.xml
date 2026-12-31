@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-pathway-to-reactions(ecoli~BOGUS-DOES-NOT-EXIST)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-pathway-to-reactions(ecoli~BOGUS-DOES-NOT-EXIST)]</query>
+    <num_results>0</num_results>
+  </metadata>
+</ptools-xml>

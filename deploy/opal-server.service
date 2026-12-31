@@ -1,0 +1,46 @@
+[Unit]
+# OPAL-PPI MCP server running on Amazon Linux EC2 at /home/ec2-user/opal.
+# Auto-starts on boot, auto-restarts on crash. See deploy/README.md for install.
+Description=OPAL MCP Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/home/ec2-user/opal
+
+# Optional env file for AWS_BEARER_TOKEN_BEDROCK, NGROK_AUTHTOKEN, OPAL_PORT.
+# Leading dash = do not fail if the file is missing.
+EnvironmentFile=-/home/ec2-user/opal/.env
+
+# Do NOT wrap with opalctl — that script uses nohup+setsid for manual/dev use,
+# which would defeat systemd's process supervision. Invoke run_server.py directly;
+# systemd handles daemonization, logging, and restart.
+ExecStart=/home/ec2-user/opal/venv/bin/python /home/ec2-user/opal/src/run_server.py --port 8766
+
+# run_server.py forwards SIGTERM to the MCP subprocess. The bounded request
+# runtime cancels queued work and lets currently executing tool threads finish;
+# allow longer than the observed foreground-investigation p95 before systemd
+# force-kills the process.
+TimeoutStopSec=300
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+
+# Log to journald. Two reasons:
+#   1. append:path leaves the log file owned by root (systemd PID 1 opens it
+#      before dropping privs to User=), which then blocks opalctl from
+#      appending to the same file during ad-hoc dev use.
+#   2. Requires systemd 240+. journal works on every systemd version.
+# Read logs with: journalctl -u opal-server -f
+StandardOutput=journal
+StandardError=journal
+
+# Hardening (conservative — the server reads/writes under its own homedir).
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

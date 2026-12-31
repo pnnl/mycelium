@@ -1,0 +1,26 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "src"]
+norecursedirs = [".claude", "bundles"]
+markers = [
+    "gate: release gate — pure logic, no LLM, fast. Runs every commit.",
+    "regression: release-gate LLM evals — costs money, run pre-deploy.",
+    "extended: non-blocking exploratory and instability probes, run on demand.",
+    "benchmark: distributional metrics over N runs — nightly + paper figures.",
+    "eval_core: evidence for a domain-neutral Mycelium system contract.",
+    "eval_domain: evidence for a reusable domain or provider capability.",
+    "eval_pilot: evidence certifying a named pilot, dataset, or operational workflow.",
+]
+# Default `pytest` = gate tier explicitly. Every test MUST declare exactly one
+# tier marker — the root conftest.py rejects missing or conflicting tiers.
+# Compose at CLI for higher tiers:
+#   pytest                                    # gate only (default)
+#   pytest -m regression                      # regression only
+#   pytest -m extended                        # non-blocking exploratory probes
+#   pytest -m benchmark                       # benchmark only
+#   pytest -m "gate or regression"            # release-gate run
+# Compose execution tier and evaluation scope independently:
+#   pytest -m "regression and eval_core"
+#   pytest -m "regression and eval_domain"
+#   pytest -m "regression and eval_pilot"
+addopts = "-m gate"
+strict_markers = true

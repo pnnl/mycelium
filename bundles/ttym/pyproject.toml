@@ -1,0 +1,147 @@
+[project]
+name = "ttym"
+version = "0.1.0"
+description = "MCP server and client for querying BioCyc/Pathway Tools data."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "fastmcp>=2.0.0",
+    "python-dotenv>=1.2.1",
+    "requests>=2.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "bandit[toml]>=1.7.10",
+    "lazydocs>=0.4.8",
+    "mypy>=1.13.0",
+    "pydocstyle>=6.3.0",
+    "pytest>=9.0.1",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.14.7",
+    "tox>=4.21.0",
+    "types-requests>=2.31.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ttym"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+markers = [
+    "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
+]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",  # Show summary of all test outcomes
+    "--strict-markers",  # Error on unknown markers
+    "--strict-config",  # Error on unknown config options
+]
+
+# Coverage configuration
+[tool.coverage.run]
+source = ["src/ttym"]
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+    "*/site-packages/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if __name__ == .__main__.:",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+]
+precision = 2
+show_missing = true
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+# Ruff configuration
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    "__pycache__",
+    "docs",
+    "htmlcov",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+    "B008",  # do not perform function calls in argument defaults
+    "B904",  # Allow raising exceptions without from e
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B", "F401", "F811"]  # Allow unused imports in tests
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+# MyPy configuration
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = false  # Too noisy with third-party libs
+warn_unused_configs = true
+disallow_untyped_defs = false  # Start gradual, can tighten later
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = false  # Allow unused ignores for cross-platform compatibility
+strict_optional = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+check_untyped_defs = false
+
+# Pydocstyle configuration
+[tool.pydocstyle]
+convention = "google"
+add_ignore = [
+    "D100",  # Missing docstring in public module
+    "D104",  # Missing docstring in public package
+    "D107",  # Missing docstring in __init__
+    "D200",  # One-line docstring should fit on one line
+    "D205",  # 1 blank line required between summary line and description
+    "D212",  # Multi-line docstring summary should start at the first line
+]
+
+# Bandit security configuration
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
+skips = ["B101", "B110", "B601"]  # Skip assert, try-except-pass, and shell injection

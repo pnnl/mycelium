@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-gene-to-pathways(ecoli~EG11025)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-gene-to-pathways(ecoli~EG11025)]</query>
+    <num_results>1</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Pathway ID='ECOLI:TRPSYN-PWY' orgid='ECOLI' frameid='TRPSYN-PWY' detail='low'>
+    <parent>
+      <Pathway resource='getxml?ECOLI:TRYPTOPHAN-BIOSYNTHESIS' orgid='ECOLI' frameid='TRYPTOPHAN-BIOSYNTHESIS' class='true'/>
+    </parent>
+    <common-name datatype='string'>L-tryptophan biosynthesis</common-name>
+    <reaction-list>
+      <Reaction resource='getxml?ECOLI:RXN0-2382' orgid='ECOLI' frameid='RXN0-2382'/>
+      <Reaction resource='getxml?ECOLI:RXN0-2381' orgid='ECOLI' frameid='RXN0-2381'/>
+      <Reaction resource='getxml?ECOLI:ANTHRANSYN-RXN' orgid='ECOLI' frameid='ANTHRANSYN-RXN'/>
+      <Reaction resource='getxml?ECOLI:PRTRANS-RXN' orgid='ECOLI' frameid='PRTRANS-RXN'/>
+      <Reaction resource='getxml?ECOLI:PRAISOM-RXN' orgid='ECOLI' frameid='PRAISOM-RXN'/>
+      <Reaction resource='getxml?ECOLI:IGPSYN-RXN' orgid='ECOLI' frameid='IGPSYN-RXN'/>
+    </reaction-list>
+  </Pathway>
+</ptools-xml>

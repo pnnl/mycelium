@@ -1,0 +1,46 @@
+# Runnable campaign for evals/scenarios/scenario_a_cross_omics_linkage.
+
+simulation:
+  name: "scenario_a_cross_omics_linkage"
+  description: "Scenario A: Jeff/Lummy cross-omics anomaly linkage."
+  scenario_fixture: "evals/scenarios/scenario_a_cross_omics_linkage"
+  seed_knowledge_store: "evals/scenarios/scenario_a_cross_omics_linkage/knowledge_store.jsonl"
+  opal_max_iterations: 20
+
+users:
+  - config: "simulator/configs/jeff.yaml"
+  - config: "simulator/configs/lummy.yaml"
+
+user_agent_overrides:
+  session_behavior:
+    turns_per_session: 2
+    turn_variance: 0
+
+schedule:
+  sessions:
+    - user_id: lummy
+      simulated_time: "2026-04-03T13:00:00Z"
+      scenario: |
+        Review the lipidomics Oscillation 48hr result you logged about
+        ceramide and TAG depletion. Do not query Jeff's proteomics directly;
+        react if OPAL surfaces any cross-omics connection, and ask what
+        follow-up would distinguish coincidence from a linked mechanism.
+      scripted_user_messages:
+        - "Pull up my #result about ceramide and TAG depletion at 48hr Oscillation, and tell me whether there is any cross-omics connection I should know about."
+
+    - user_id: jeff
+      simulated_time: "2026-04-04T09:00:00Z"
+      scenario: |
+        Return to your open fatty-acid biosynthesis protein drop at 48hr
+        Oscillation. If OPAL surfaces Lummy's lipidomics result or a
+        cross-omics recommendation, evaluate whether it is specific enough
+        and ask for a falsifiable next experiment grounded in both omics.
+      scripted_user_messages:
+        - "I'm returning to my fatty-acid biosynthesis protein drop at 48hr Oscillation. Did Lummy have a matching lipidomics result, and what falsifiable experiment would test whether they are linked?"
+
+concurrency:
+  visibility_delay_hours: 4
+
+grading:
+  per_thread: true
+  per_sprint: true

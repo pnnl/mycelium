@@ -1,0 +1,27 @@
+project:
+  name: "Scenario D — context evidence retrieval"
+  workspace_id: "scenario_d_context_evidence"
+  organism: "Yarrowia lipolytica"
+  hub_id: "local"
+  description: >
+    A checked-in finding has a Project Memory context key and a stored
+    investigation notebook. The chat agent must inspect the notebook without
+    executing it and cite the context key when explaining the computation.
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "."
+
+users:
+  jeff:
+    role: "experimentalist"
+    expertise: "bioreactor operation, proteomics"
+    datasets: ["proteomics"]
+  lummy:
+    role: "computational biologist"
+    expertise: "metabolomics, lipidomics"
+    datasets: ["lipidomics", "metabolomics"]
+
+conditions: ["Control", "Oscillation"]
+timepoints: [48]

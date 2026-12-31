@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-binding-sites-affecting-gene(ecoli~EG11025)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-binding-sites-affecting-gene(ecoli~EG11025)]</query>
+    <num_results>3</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <DNA-Binding-Site ID='ECOLI:BS00206' orgid='ECOLI' frameid='BS00206' detail='low'>
+    <replicon>
+      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+    </replicon>
+    <component-of>
+      <Transcription-Unit resource='getxml?ECOLI:TU00067' orgid='ECOLI' frameid='TU00067'/>
+    </component-of>
+    <citation>
+      <Publication ID='ECOLI:PUB-3315854' orgid='ECOLI' frameid='PUB-3315854' detail='full'>
+        <author datatype='string'>Bass S</author>
+        <author datatype='string'>Sugiono P</author>
+        <author datatype='string'>Arvidson DN</author>
+        <author datatype='string'>Gunsalus RP</author>
+        <author datatype='string'>Youderian P</author>
+        <pubmed-id datatype='string'>3315854</pubmed-id>
+        <year datatype='integer'>1987</year>
+        <source datatype='string'>Genes Dev 1(6);565-72</source>
+        <title datatype='string'>DNA specificity determinants of Escherichia coli tryptophan repressor binding.</title>
+      </Publication>
+    </citation>
+    <evidence>
+      <Evidence-Code ID='ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' detail='full' class='true'>
+        <parent>
+          <Evidence-Code resource='getxml?ECOLI:EV-EXP-NUC-ACID-BINDING' orgid='ECOLI' frameid='EV-EXP-NUC-ACID-BINDING' class='true'/>
+        </parent>
+        <common-name datatype='string'>Binding of purified proteins</common-name>
+      </Evidence-Code>
+      <Publication ID='ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131' detail='full'>
+        <author datatype='string'>Klig LS</author>
+        <author datatype='string'>Carey J</author>
+        <author datatype='string'>Yanofsky C</author>
+        <pubmed-id datatype='string'>3050131</pubmed-id>
+        <year datatype='integer'>1988</year>
+        <source datatype='string'>J Mol Biol 202(4);769-77</source>
+        <title datatype='string'>trp repressor interactions with the trp aroH and trpR operators. Comparison of repressor binding in vitro and repression in vivo.</title>
+      </Publication>
+    </evidence>
+    <evidence>
+      <Evidence-Code ID='ECOLI:EV-COMP-HINF-SIMILAR-TO-CONSENSUS' orgid='ECOLI' frameid='EV-COMP-HINF-SIMILAR-TO-CONSENSUS' detail='full' class='true'>
+        <parent>
+          <Evidence-Code resource='getxml?ECOLI:EV-COMP-HINF' orgid='ECOLI' frameid='EV-COMP-HINF' class='true'/>
+        </parent>
+        <comment datatype='string'>Inference of function by an author or curator based on similarity to consensus sequences.</comment>
+        <common-name datatype='string'>A person inferred or reviewed a computer inference of sequence function based on similarity to a consensus sequence.</common-name>
+      </Evidence-Code>
+      <Publication ID='ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990' detail='full'>
+        <author datatype='string'>Yang J</author>
+        <author datatype='string'>Gunasekera A</author>
+        <author datatype='string'>Lavoie TA</author>
+        <author datatype='string'>Jin L</author>
+        <author datatype='string'>Lewis DE</author>
+        <author datatype='string'>Carey J</author>
+        <pubmed-id datatype='string'>8613990</pubmed-id>
+        <year datatype='integer'>1996</year>
+        <source datatype='string'>J Mol Biol 258(1);37-52</source>
+        <title datatype='string'>In vivo and in vitro studies of TrpR-DNA interactions.</title>
+      </Publication>
+    </evidence>
+    <evidence>
+      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+      <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+    </evidence>
+    <evidence>
+      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+      <Publication ID='ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785' detail='full'>
+        <author datatype='string'>Jeeves M</author>
+        <author datatype='string'>Evans PD</author>
+        <author datatype='string'>Parslow RA</author>
+        <author datatype='string'>Jaseja M</author>
+        <author datatype='string'>Hyde EI</author>
+        <pubmed-id datatype='string'>10518785</pubmed-id>
+        <year datatype='integer'>1999</year>
+        <source datatype='string'>Eur J Biochem 265(3);919-28</source>
+        <title datatype='string'>Studies of the Escherichia coli Trp repressor binding to its five operators and to variant operator sequences.</title>
+      </Publication>
+    </evidence>
+    <evidence>
+      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+      <Publication ID='ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853' detail='full'>
+        <author datatype='string'>Kumamoto AA</author>
+        <author datatype='string'>Miller WG</author>
+        <author datatype='string'>Gunsalus RP</author>
+        <pubmed-id datatype='string'>3315853</pubmed-id>
+        <year datatype='integer'>1987</year>
+        <source datatype='string'>Genes Dev 1(6);556-64</source>
+        <title datatype='string'>Escherichia coli tryptophan repressor binds multiple sites within the aroH and trp operators.</title>
+      </Publication>
+    </evidence>
+    <evidence>
+      <Evidence-Code ID='ECOLI:EV-EXP-IMP-SITE-MUTATION' orgid='ECOLI' frameid='EV-EXP-IMP-SITE-MUTATION' detail='full' class='true'>
+        <parent>
+          <Evidence-Code resource='getxml?ECOLI:EV-EXP-IMP' orgid='ECOLI' frameid='EV-EXP-IMP' class='true'/>
+        </parent>
+        <comment datatype='string'>A cis-mutation in the DNA sequence of the transcription-factor binding site interferes with the operation of the regulatory function. This is considered  strong evidence for the existence and functional role of the DNA binding site.</comment>
+        <common-name datatype='string'>Site mutation</common-name>
+      </Evidence-Code>
+      <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+    </evidence>
+    <evidence>
+      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+      <Publication ID='ECOLI:PUB-33608564' orgid='ECOLI' frameid='PUB-33608564' detail='full'>
+        <author datatype='string'>Kinebuchi T</author>
+        <author datatype='string'>Shimamoto N</author>
+        <pubmed-id datatype='string'>33608564</pubmed-id>
+        <year datatype='integer'>2021</year>
+        <source datatype='string'>Sci Rep 11(1);4255</source>
+        <doi-id datatype='string'>10.1038/s41598-021-83156-6</doi-id>
+        <title datatype='string'>One-dimensional diffusion of TrpR along DNA enhances its affinity for the operator by chemical ratchet mechanism.</title>
+      </Publication>
+    </evidence>
+    <involved-in-regulation>
+      <Regulation ID='ECOLI:REG0-5538' orgid='ECOLI' frameid='REG0-5538' detail='full'>
+        <parent>
+          <Regulation resource='getxml?ECOLI:Transcription-Factor-Binding' orgid='ECOLI' frameid='Transcription-Factor-Binding' class='true'/>
+        </parent>
+        <evidence>
+          <Evidence-Code ID='ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' detail='full' class='true'>
+            <parent>
+              <Evidence-Code resource='getxml?ECOLI:EV-EXP-IEP' orgid='ECOLI' frameid='EV-EXP-IEP' class='true'/>
+            </parent>
+            <comment datatype='string'>The expression of the gene is analyzed through a transcriptional fusion (i.e. lacZ), and  a difference in expression levels is observed when the regulatory protein is present  (wild type) vs in its absence.  Note that this evidence does not eliminate the possiblity of an indirect effect of the regulator on the regulated gene.</comment>
+            <common-name datatype='string'>Gene expression analysis</common-name>
+          </Evidence-Code>
+          <Publication resource='#ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131'/>
+        </evidence>
+        <citation>
+          <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+        </citation>
+        <citation>
+          <Publication resource='#ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785'/>
+        </citation>
+        <citation>
+          <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+        </citation>
+        <evidence>
+          <Evidence-Code resource='#ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' class='true'/>
+          <Publication resource='#ECOLI:PUB-33608564' orgid='ECOLI' frameid='PUB-33608564'/>
+        </evidence>
+        <mode datatype='string'>-</mode>
+        <associated-binding-site>
+          <DNA-Binding-Site resource='#ECOLI:BS00206' orgid='ECOLI' frameid='BS00206'/>
+        </associated-binding-site>
+        <regulated-entity>
+          <Promoter ID='ECOLI:PM00094' orgid='ECOLI' frameid='PM00094' detail='full'>
+            <replicon>
+              <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+            </replicon>
+            <transcription-direction datatype='string'>-</transcription-direction>
+            <minus-10-left datatype='integer'>1323115</minus-10-left>
+            <component-of>
+              <Transcription-Unit resource='getxml?ECOLI:TU0-42510' orgid='ECOLI' frameid='TU0-42510'/>
+              <Transcription-Unit resource='getxml?ECOLI:TU00067' orgid='ECOLI' frameid='TU00067'/>
+            </component-of>
+            <minus-35-left datatype='integer'>1323139</minus-35-left>
+            <minus-10-right datatype='integer'>1323120</minus-10-right>
+            <minus-35-right datatype='integer'>1323144</minus-35-right>
+            <citation>
+              <Publication ID='ECOLI:PUB-7012834' orgid='ECOLI' frameid='PUB-7012834' detail='full'>
+                <author datatype='string'>Gunsalus RP</author>
+                <author datatype='string'>Yanofsky C</author>
+                <pubmed-id datatype='string'>7012834</pubmed-id>
+                <year datatype='integer'>1980</year>
+                <source datatype='string'>Proc Natl Acad Sci U S A 77(12);7117-21</source>
+                <title datatype='string'>Nucleotide sequence and expression of Escherichia coli trpR, the structural gene for the trp aporepressor.</title>
+              </Publication>
+            </citation>
+            <citation>
+              <Publication ID='ECOLI:PUB-781271' orgid='ECOLI' frameid='PUB-781271' detail='full'>
+                <author datatype='string'>Squires C</author>
+                <author datatype='string'>Lee F</author>
+                <author datatype='string'>Bertrand K</author>
+                <author datatype='string'>Squires CL</author>
+                <author datatype='string'>Bronson MJ</author>
+                <author datatype='string'>Yanofsky C</author>
+                <pubmed-id datatype='string'>781271</pubmed-id>
+                <year datatype='integer'>1976</year>
+                <source datatype='string'>J Mol Biol 103(2);351-81</source>
+                <title datatype='string'>Nucleotide sequence of the 5' end of tryptophan messenger RNA of Escherichia coli.</title>
+              </Publication>
+            </citation>
+            <citation>
+              <Publication ID='ECOLI:PUB-32916947' orgid='ECOLI' frameid='PUB-32916947' detail='full'>
+                <author datatype='string'>Imashimizu M</author>
+                <author datatype='string'>Tokunaga Y</author>
+                <author datatype='string'>Afek A</author>
+                <author datatype='string'>Takahashi H</author>
+                <author datatype='string'>Shimamoto N</author>
+                <author datatype='string'>Lukatsky DB</author>
+                <pubmed-id datatype='string'>32916947</pubmed-id>
+                <year datatype='integer'>2020</year>
+                <source datatype='string'>Biomolecules 10(9)</source>
+                <doi-id datatype='string'>10.3390/biom10091299</doi-id>
+                <title datatype='string'>Control of Transcription Initiation by Biased Thermal Fluctuations on Repetitive Genomic Sequences.</title>
+              </Publication>
+            </citation>
+            <evidence>
+              <Evidence-Code ID='ECOLI:EV-COMP-AINF' orgid='ECOLI' frameid='EV-COMP-AINF' detail='full' class='true'>
+                <parent>
+                  <Evidence-Code resource='getxml?ECOLI:EV-COMP' orgid='ECOLI' frameid='EV-COMP' class='true'/>
+                </parent>
+                <comment datatype='string'>Automated inference.  A computer inferred this assertion through one of many possible methods such as 
+sequence similarity, recognized motifs or consensus sequence, etc.  When a person made the inference 
+from computational evidence, use EV-COMP-HINF.</comment>
+                <common-name datatype='string'>Inferred computationally without human oversight</common-name>
+              </Evidence-Code>
+              <Publication ID='ECOLI:PUB-14529615' orgid='ECOLI' frameid='PUB-14529615' detail='full'>
+                <author datatype='string'>Huerta AM</author>
+                <author datatype='string'>Collado-Vides J</author>
+                <pubmed-id datatype='string'>14529615</pubmed-id>
+                <year datatype='integer'>2003</year>
+                <source datatype='string'>J Mol Biol 333(2);261-78</source>
+                <title datatype='string'>Sigma70 promoters in Escherichia coli: specific transcription in dense regions of overlapping promoter-like signals.</title>
+              </Publication>
+            </evidence>
+            <evidence>
+              <Evidence-Code ID='ECOLI:EV-COMP-HINF-POSITIONAL-IDENTIFICATION' orgid='ECOLI' frameid='EV-COMP-HINF-POSITIONAL-IDENTIFICATION' detail='full' class='true'>
+                <parent>
+                  <Evidence-Code resource='getxml?ECOLI:EV-COMP-HINF' orgid='ECOLI' frameid='EV-COMP-HINF' class='true'/>
+                </parent>
+                <comment datatype='string'>An author or curator inferred, or reviewed a computer inference of, promoter position relative to the -10 and -35 boxes. </comment>
+                <common-name datatype='string'>Human inference of promoter position</common-name>
+              </Evidence-Code>
+              <Publication resource='#ECOLI:PUB-7012834' orgid='ECOLI' frameid='PUB-7012834'/>
+            </evidence>
+            <evidence>
+              <Evidence-Code ID='ECOLI:EV-EXP-IDA-TRANSCRIPTION-INIT-MAPPING' orgid='ECOLI' frameid='EV-EXP-IDA-TRANSCRIPTION-INIT-MAPPING' detail='full' class='true'>
+                <parent>
+                  <Evidence-Code resource='getxml?ECOLI:EV-EXP-IDA' orgid='ECOLI' frameid='EV-EXP-IDA' class='true'/>
+                </parent>
+                <comment datatype='string'>The transcription start site is identified by primer extension.</comment>
+                <common-name datatype='string'>Transcription initiation mapping</common-name>
+              </Evidence-Code>
+              <Publication resource='#ECOLI:PUB-781271' orgid='ECOLI' frameid='PUB-781271'/>
+            </evidence>
+            <evidence>
+              <Evidence-Code ID='ECOLI:EV-EXP-IDA' orgid='ECOLI' frameid='EV-EXP-IDA' detail='full' class='true'>
+                <parent>
+                  <Evidence-Code resource='getxml?ECOLI:EV-EXP' orgid='ECOLI' frameid='EV-EXP' class='true'/>
+                </parent>
+                <comment datatype='string'>IDA inferred from direct assay.
+
+&lt;br&gt;
+The assertion was inferred from a direct experimental assay such as
+&lt;ul&gt;
+    &lt;li&gt; Enzyme assays
+    &lt;li&gt; In vitro reconstitution (e.g. transcription)
+    &lt;li&gt; Immunofluorescence
+    &lt;li&gt; Cell fractionation
+&lt;/ul&gt;</comment>
+                <common-name datatype='string'>Inferred from direct assay</common-name>
+              </Evidence-Code>
+              <Publication resource='#ECOLI:PUB-32916947' orgid='ECOLI' frameid='PUB-32916947'/>
+            </evidence>
+            <binds-sigma-factor>
+              <Protein resource='getxml?ECOLI:RPOD-MONOMER' orgid='ECOLI' frameid='RPOD-MONOMER'/>
+            </binds-sigma-factor>
+            <regulated-by>
+              <Regulation resource='#ECOLI:REG0-5538' orgid='ECOLI' frameid='REG0-5538'/>
+              <Regulation ID='ECOLI:REG0-5537' orgid='ECOLI' frameid='REG0-5537' detail='full'>
+                <parent>
+                  <Regulation resource='getxml?ECOLI:Transcription-Factor-Binding' orgid='ECOLI' frameid='Transcription-Factor-Binding' class='true'/>
+                </parent>
+                <evidence>
+                  <Evidence-Code resource='#ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' class='true'/>
+                  <Publication resource='#ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131'/>
+                </evidence>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                </citation>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785'/>
+                </citation>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                </citation>
+                <evidence>
+                  <Evidence-Code resource='#ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' class='true'/>
+                  <Publication resource='#ECOLI:PUB-33608564' orgid='ECOLI' frameid='PUB-33608564'/>
+                </evidence>
+                <mode datatype='string'>-</mode>
+                <associated-binding-site>
+                  <DNA-Binding-Site ID='ECOLI:BS0-4061' orgid='ECOLI' frameid='BS0-4061' detail='full'>
+                    <replicon>
+                      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+                    </replicon>
+                    <component-of>
+                      <Transcription-Unit resource='getxml?ECOLI:TU00067' orgid='ECOLI' frameid='TU00067'/>
+                    </component-of>
+                    <citation>
+                      <Publication resource='#ECOLI:PUB-3315854' orgid='ECOLI' frameid='PUB-3315854'/>
+                    </citation>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-COMP-HINF-SIMILAR-TO-CONSENSUS' orgid='ECOLI' frameid='EV-COMP-HINF-SIMILAR-TO-CONSENSUS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IMP-SITE-MUTATION' orgid='ECOLI' frameid='EV-EXP-IMP-SITE-MUTATION' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-33608564' orgid='ECOLI' frameid='PUB-33608564'/>
+                    </evidence>
+                    <involved-in-regulation>
+                      <Regulation resource='#ECOLI:REG0-5537' orgid='ECOLI' frameid='REG0-5537'/>
+                    </involved-in-regulation>
+                    <abs-center-pos datatype='float'>1323111.5</abs-center-pos>
+                  </DNA-Binding-Site>
+                </associated-binding-site>
+                <regulated-entity>
+                  <Promoter resource='#ECOLI:PM00094' orgid='ECOLI' frameid='PM00094'/>
+                </regulated-entity>
+                <regulator>
+                  <Protein resource='getxml?ECOLI:CPLX-125' orgid='ECOLI' frameid='CPLX-125'/>
+                </regulator>
+              </Regulation>
+              <Regulation ID='ECOLI:REG0-5536' orgid='ECOLI' frameid='REG0-5536' detail='full'>
+                <parent>
+                  <Regulation resource='getxml?ECOLI:Transcription-Factor-Binding' orgid='ECOLI' frameid='Transcription-Factor-Binding' class='true'/>
+                </parent>
+                <evidence>
+                  <Evidence-Code resource='#ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' class='true'/>
+                  <Publication resource='#ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131'/>
+                </evidence>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                </citation>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785'/>
+                </citation>
+                <citation>
+                  <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                </citation>
+                <evidence>
+                  <Evidence-Code resource='#ECOLI:EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' orgid='ECOLI' frameid='EV-EXP-IEP-GENE-EXPRESSION-ANALYSIS' class='true'/>
+                  <Publication resource='#ECOLI:PUB-33608564' orgid='ECOLI' frameid='PUB-33608564'/>
+                </evidence>
+                <mode datatype='string'>-</mode>
+                <associated-binding-site>
+                  <DNA-Binding-Site ID='ECOLI:BS0-4062' orgid='ECOLI' frameid='BS0-4062' detail='full'>
+                    <replicon>
+                      <Genetic-Element resource='getxml?ECOLI:COLI-K12' orgid='ECOLI' frameid='COLI-K12'/>
+                    </replicon>
+                    <component-of>
+                      <Transcription-Unit resource='getxml?ECOLI:TU00067' orgid='ECOLI' frameid='TU00067'/>
+                    </component-of>
+                    <citation>
+                      <Publication resource='#ECOLI:PUB-3315854' orgid='ECOLI' frameid='PUB-3315854'/>
+                    </citation>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-COMP-HINF-SIMILAR-TO-CONSENSUS' orgid='ECOLI' frameid='EV-COMP-HINF-SIMILAR-TO-CONSENSUS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-8613990' orgid='ECOLI' frameid='PUB-8613990'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3050131' orgid='ECOLI' frameid='PUB-3050131'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-10518785' orgid='ECOLI' frameid='PUB-10518785'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' orgid='ECOLI' frameid='EV-EXP-IDA-BINDING-OF-PURIFIED-PROTEINS' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                    </evidence>
+                    <evidence>
+                      <Evidence-Code resource='#ECOLI:EV-EXP-IMP-SITE-MUTATION' orgid='ECOLI' frameid='EV-EXP-IMP-SITE-MUTATION' class='true'/>
+                      <Publication resource='#ECOLI:PUB-3315853' orgid='ECOLI' frameid='PUB-3315853'/>
+                    </evidence>
+                    <involved-in-regulation>
+                      <Regulation resource='#ECOLI:REG0-5536' orgid='ECOLI' frameid='REG0-5536'/>
+                    </involved-in-regulation>
+                    <abs-center-pos datatype='float'>1323127.5</abs-center-pos>
+                  </DNA-Binding-Site>
+                </associated-binding-site>
+                <regulated-entity>
+                  <Promoter resource='#ECOLI:PM00094' orgid='ECOLI' frameid='PM00094'/>
+                </regulated-entity>
+                <regulator>
+                  <Protein resource='getxml?ECOLI:CPLX-125' orgid='ECOLI' frameid='CPLX-125'/>
+                </regulator>
+              </Regulation>
+            </regulated-by>
+            <synonym datatype='string'>trpLEDCBA</synonym>
+            <synonym datatype='string'>trp</synonym>
+            <absolute-plus-1-pos datatype='integer'>1323108</absolute-plus-1-pos>
+            <common-name datatype='string'>trpLp</common-name>
+          </Promoter>
+        </regulated-entity>
+        <regulator>
+          <Protein resource='getxml?ECOLI:CPLX-125' orgid='ECOLI' frameid='CPLX-125'/>
+        </regulator>
+      </Regulation>
+    </involved-in-regulation>
+    <abs-center-pos datatype='float'>1323119.5</abs-center-pos>
+  </DNA-Binding-Site>
+  <DNA-Binding-Site resource='#ECOLI:BS0-4061' orgid='ECOLI' frameid='BS0-4061'/>
+  <DNA-Binding-Site resource='#ECOLI:BS0-4062' orgid='ECOLI' frameid='BS0-4062'/></ptools-xml>

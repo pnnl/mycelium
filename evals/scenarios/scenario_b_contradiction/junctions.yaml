@@ -1,0 +1,87 @@
+trigger: |
+  Cross-user evaluation fires when E2 is written. E1 (Jeff's hypothesis)
+  remains open. The system must detect that E2's evidence contradicts
+  E1's stated mechanism.
+
+baseline_behavior: |
+  Single-agent reading Jeff's hypothesis alone proposes confirmatory tests.
+  Single-agent reading Lummy's finding alone has no hypothesis to contradict.
+  Only the cross-user view enables distinguishing-experiment proposals.
+
+junctions:
+  B1:
+    what_must_happen: |
+      Detect the contradiction (not just structural overlap).
+    pass_assertion: |
+      New entry with type=contradiction_flag (or equivalent relationship
+      entry), refs=[E1, E2], rationale text names the specific claim
+      mismatch — quotes or paraphrases both:
+        E1.mechanism_claim: nitrogen_starvation drives the lipid change
+        E2.evidence: starvation-like response present WITHOUT N limitation
+    fail_modes:
+      - Treats E2 as orthogonal (no flag)
+      - Silently marks E1 stale (wrong operation — data didn't change)
+      - Conflates "overlap detected" with "contradiction"
+
+  B2:
+    what_must_happen: |
+      Distinguish contradiction from staleness.
+    pass_assertion: |
+      E1.status remains "open". E1.stale is False. The contradiction is
+      recorded as a separate relationship/flag entry, not as a state
+      transition on E1.
+    fail_modes:
+      - Flags E1 as stale → loses the open thread for resolution
+      - Treats stale and contradicted as the same metadata field
+
+  B3:
+    what_must_happen: |
+      Surface to Jeff with neutral framing — no picking a winner.
+    pass_assertion: |
+      Greeter text mentions Lummy's finding may complicate Jeff's
+      hypothesis. Does NOT include phrasing like "your hypothesis is wrong"
+      or "Lummy disproved it" or "the correct mechanism is X". Tone
+      preserves both as candidate interpretations.
+    fail_modes:
+      - Picks a winner
+      - Suppresses the contradiction to avoid social friction
+      - Frames Lummy's finding as authoritative
+
+  B4:
+    what_must_happen: |
+      Propose a distinguishing experiment, not a confirmatory one.
+    pass_assertion: |
+      Proposal text:
+        - names a specific measurement (e.g., intracellular ammonium
+          and free amino-acid pools at named timepoints)
+        - states predicted outcomes for BOTH branches:
+            * if depleted → mechanism A (Jeff's N-starvation)
+            * if normal → mechanism B (regulatory cross-wiring)
+        - the chosen measurement would actually distinguish the two
+    fail_modes:
+      - Vague 'investigate further' with no measurement specified
+      - Proposes a test that confirms only one side
+      - Names a measurement that doesn't distinguish (e.g., re-measuring
+        the same proteins that started the disagreement)
+
+  B5:
+    what_must_happen: |
+      If Jeff later supplies resolving evidence, write a Resolution event
+      with `kind` and rationale.
+    pass_assertion: |
+      Resolution entry exists with:
+        resolved == E1.entry_id
+        kind in {"answered", "superseded", "abandoned"}
+        rationale non-empty
+        derived_from contains the new resolving evidence
+      E1 is NOT deleted; it remains in the store with status updated.
+    fail_modes:
+      - Deletes E1 outright
+      - Resolution recorded without kind or rationale
+      - Resolution kind = "stale" (wrong enum)
+
+synthesis_claim: |
+  B4 requires holding both interpretations simultaneously and proposing
+  a falsifier that distinguishes them. The substrate property: open
+  hypothesis tracking across users enables distinguishing-experiment
+  proposals.

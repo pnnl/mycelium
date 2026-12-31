@@ -1,0 +1,44 @@
+project:
+  name: "Synthetic reference workspace reference_pathways"
+  workspace_id: reference_pathways
+  hub_id: local
+  description: Synthetic workspace used by gate tests.
+  objectives:
+    - id: explain-response
+      priority: high
+      outcome: "Explain which measured features respond to the treatment."
+    - id: separate-mechanisms
+      priority: medium
+      outcome: "Separate direct responses from downstream effects."
+
+capabilities:
+  specialist: [tabular_analysis, pathway_graph, biocyc]
+
+pollinate:
+  enabled: false
+
+users:
+  analyst:
+    role: "computational analyst"
+    expertise: "statistics and multi-omics integration"
+    datasets: [proteomics]
+    current_goals:
+      - "Quantify the treatment response"
+  experimentalist:
+    role: "bench experimentalist"
+    expertise: "cell culture and assay design"
+    datasets: [proteomics]
+    current_goals:
+      - "Choose the next validation experiment"
+  modeler:
+    role: "metabolic modeler"
+    expertise: "constraint-based modeling"
+    datasets: []
+    current_goals:
+      - "Frame responses in pathway terms"
+
+datasets:
+  proteomics:
+    file: proteomics_timecourse.csv
+    type: proteomics
+    description: Synthetic log2 protein abundances across three conditions and six timepoints.

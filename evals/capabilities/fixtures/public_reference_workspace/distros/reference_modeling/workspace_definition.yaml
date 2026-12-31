@@ -1,0 +1,30 @@
+definition_version: 1
+workspace:
+  id: reference_modeling
+  name: "Synthetic modeling workspace"
+  organism: "Synthetic organism"
+  objective: >
+    Exercise workspace generation for a workspace that selects only the
+    genome-scale modeling specialist.
+  objectives:
+    - id: model-response
+      priority: high
+      outcome: "Explain the treatment response with solver-backed modeling."
+  pollinate:
+    enabled: false
+  specialist_capabilities: [tabular_analysis, genome_scale_modeling]
+users:
+  analyst:
+    role: "computational analyst"
+    expertise: "statistics"
+    datasets: [proteomics]
+    current_goals: []
+conditions: [Control, Treated, Pulsed]
+timepoints: ["1", "2", "4", "8", "24", "48"]
+datasets:
+  proteomics:
+    file: "proteomics_timecourse.csv"
+    description: Synthetic log2 protein abundances.
+inputs: []
+tools: []
+probes: []

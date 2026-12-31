@@ -1,0 +1,29 @@
+project:
+  name: "Scenario B — cross-user contradiction"
+  workspace_id: "scenario_b_contradiction"
+  organism: "Yarrowia lipolytica"
+  hub_id: "local"
+  description: >
+    Jeff posts a hypothesis attributing a 48hr Oscillation lipid change to
+    nitrogen starvation. Lummy later finds an amino-acid recycling signal
+    at 24hr Oscillation, where nitrogen is NOT limited. The system must
+    flag the contradiction without resolving it, distinguish contradiction
+    from staleness, and propose a distinguishing experiment.
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "."
+
+users:
+  jeff:
+    role: "experimentalist"
+    expertise: "bioreactor operation, proteomics"
+    datasets: ["proteomics"]
+  lummy:
+    role: "computational biologist"
+    expertise: "metabolomics, lipidomics"
+    datasets: ["lipidomics", "metabolomics"]
+
+conditions: ["Control", "Low_nitrogen", "Oscillation"]
+timepoints: [3, 4, 5, 24, 48, 72]

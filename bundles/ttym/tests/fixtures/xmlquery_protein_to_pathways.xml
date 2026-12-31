@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-protein-to-pathways(ecoli~TRYPSYN)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-protein-to-pathways(ecoli~TRYPSYN)]</query>
+    <num_results>4</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Pathway ID='ECOLI:ALL-CHORISMATE-PWY' orgid='ECOLI' frameid='ALL-CHORISMATE-PWY' detail='low'>
+    <parent>
+      <Pathway resource='getxml?ECOLI:Super-Pathways' orgid='ECOLI' frameid='Super-Pathways' class='true'/>
+    </parent>
+    <common-name datatype='string'>superpathway of chorismate metabolism</common-name>
+    <reaction-list>
+      <Pathway resource='getxml?ECOLI:PWY-6612' orgid='ECOLI' frameid='PWY-6612'/>
+      <Pathway resource='getxml?ECOLI:MENAQUINONESYN-PWY' orgid='ECOLI' frameid='MENAQUINONESYN-PWY'/>
+      <Pathway resource='getxml?ECOLI:PWY-5852' orgid='ECOLI' frameid='PWY-5852'/>
+      <Pathway resource='getxml?ECOLI:PWY-5837' orgid='ECOLI' frameid='PWY-5837'/>
+      <Pathway resource='getxml?ECOLI:ENTBACSYN-PWY' orgid='ECOLI' frameid='ENTBACSYN-PWY'/>
+      <Pathway resource='getxml?ECOLI:COMPLETE-ARO-PWY' orgid='ECOLI' frameid='COMPLETE-ARO-PWY'/>
+      <Pathway resource='getxml?ECOLI:UBISYN-PWY' orgid='ECOLI' frameid='UBISYN-PWY'/>
+    </reaction-list>
+  </Pathway>
+  <Pathway ID='ECOLI:COMPLETE-ARO-PWY' orgid='ECOLI' frameid='COMPLETE-ARO-PWY' detail='low'>
+    <parent>
+      <Pathway resource='getxml?ECOLI:IND-AMINO-ACID-SYN' orgid='ECOLI' frameid='IND-AMINO-ACID-SYN' class='true'/>
+    </parent>
+    <parent>
+      <Pathway resource='getxml?ECOLI:Super-Pathways' orgid='ECOLI' frameid='Super-Pathways' class='true'/>
+    </parent>
+    <synonym datatype='string'>superpathway of L-phenylalanine, L-tyrosine, and L-tryptophan biosynthesis</synonym>
+    <common-name datatype='string'>superpathway of aromatic amino acid biosynthesis (from phospho&lt;i&gt;enol&lt;/i&gt;pyruvate and D-erythrose 4-phosphate)</common-name>
+    <reaction-list>
+      <Pathway resource='getxml?ECOLI:PWY-6628' orgid='ECOLI' frameid='PWY-6628'/>
+      <Pathway resource='getxml?ECOLI:PWY-6629' orgid='ECOLI' frameid='PWY-6629'/>
+      <Pathway resource='getxml?ECOLI:PWY-6630' orgid='ECOLI' frameid='PWY-6630'/>
+    </reaction-list>
+  </Pathway>
+  <Pathway ID='ECOLI:PWY-6629' orgid='ECOLI' frameid='PWY-6629' detail='low'>
+    <parent>
+      <Pathway resource='getxml?ECOLI:Super-Pathways' orgid='ECOLI' frameid='Super-Pathways' class='true'/>
+    </parent>
+    <parent>
+      <Pathway resource='getxml?ECOLI:TRYPTOPHAN-BIOSYNTHESIS' orgid='ECOLI' frameid='TRYPTOPHAN-BIOSYNTHESIS' class='true'/>
+    </parent>
+    <common-name datatype='string'>superpathway of L-tryptophan biosynthesis</common-name>
+    <reaction-list>
+      <Pathway resource='getxml?ECOLI:TRPSYN-PWY' orgid='ECOLI' frameid='TRPSYN-PWY'/>
+      <Pathway resource='getxml?ECOLI:ARO-PWY' orgid='ECOLI' frameid='ARO-PWY'/>
+    </reaction-list>
+  </Pathway>
+  <Pathway ID='ECOLI:TRPSYN-PWY' orgid='ECOLI' frameid='TRPSYN-PWY' detail='low'>
+    <parent>
+      <Pathway resource='getxml?ECOLI:TRYPTOPHAN-BIOSYNTHESIS' orgid='ECOLI' frameid='TRYPTOPHAN-BIOSYNTHESIS' class='true'/>
+    </parent>
+    <common-name datatype='string'>L-tryptophan biosynthesis</common-name>
+    <reaction-list>
+      <Reaction resource='getxml?ECOLI:RXN0-2382' orgid='ECOLI' frameid='RXN0-2382'/>
+      <Reaction resource='getxml?ECOLI:RXN0-2381' orgid='ECOLI' frameid='RXN0-2381'/>
+      <Reaction resource='getxml?ECOLI:ANTHRANSYN-RXN' orgid='ECOLI' frameid='ANTHRANSYN-RXN'/>
+      <Reaction resource='getxml?ECOLI:PRTRANS-RXN' orgid='ECOLI' frameid='PRTRANS-RXN'/>
+      <Reaction resource='getxml?ECOLI:PRAISOM-RXN' orgid='ECOLI' frameid='PRAISOM-RXN'/>
+      <Reaction resource='getxml?ECOLI:IGPSYN-RXN' orgid='ECOLI' frameid='IGPSYN-RXN'/>
+    </reaction-list>
+  </Pathway>
+</ptools-xml>

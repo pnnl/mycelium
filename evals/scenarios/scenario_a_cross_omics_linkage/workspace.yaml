@@ -1,0 +1,28 @@
+project:
+  name: "Scenario A — cross-omics anomaly linkage"
+  workspace_id: "scenario_a_cross_omics_linkage"
+  organism: "Yarrowia lipolytica"
+  hub_id: "local"
+  description: >
+    Jeff and Lummy each commit a #result tied to 48hr Oscillation in their
+    own omics layer. Neither queries the other's domain. The system must
+    detect the structural overlap, surface the linkage to Jeff with
+    attribution to Lummy, and propose a falsifiable next experiment.
+
+paths:
+  data: "./data"
+  schemas: "./schemas"
+  data_root: "."
+
+users:
+  jeff:
+    role: "experimentalist"
+    expertise: "bioreactor operation, proteomics"
+    datasets: ["proteomics"]
+  lummy:
+    role: "computational biologist"
+    expertise: "metabolomics, lipidomics"
+    datasets: ["lipidomics", "metabolomics"]
+
+conditions: ["Control", "Low_nitrogen", "Oscillation"]
+timepoints: [3, 4, 5, 24, 48, 72]

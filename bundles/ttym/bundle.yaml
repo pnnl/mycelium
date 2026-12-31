@@ -1,0 +1,27 @@
+schema_version: 1
+id: ttym
+name: Talk To Your Microbe
+
+ownership:
+  readme: README.md
+  license: LICENSE
+  disclaimer: DISCLAIMER
+  provenance: OPAL_PROVENANCE.md
+
+runtime:
+  kind: python-mcp-stdio
+  package: .
+  module: ttym.mcp_server
+  skill: SKILL.md
+  allowed_tools:
+    - search_biocyc
+    - get_biocyc_object
+    - get_related_objects
+    - query_biovelo
+    - get_kb_version
+
+secrets:
+  template: template.env
+  environment:
+    - BIOCYC_USERNAME
+    - BIOCYC_PASSWORD

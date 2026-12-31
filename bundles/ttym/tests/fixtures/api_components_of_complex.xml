@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='29.5' xml:base='http://BioCyc.org/apixml?fn=monomers-of-protein%26id=ECOLI:CPLX0-1721%26detail=LOW'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>apixml</service_name>
+    <query>fn=monomers-of-protein&amp;id=ECOLI:CPLX0-1721&amp;detail=LOW</query>
+    <num_results>4</num_results>
+    <PGDB orgid='ECOLI' version='29.6'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Protein ID='ECOLI:G6320-MONOMER' orgid='ECOLI' frameid='G6320-MONOMER' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Lipoproteins' orgid='ECOLI' frameid='Lipoproteins' class='true'/>
+    </parent>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <parent>
+      <Protein resource='getxml?ECOLI:beta-strand-porins' orgid='ECOLI' frameid='beta-strand-porins' class='true'/>
+    </parent>
+    <synonym datatype='string'>IbeB</synonym>
+    <synonym datatype='string'>CusC</synonym>
+    <synonym datatype='string'>YlcB</synonym>
+    <common-name datatype='string'>copper/silver export system outer membrane channel</common-name>
+    <gene>
+      <Gene resource='getxml?ECOLI:G6320' orgid='ECOLI' frameid='G6320'/>
+    </gene>
+    <component-of>
+      <Protein resource='getxml?ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/>
+    </component-of>
+  </Protein>
+  <Protein ID='ECOLI:G6322-MONOMER' orgid='ECOLI' frameid='G6322-MONOMER' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:MFP-FAMILY' orgid='ECOLI' frameid='MFP-FAMILY' class='true'/>
+    </parent>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <synonym datatype='string'>CusB</synonym>
+    <synonym datatype='string'>YlcD</synonym>
+    <common-name datatype='string'>copper/silver export system membrane fusion protein</common-name>
+    <gene>
+      <Gene resource='getxml?ECOLI:G6322' orgid='ECOLI' frameid='G6322'/>
+    </gene>
+    <component-of>
+      <Protein resource='getxml?ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/>
+    </component-of>
+  </Protein>
+  <Protein ID='ECOLI:G6321-MONOMER' orgid='ECOLI' frameid='G6321-MONOMER' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <synonym datatype='string'>CusX</synonym>
+    <synonym datatype='string'>CusF</synonym>
+    <synonym datatype='string'>YlcC</synonym>
+    <synonym datatype='string'>ORF110</synonym>
+    <common-name datatype='string'>copper/silver export system periplasmic binding protein</common-name>
+    <gene>
+      <Gene resource='getxml?ECOLI:G6321' orgid='ECOLI' frameid='G6321'/>
+    </gene>
+    <component-of>
+      <Protein resource='getxml?ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/>
+    </component-of>
+  </Protein>
+  <Protein ID='ECOLI:YBDE-MONOMER' orgid='ECOLI' frameid='YBDE-MONOMER' detail='low'>
+    <parent>
+      <Protein resource='getxml?ECOLI:PC-25' orgid='ECOLI' frameid='PC-25' class='true'/>
+    </parent>
+    <parent>
+      <Protein resource='getxml?ECOLI:Polypeptides' orgid='ECOLI' frameid='Polypeptides' class='true'/>
+    </parent>
+    <synonym datatype='string'>YbdE</synonym>
+    <common-name datatype='string'>copper/silver export system RND permease</common-name>
+    <gene>
+      <Gene resource='getxml?ECOLI:EG12367' orgid='ECOLI' frameid='EG12367'/>
+    </gene>
+    <component-of>
+      <Protein resource='getxml?ECOLI:CPLX0-1721' orgid='ECOLI' frameid='CPLX0-1721'/>
+    </component-of>
+  </Protein>
+</ptools-xml>

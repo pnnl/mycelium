@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# opalctl — start / status / stop the OPAL-PPI MCP server in the background.
+#
+# Survives terminal close (nohup + setsid). One instance at a time, enforced
+# via PID file. Fails loudly on unexpected state.
+#
+# Usage:
+#   scripts/opalctl start [--no-ngrok]
+#   scripts/opalctl status
+#   scripts/opalctl stop
+#   scripts/opalctl restart [--no-ngrok]
+#   scripts/opalctl logs [-f]
+#   scripts/opalctl url
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VENV_PY="$ROOT/venv/bin/python"
+RUN_SCRIPT="$ROOT/src/run_server.py"
+STORE="$ROOT/store"
+LOG_DIR="$STORE/logs"
+LOG_FILE="$LOG_DIR/opal-server.log"
+PID_FILE="$STORE/opal-server.pid"
+URL_FILE="$STORE/opal-server.url"
+PORT="${OPAL_PORT:-8766}"
+
+mkdir -p "$LOG_DIR"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+pid_alive() {
+  local pid="$1"
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
+}
+
+read_pid() {
+  [[ -f "$PID_FILE" ]] && cat "$PID_FILE" || echo ""
+}
+
+cmd_start() {
+  [[ -x "$VENV_PY" ]] || die "venv not found at $VENV_PY — run: python3 -m venv venv && venv/bin/pip install -r requirements.txt"
+  [[ -f "$RUN_SCRIPT" ]] || die "run_server.py not found at $RUN_SCRIPT"
+
+  local existing_pid
+  existing_pid="$(read_pid)"
+  if pid_alive "$existing_pid"; then
+    die "already running (pid $existing_pid). Use 'opalctl stop' first."
+  fi
+
+  # Port conflict check — catches the case where another launcher (systemd,
+  # manual run, leftover process) already holds the port. Without this we'd
+  # happily start a second run_server.py and it would crash on bind, leaving
+  # behind a wiped URL file and a misleading error.
+  if (echo > "/dev/tcp/localhost/$PORT") 2>/dev/null; then
+    die "port $PORT already in use by another process.
+       If systemd is managing this server, use: sudo systemctl status opal-server
+       Do not run opalctl and systemd simultaneously."
+  fi
+
+  # Stale pid file — remove it. Leave URL_FILE alone unless we owned it:
+  # if systemd wrote it, it's not ours to delete. Our own launch below will
+  # overwrite it atomically via run_server.py once ngrok comes up.
+  [[ -f "$PID_FILE" ]] && rm -f "$PID_FILE"
+
+  echo "Starting OPAL-PPI MCP server (port $PORT)..."
+  # setsid detaches from the controlling terminal so closing SSM/SSH won't kill it.
+  # nohup additionally ignores SIGHUP. Belt and suspenders.
+  cd "$ROOT"
+  nohup setsid "$VENV_PY" "$RUN_SCRIPT" --port "$PORT" "$@" \
+    >>"$LOG_FILE" 2>&1 < /dev/null &
+  local pid=$!
+  echo "$pid" > "$PID_FILE"
+  disown "$pid" 2>/dev/null || true
+
+  # Wait up to 20s for URL file to appear (ngrok takes a few seconds).
+  local waited=0
+  while [[ ! -s "$URL_FILE" ]] && (( waited < 20 )); do
+    if ! pid_alive "$pid"; then
+      rm -f "$PID_FILE"
+      echo "--- last log lines ---" >&2
+      tail -n 30 "$LOG_FILE" >&2 || true
+      die "server exited during startup (see $LOG_FILE)"
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  if [[ ! -s "$URL_FILE" ]]; then
+    echo "WARNING: server started (pid $pid) but URL file not written after ${waited}s."
+    echo "         Check $LOG_FILE. If --no-ngrok was passed this is expected."
+  fi
+
+  cmd_status
+}
+
+cmd_stop() {
+  local pid
+  pid="$(read_pid)"
+  if ! pid_alive "$pid"; then
+    echo "not running"
+    [[ -f "$PID_FILE" ]] && rm -f "$PID_FILE"
+    [[ -f "$URL_FILE" ]] && rm -f "$URL_FILE"
+    return 0
+  fi
+
+  echo "Stopping pid $pid..."
+  # Kill the whole process group (setsid made the pid a session leader,
+  # so pgid == pid). This catches the ngrok child too.
+  kill -TERM -"$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+
+  local waited=0
+  while pid_alive "$pid" && (( waited < 10 )); do
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  if pid_alive "$pid"; then
+    echo "graceful stop timed out, sending SIGKILL"
+    kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+  fi
+
+  rm -f "$PID_FILE" "$URL_FILE"
+  echo "stopped"
+}
+
+cmd_status() {
+  local pid
+  pid="$(read_pid)"
+  if ! pid_alive "$pid"; then
+    echo "status:   NOT RUNNING"
+    [[ -f "$PID_FILE" ]] && echo "note:     stale PID file at $PID_FILE (pid $pid dead)"
+    return 1
+  fi
+
+  echo "status:   RUNNING"
+  echo "pid:      $pid"
+  echo "port:     $PORT"
+  echo "log:      $LOG_FILE"
+
+  # Port check
+  if curl -sSf -m 2 "http://localhost:$PORT/sse" -o /dev/null 2>/dev/null; then
+    echo "local:    http://localhost:$PORT/sse (responding)"
+  else
+    # SSE endpoints don't always close cleanly on HEAD — try a port probe instead.
+    if (echo > "/dev/tcp/localhost/$PORT") 2>/dev/null; then
+      echo "local:    http://localhost:$PORT/sse (port open)"
+    else
+      echo "local:    port $PORT NOT listening (server may still be starting)"
+    fi
+  fi
+
+  if [[ -s "$URL_FILE" ]]; then
+    local url
+    url="$(cat "$URL_FILE")"
+    echo "ngrok:    $url"
+    if curl -sSf -m 3 -I "$url" -o /dev/null 2>/dev/null; then
+      echo "reach:    ngrok URL reachable"
+    else
+      # ngrok SSE may reject HEAD — treat unreachability as a warning only
+      echo "reach:    (could not HEAD ngrok URL — may still be fine for SSE clients)"
+    fi
+  else
+    echo "ngrok:    (no URL file — running with --no-ngrok or ngrok failed)"
+  fi
+}
+
+cmd_logs() {
+  [[ -f "$LOG_FILE" ]] || die "no log file yet at $LOG_FILE"
+  if [[ "${1:-}" == "-f" ]]; then
+    tail -f "$LOG_FILE"
+  else
+    tail -n 100 "$LOG_FILE"
+  fi
+}
+
+cmd_url() {
+  [[ -s "$URL_FILE" ]] || die "no URL file at $URL_FILE (server not running or --no-ngrok)"
+  cat "$URL_FILE"
+}
+
+cmd_restart() {
+  cmd_stop || true
+  cmd_start "$@"
+}
+
+sub="${1:-}"; shift || true
+case "$sub" in
+  start)   cmd_start "$@" ;;
+  stop)    cmd_stop ;;
+  status)  cmd_status ;;
+  restart) cmd_restart "$@" ;;
+  logs)    cmd_logs "$@" ;;
+  url)     cmd_url ;;
+  ""|-h|--help|help)
+    cat <<EOF
+opalctl — manage the OPAL-PPI MCP server
+
+  start [--no-ngrok]    Launch in background (nohup+setsid, survives terminal close)
+  stop                  Stop the running server (graceful → SIGKILL after 10s)
+  status                Show pid, local port state, ngrok URL reachability
+  restart [--no-ngrok]  stop + start
+  logs [-f]             Show last 100 log lines, or follow with -f
+  url                   Print the current ngrok URL (for piping)
+
+Files:
+  pid:  $PID_FILE
+  log:  $LOG_FILE
+  url:  $URL_FILE
+
+Env:
+  OPAL_PORT     override port (default 8766)
+  NGROK_AUTHTOKEN  passed through to ngrok if set
+EOF
+    ;;
+  *) die "unknown subcommand: $sub (try: opalctl help)" ;;
+esac

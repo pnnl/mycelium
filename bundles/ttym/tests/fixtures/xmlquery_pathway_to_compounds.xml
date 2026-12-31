@@ -1,0 +1,898 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<ptools-xml ptools-version='30.0' xml:base='http://BioCyc.org/xmlquery?%5bx:x%3c-pathway-to-compounds(ecoli~TRPSYN-PWY)%5d'>
+  <metadata>
+    <url>http://BioCyc.org/</url>
+    <service_name>xmlquery</service_name>
+    <query>[x:x&lt;-pathway-to-compounds(ecoli~TRPSYN-PWY)]</query>
+    <num_results>19</num_results>
+    <PGDB orgid='ECOLI' version='30.0'>
+      <species datatype='string'>Escherichia coli</species>
+      <strain datatype='string'>K-12 substr. MG1655</strain>
+    </PGDB>
+  </metadata>
+  <Compound ID='ECOLI:AMMONIA' orgid='ECOLI' frameid='AMMONIA' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Inorganic-Compounds' orgid='ECOLI' frameid='Inorganic-Compounds' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Nitrogen-Molecular-Entities' orgid='ECOLI' frameid='Nitrogen-Molecular-Entities' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='AMMONIA' title='ammonia' formalCharge='0'>
+        <atomArray>
+          <atom id='AMMONIA-atom1' elementType='N' x2='-2041.0' y2='-100000.0'/>
+          <atom id='AMMONIA-atom2' elementType='H' x2='-100000.0' y2='-100000.0'/>
+          <atom id='AMMONIA-atom3' elementType='H' x2='99490.0' y2='-100000.0'/>
+          <atom id='AMMONIA-atom4' elementType='H' x2='-2041.0' y2='-27551.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='AMMONIA-bond1' atomRefs='AMMONIA-atom1 AMMONIA-atom2' order='1'/>
+          <bond id='AMMONIA-bond2' atomRefs='AMMONIA-atom1 AMMONIA-atom3' order='1'/>
+          <bond id='AMMONIA-bond3' atomRefs='AMMONIA-atom4 AMMONIA-atom1' order='1'/>
+        </bondArray>
+        <formula concise='H 3 N 1'/>
+        <float title='molecularWeight' units='g/mol'>17.03</float>
+        <string title='smiles'>N</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>NH&lt;SUB&gt;3&lt;/SUB&gt;</synonym>
+    <common-name datatype='string'>ammonia</common-name>
+  </Compound>
+  <Compound ID='ECOLI:CPD-9517' orgid='ECOLI' frameid='CPD-9517' detail='low'>
+    <cml>
+      <molecule id='CPD-9517' title='(2S)-2-amino-4-deoxy-chorismate' formalCharge='-1'>
+        <atomArray>
+          <atom id='CPD-9517-atom1' elementType='C' x2='12997.0' y2='-15687.0'/>
+          <atom id='CPD-9517-atom2' elementType='C' x2='-15582.0' y2='-7437.0'/>
+          <atom id='CPD-9517-atom3' elementType='C' x2='-15582.0' y2='-15688.0'/>
+          <atom id='CPD-9517-atom4' elementType='C' x2='-8438.0' y2='-3312.0'/>
+          <atom id='CPD-9517-atom5' elementType='C' x2='12997.0' y2='-7437.0'/>
+          <atom id='CPD-9517-atom6' elementType='C' x2='-8438.0' y2='-19813.0'/>
+          <atom id='CPD-9517-atom7' elementType='C' x2='-1293.0' y2='-7437.0'/>
+          <atom id='CPD-9517-atom8' elementType='C' x2='-1293.0' y2='-15688.0'/>
+          <atom id='CPD-9517-atom9' elementType='C' x2='20141.0' y2='-3313.0'/>
+          <atom id='CPD-9517-atom10' elementType='C' x2='-8438.0' y2='-28063.0'/>
+          <atom id='CPD-9517-atom11' elementType='N' x2='5852.0' y2='-19813.0' formalCharge='1'/>
+          <atom id='CPD-9517-atom12' elementType='O' x2='20141.0' y2='4937.0'/>
+          <atom id='CPD-9517-atom13' elementType='O' x2='27286.0' y2='-7438.0' formalCharge='-1'/>
+          <atom id='CPD-9517-atom14' elementType='O' x2='-1293.0' y2='-32188.0'/>
+          <atom id='CPD-9517-atom15' elementType='O' x2='-15582.0' y2='-32188.0' formalCharge='-1'/>
+          <atom id='CPD-9517-atom16' elementType='O' x2='5852.0' y2='-3312.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='CPD-9517-bond1' atomRefs='CPD-9517-atom9 CPD-9517-atom13' order='1'/>
+          <bond id='CPD-9517-bond2' atomRefs='CPD-9517-atom9 CPD-9517-atom12' order='2'/>
+          <bond id='CPD-9517-bond3' atomRefs='CPD-9517-atom5 CPD-9517-atom1' order='2'/>
+          <bond id='CPD-9517-bond4' atomRefs='CPD-9517-atom5 CPD-9517-atom9' order='1'/>
+          <bond id='CPD-9517-bond5' atomRefs='CPD-9517-atom16 CPD-9517-atom5' order='1'/>
+          <bond id='CPD-9517-bond6' atomRefs='CPD-9517-atom7 CPD-9517-atom16' order='1'/>
+          <bond id='CPD-9517-bond7' atomRefs='CPD-9517-atom8 CPD-9517-atom11' order='1'/>
+          <bond id='CPD-9517-bond8' atomRefs='CPD-9517-atom10 CPD-9517-atom15' order='1'/>
+          <bond id='CPD-9517-bond9' atomRefs='CPD-9517-atom10 CPD-9517-atom14' order='2'/>
+          <bond id='CPD-9517-bond10' atomRefs='CPD-9517-atom6 CPD-9517-atom10' order='1'/>
+          <bond id='CPD-9517-bond11' atomRefs='CPD-9517-atom7 CPD-9517-atom8' order='1'/>
+          <bond id='CPD-9517-bond12' atomRefs='CPD-9517-atom4 CPD-9517-atom7' order='1'/>
+          <bond id='CPD-9517-bond13' atomRefs='CPD-9517-atom2 CPD-9517-atom4' order='2'/>
+          <bond id='CPD-9517-bond14' atomRefs='CPD-9517-atom3 CPD-9517-atom2' order='1'/>
+          <bond id='CPD-9517-bond15' atomRefs='CPD-9517-atom6 CPD-9517-atom8' order='1'/>
+          <bond id='CPD-9517-bond16' atomRefs='CPD-9517-atom6 CPD-9517-atom3' order='2'/>
+        </bondArray>
+        <formula concise='C 10 H 10 N 1 O 5'/>
+        <float title='molecularWeight' units='g/mol'>224.193</float>
+        <string title='smiles'>C=C(O[C@H]1(\C=C/C=C([C@@H]1[NH3+])/C(=O)[O-]))C(=O)[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>2-amino-2-deoxyisochorismate</synonym>
+    <synonym datatype='string'>2-amino-4-deoxychorismate</synonym>
+    <synonym datatype='string'>(2S)-2-amino-4-deoxy-chorismic acid</synonym>
+    <synonym datatype='string'>(2S)-2-amino-2-deoxy-isochorismate</synonym>
+    <synonym datatype='string'>(2S)-2-amino-2-deoxy-isochorismic acid</synonym>
+    <common-name datatype='string'>(2S)-2-amino-4-deoxy-chorismate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:CARBON-DIOXIDE' orgid='ECOLI' frameid='CARBON-DIOXIDE' detail='low'>
+    <cml>
+      <molecule id='CARBON-DIOXIDE' title='CO2' formalCharge='0'>
+        <atomArray>
+          <atom id='CARBON-DIOXIDE-atom1' elementType='C' x2='-1100.0' y2='-825400.0'/>
+          <atom id='CARBON-DIOXIDE-atom2' elementType='O' x2='-826100.0' y2='-825400.0'/>
+          <atom id='CARBON-DIOXIDE-atom3' elementType='O' x2='823900.0' y2='-825400.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='CARBON-DIOXIDE-bond1' atomRefs='CARBON-DIOXIDE-atom3 CARBON-DIOXIDE-atom1' order='2'/>
+          <bond id='CARBON-DIOXIDE-bond2' atomRefs='CARBON-DIOXIDE-atom2 CARBON-DIOXIDE-atom1' order='2'/>
+        </bondArray>
+        <formula concise='C 1 O 2'/>
+        <float title='molecularWeight' units='g/mol'>44.01</float>
+        <string title='smiles'>C(=O)=O</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>carbonic anhydride</synonym>
+    <synonym datatype='string'>carbonic acid gas</synonym>
+    <synonym datatype='string'>carbon dioxide</synonym>
+    <common-name datatype='string'>CO&lt;SUB&gt;2&lt;/SUB&gt;</common-name>
+  </Compound>
+  <Compound ID='ECOLI:CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P' orgid='ECOLI' frameid='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Sugar-Phosphate-Derivatives' orgid='ECOLI' frameid='Sugar-Phosphate-Derivatives' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P' title='1-(2-carboxyphenylamino)-1-deoxy-D-ribulose+5-phosphate' formalCharge='-3'>
+        <atomArray>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom1' elementType='C' x2='0.0' y2='244740.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom2' elementType='C' x2='70850.0' y2='287190.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom3' elementType='C' x2='1030.0' y2='161880.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom4' elementType='C' x2='143510.0' y2='247250.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom5' elementType='C' x2='287890.0' y2='164390.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom6' elementType='C' x2='572180.0' y2='161790.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom7' elementType='C' x2='74110.0' y2='121040.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom8' elementType='C' x2='144970.0' y2='163490.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom9' elementType='C' x2='358830.0' y2='123440.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom10' elementType='C' x2='501010.0' y2='121140.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom11' elementType='C' x2='430070.0' y2='162090.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom12' elementType='C' x2='74110.0' y2='39900.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom13' elementType='N' x2='215740.0' y2='124760.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom14' elementType='O' x2='357500.0' y2='41050.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom15' elementType='O' x2='499700.0' y2='39650.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom16' elementType='O' x2='431410.0' y2='244680.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom17' elementType='O' x2='146630.0' y2='0.0' formalCharge='-1'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom18' elementType='O' x2='14410.0' y2='4130.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom19' elementType='O' x2='808190.0' y2='117170.0' formalCharge='-1'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom20' elementType='O' x2='724370.0' y2='200990.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom21' elementType='O' x2='727040.0' y2='36010.0' formalCharge='-1'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom22' elementType='O' x2='643210.0' y2='119840.0'/>
+          <atom id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom23' elementType='P' x2='725700.0' y2='118500.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond1' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom8 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom7' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond2' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom8 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom13' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond3' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom8 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom4' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond4' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom7 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom3' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond5' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom7 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom12' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond6' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom13 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom5' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond7' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom4 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom2' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond8' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom3 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom1' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond9' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom12 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom17' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond10' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom12 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom18' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond11' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom5 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom9' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond12' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom9 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom11' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond13' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom11 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom10' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond14' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom11 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom16' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond15' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom10 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom6' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond16' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom10 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom15' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond17' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom6 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom22' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond18' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom2 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom1' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond19' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom9 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom14' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond20' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom21 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom23' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond21' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom20 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom23' order='2'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond22' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom19 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom23' order='1'/>
+          <bond id='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-bond23' atomRefs='CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom22 CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P-atom23' order='1'/>
+        </bondArray>
+        <formula concise='C 12 H 13 N 1 O 9 P 1'/>
+        <float title='molecularWeight' units='g/mol'>346.21</float>
+        <string title='smiles'>C(OP([O-])(=O)[O-])[C@@H](O)[C@@H](O)C(=O)CNC1(/C=C\C=C/C(/C(=O)[O-])=1)</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>1-(&lt;i&gt;o&lt;/i&gt;-carboxyphenylamino)-1-deoxyribulose-5'-P</synonym>
+    <synonym datatype='string'>1-(2-carboxyphenylamino)-1-deoxy-D-ribulose-5-P</synonym>
+    <synonym datatype='string'>1-(&lt;i&gt;o&lt;/i&gt;-carboxyphenylamino)-1'-deoxyribulose 5'-phosphate</synonym>
+    <common-name datatype='string'>1-(2-carboxyphenylamino)-1-deoxy-D-ribulose 5-phosphate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:PRPP' orgid='ECOLI' frameid='PRPP' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Sugar-Phosphate' orgid='ECOLI' frameid='Sugar-Phosphate' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='PRPP' title='5-phospho-alpha-D-ribose+1-diphosphate' formalCharge='-5'>
+        <atomArray>
+          <atom id='PRPP-atom1' elementType='C' x2='23645.0' y2='8799.0'/>
+          <atom id='PRPP-atom2' elementType='C' x2='30789.0' y2='12924.0'/>
+          <atom id='PRPP-atom3' elementType='C' x2='33339.0' y2='20770.0'/>
+          <atom id='PRPP-atom4' elementType='C' x2='41589.0' y2='20770.0'/>
+          <atom id='PRPP-atom5' elementType='C' x2='44138.0' y2='12924.0'/>
+          <atom id='PRPP-atom6' elementType='O' x2='29214.0' y2='27914.0'/>
+          <atom id='PRPP-atom7' elementType='O' x2='45714.0' y2='27914.0'/>
+          <atom id='PRPP-atom8' elementType='O' x2='8250.0' y2='21174.0'/>
+          <atom id='PRPP-atom9' elementType='O' x2='8250.0' y2='4674.0' formalCharge='-1'/>
+          <atom id='PRPP-atom10' elementType='O' x2='0.0' y2='12924.0' formalCharge='-1'/>
+          <atom id='PRPP-atom11' elementType='O' x2='86400.0' y2='8799.0' formalCharge='-1'/>
+          <atom id='PRPP-atom12' elementType='O' x2='78150.0' y2='17049.0'/>
+          <atom id='PRPP-atom13' elementType='O' x2='78150.0' y2='549.0' formalCharge='-1'/>
+          <atom id='PRPP-atom14' elementType='O' x2='60078.0' y2='17593.0'/>
+          <atom id='PRPP-atom15' elementType='O' x2='60078.0' y2='0.0' formalCharge='-1'/>
+          <atom id='PRPP-atom16' elementType='O' x2='16500.0' y2='12924.0'/>
+          <atom id='PRPP-atom17' elementType='O' x2='37464.0' y2='8075.0'/>
+          <atom id='PRPP-atom18' elementType='O' x2='51283.0' y2='8799.0'/>
+          <atom id='PRPP-atom19' elementType='O' x2='69900.0' y2='8799.0'/>
+          <atom id='PRPP-atom20' elementType='P' x2='8250.0' y2='12924.0'/>
+          <atom id='PRPP-atom21' elementType='P' x2='78150.0' y2='8799.0'/>
+          <atom id='PRPP-atom22' elementType='P' x2='60078.0' y2='8799.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='PRPP-bond1' atomRefs='PRPP-atom18 PRPP-atom22' order='1'/>
+          <bond id='PRPP-bond2' atomRefs='PRPP-atom14 PRPP-atom22' order='2'/>
+          <bond id='PRPP-bond3' atomRefs='PRPP-atom15 PRPP-atom22' order='1'/>
+          <bond id='PRPP-bond4' atomRefs='PRPP-atom19 PRPP-atom22' order='1'/>
+          <bond id='PRPP-bond5' atomRefs='PRPP-atom5 PRPP-atom18' order='1'/>
+          <bond id='PRPP-bond6' atomRefs='PRPP-atom4 PRPP-atom5' order='1'/>
+          <bond id='PRPP-bond7' atomRefs='PRPP-atom17 PRPP-atom5' order='1'/>
+          <bond id='PRPP-bond8' atomRefs='PRPP-atom17 PRPP-atom2' order='1'/>
+          <bond id='PRPP-bond9' atomRefs='PRPP-atom2 PRPP-atom3' order='1'/>
+          <bond id='PRPP-bond10' atomRefs='PRPP-atom3 PRPP-atom4' order='1'/>
+          <bond id='PRPP-bond11' atomRefs='PRPP-atom4 PRPP-atom7' order='1'/>
+          <bond id='PRPP-bond12' atomRefs='PRPP-atom3 PRPP-atom6' order='1'/>
+          <bond id='PRPP-bond13' atomRefs='PRPP-atom2 PRPP-atom1' order='1'/>
+          <bond id='PRPP-bond14' atomRefs='PRPP-atom1 PRPP-atom16' order='1'/>
+          <bond id='PRPP-bond15' atomRefs='PRPP-atom10 PRPP-atom20' order='1'/>
+          <bond id='PRPP-bond16' atomRefs='PRPP-atom9 PRPP-atom20' order='1'/>
+          <bond id='PRPP-bond17' atomRefs='PRPP-atom8 PRPP-atom20' order='2'/>
+          <bond id='PRPP-bond18' atomRefs='PRPP-atom16 PRPP-atom20' order='1'/>
+          <bond id='PRPP-bond19' atomRefs='PRPP-atom13 PRPP-atom21' order='1'/>
+          <bond id='PRPP-bond20' atomRefs='PRPP-atom12 PRPP-atom21' order='2'/>
+          <bond id='PRPP-bond21' atomRefs='PRPP-atom11 PRPP-atom21' order='1'/>
+          <bond id='PRPP-bond22' atomRefs='PRPP-atom19 PRPP-atom21' order='1'/>
+        </bondArray>
+        <formula concise='C 5 H 8 O 14 P 3'/>
+        <float title='molecularWeight' units='g/mol'>385.031</float>
+        <string title='smiles'>C(OP(=O)([O-])[O-])[C@@H]1([C@@H](O)[C@@H](O)[C@H](O1)OP(OP([O-])(=O)[O-])([O-])=O)</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>5-phosphoribosyl 1-pyrophosphate</synonym>
+    <synonym datatype='string'>5-phosphoribosyl diphosphate</synonym>
+    <synonym datatype='string'>5-phosphoribosyl-1-PP</synonym>
+    <synonym datatype='string'>5-phosphoribosyl-PP</synonym>
+    <synonym datatype='string'>5-phosphoribosyl-1-pyrophosphate</synonym>
+    <synonym datatype='string'>5-phosphoribosylpyrophosphate</synonym>
+    <synonym datatype='string'>phosphoribosylpyrophosphate</synonym>
+    <synonym datatype='string'>5-phospho-ribosyl-pyrophosphate</synonym>
+    <synonym datatype='string'>&amp;alpha;-D-5-phosphoribosylPP</synonym>
+    <synonym datatype='string'>&amp;alpha;-D-5-P-RibosylPP</synonym>
+    <common-name datatype='string'>5-phospho-&amp;alpha;-D-ribose 1-diphosphate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:N-5-PHOSPHORIBOSYL-ANTHRANILATE' orgid='ECOLI' frameid='N-5-PHOSPHORIBOSYL-ANTHRANILATE' detail='low'>
+    <cml>
+      <molecule id='N-5-PHOSPHORIBOSYL-ANTHRANILATE' title='N-(5-phosphoribosyl)-anthranilate' formalCharge='-3'>
+        <atomArray>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom1' elementType='C' x2='0.0' y2='2477.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom2' elementType='C' x2='716.0' y2='2890.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom3' elementType='C' x2='0.0' y2='1651.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom4' elementType='C' x2='1430.0' y2='2477.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom5' elementType='C' x2='4889.0' y2='1275.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom6' elementType='C' x2='716.0' y2='1239.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom7' elementType='C' x2='1430.0' y2='1651.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom8' elementType='C' x2='4173.0' y2='1688.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom9' elementType='C' x2='3918.0' y2='2473.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom10' elementType='C' x2='3092.0' y2='2473.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom11' elementType='C' x2='2837.0' y2='1688.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom12' elementType='C' x2='716.0' y2='412.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom13' elementType='N' x2='2145.0' y2='1239.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom14' elementType='O' x2='4404.0' y2='3142.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom15' elementType='O' x2='2607.0' y2='3142.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom16' elementType='O' x2='0.0' y2='0.0' formalCharge='-1'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom17' elementType='O' x2='1430.0' y2='0.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom18' elementType='O' x2='6429.0' y2='2514.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom19' elementType='O' x2='6429.0' y2='863.0' formalCharge='-1'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom20' elementType='O' x2='7255.0' y2='1688.0' formalCharge='-1'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom21' elementType='O' x2='5603.0' y2='1688.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom22' elementType='O' x2='3506.0' y2='1203.0'/>
+          <atom id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom23' elementType='P' x2='6429.0' y2='1688.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond1' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom13 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom7' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond2' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom7 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom6' order='2'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond3' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom7 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom4' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond4' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom6 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom3' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond5' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom6 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom12' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond6' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom4 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom2' order='2'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond7' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom3 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom1' order='2'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond8' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom12 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom16' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond9' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom12 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom17' order='2'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond10' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom2 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom1' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond11' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom10 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom11' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond12' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom9 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom8' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond13' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom9 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom10' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond14' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom22 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom11' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond15' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom22 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom8' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond16' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom10 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom15' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond17' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom9 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom14' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond18' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom11 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom13' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond19' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom8 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom5' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond20' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom5 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom21' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond21' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom20 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom23' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond22' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom19 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom23' order='1'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond23' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom18 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom23' order='2'/>
+          <bond id='N-5-PHOSPHORIBOSYL-ANTHRANILATE-bond24' atomRefs='N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom21 N-5-PHOSPHORIBOSYL-ANTHRANILATE-atom23' order='1'/>
+        </bondArray>
+        <formula concise='C 12 H 13 N 1 O 9 P 1'/>
+        <float title='molecularWeight' units='g/mol'>346.21</float>
+        <string title='smiles'>C(OP(=O)([O-])[O-])[C@H]2(O[C@@H](NC1(/C=C\C=C/C(/C(=O)[O-])=1))[C@H](O)[C@H](O)2)</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>&lt;i&gt;N&lt;/i&gt;-(5-phospho-D-ribosyl)-anthranilate</synonym>
+    <synonym datatype='string'>&lt;i&gt;N&lt;/i&gt;-(5-phospho-&amp;beta;-D-ribosyl)-anthranilate</synonym>
+    <synonym datatype='string'>5-phosphoribosyl-anthranilate</synonym>
+    <synonym datatype='string'>5-P-ribosyl-anthranilate</synonym>
+    <synonym datatype='string'>5'-phosphoribosyl-anthranilate</synonym>
+    <synonym datatype='string'>5'-P-ribosyl-anthranilate</synonym>
+    <common-name datatype='string'>&lt;i&gt;N&lt;/i&gt;-(5-phosphoribosyl)-anthranilate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:PPI' orgid='ECOLI' frameid='PPI' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Polyphosphates' orgid='ECOLI' frameid='Polyphosphates' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='PPI' title='diphosphate' formalCharge='-3'>
+        <atomArray>
+          <atom id='PPI-atom1' elementType='O' x2='86480.0' y2='-4550.0'/>
+          <atom id='PPI-atom2' elementType='O' x2='86480.0' y2='-169550.0'/>
+          <atom id='PPI-atom3' elementType='O' x2='168980.0' y2='-87050.0' formalCharge='-1'/>
+          <atom id='PPI-atom4' elementType='O' x2='-169550.0' y2='-87050.0' formalCharge='-1'/>
+          <atom id='PPI-atom5' elementType='O' x2='-87050.0' y2='-169550.0' formalCharge='-1'/>
+          <atom id='PPI-atom6' elementType='O' x2='-87050.0' y2='-4550.0'/>
+          <atom id='PPI-atom7' elementType='O' x2='-1140.0' y2='-87050.0'/>
+          <atom id='PPI-atom8' elementType='P' x2='86480.0' y2='-87050.0'/>
+          <atom id='PPI-atom9' elementType='P' x2='-87050.0' y2='-87050.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='PPI-bond1' atomRefs='PPI-atom6 PPI-atom9' order='2'/>
+          <bond id='PPI-bond2' atomRefs='PPI-atom3 PPI-atom8' order='1'/>
+          <bond id='PPI-bond3' atomRefs='PPI-atom5 PPI-atom9' order='1'/>
+          <bond id='PPI-bond4' atomRefs='PPI-atom4 PPI-atom9' order='1'/>
+          <bond id='PPI-bond5' atomRefs='PPI-atom8 PPI-atom7' order='1'/>
+          <bond id='PPI-bond6' atomRefs='PPI-atom2 PPI-atom8' order='1'/>
+          <bond id='PPI-bond7' atomRefs='PPI-atom1 PPI-atom8' order='2'/>
+          <bond id='PPI-bond8' atomRefs='PPI-atom7 PPI-atom9' order='1'/>
+        </bondArray>
+        <formula concise='H 1 O 7 P 2'/>
+        <float title='molecularWeight' units='g/mol'>174.951</float>
+        <string title='smiles'>O=P(O)(OP([O-])([O-])=O)[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>PPi</synonym>
+    <synonym datatype='string'>PP</synonym>
+    <synonym datatype='string'>pyrophosphate</synonym>
+    <common-name datatype='string'>diphosphate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:GLT' orgid='ECOLI' frameid='GLT' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Amino-Acids-20' orgid='ECOLI' frameid='Amino-Acids-20' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Glutamates' orgid='ECOLI' frameid='Glutamates' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:L-Amino-Acids' orgid='ECOLI' frameid='L-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Negatively-charged-polar-amino-acids' orgid='ECOLI' frameid='Negatively-charged-polar-amino-acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Neurotransmitters' orgid='ECOLI' frameid='Neurotransmitters' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='GLT' title='L-glutamate' formalCharge='-1'>
+        <atomArray>
+          <atom id='GLT-atom1' elementType='C' x2='1457.0' y2='983.0'/>
+          <atom id='GLT-atom2' elementType='C' x2='1529.0' y2='941.0'/>
+          <atom id='GLT-atom3' elementType='C' x2='1457.0' y2='1065.0'/>
+          <atom id='GLT-atom4' elementType='C' x2='1529.0' y2='859.0'/>
+          <atom id='GLT-atom5' elementType='C' x2='1529.0' y2='1106.0'/>
+          <atom id='GLT-atom6' elementType='N' x2='1386.0' y2='1106.0' formalCharge='1'/>
+          <atom id='GLT-atom7' elementType='O' x2='1457.0' y2='818.0' formalCharge='-1'/>
+          <atom id='GLT-atom8' elementType='O' x2='1600.0' y2='818.0'/>
+          <atom id='GLT-atom9' elementType='O' x2='1529.0' y2='1189.0'/>
+          <atom id='GLT-atom10' elementType='O' x2='1600.0' y2='1065.0' formalCharge='-1'/>
+        </atomArray>
+        <bondArray>
+          <bond id='GLT-bond1' atomRefs='GLT-atom4 GLT-atom8' order='2'/>
+          <bond id='GLT-bond2' atomRefs='GLT-atom4 GLT-atom7' order='1'/>
+          <bond id='GLT-bond3' atomRefs='GLT-atom2 GLT-atom4' order='1'/>
+          <bond id='GLT-bond4' atomRefs='GLT-atom5 GLT-atom10' order='1'/>
+          <bond id='GLT-bond5' atomRefs='GLT-atom5 GLT-atom9' order='2'/>
+          <bond id='GLT-bond6' atomRefs='GLT-atom1 GLT-atom2' order='1'/>
+          <bond id='GLT-bond7' atomRefs='GLT-atom3 GLT-atom6' order='1'/>
+          <bond id='GLT-bond8' atomRefs='GLT-atom3 GLT-atom5' order='1'/>
+          <bond id='GLT-bond9' atomRefs='GLT-atom3 GLT-atom1' order='1'/>
+        </bondArray>
+        <formula concise='C 5 H 8 N 1 O 4'/>
+        <float title='molecularWeight' units='g/mol'>146.122</float>
+        <string title='smiles'>C(CC[C@@H](C(=O)[O-])[NH3+])([O-])=O</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>1-amino-propane-1,3-dicarboxylic acid</synonym>
+    <synonym datatype='string'>glutacid</synonym>
+    <synonym datatype='string'>glutaminic acid</synonym>
+    <synonym datatype='string'>L-glutamic acid</synonym>
+    <synonym datatype='string'>&amp;alpha;-aminoglutaric acid</synonym>
+    <synonym datatype='string'>E</synonym>
+    <synonym datatype='string'>glt</synonym>
+    <synonym datatype='string'>glut</synonym>
+    <synonym datatype='string'>L-Glu</synonym>
+    <synonym datatype='string'>2-aminopentanedioic acid</synonym>
+    <common-name datatype='string'>L-glutamate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:PYRUVATE' orgid='ECOLI' frameid='PYRUVATE' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:2-Oxo-carboxylates' orgid='ECOLI' frameid='2-Oxo-carboxylates' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Short-Chain-Carboxylates' orgid='ECOLI' frameid='Short-Chain-Carboxylates' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='PYRUVATE' title='pyruvate' formalCharge='-1'>
+        <atomArray>
+          <atom id='PYRUVATE-atom1' elementType='C' x2='10938.0' y2='-2997.0'/>
+          <atom id='PYRUVATE-atom2' elementType='C' x2='3835.0' y2='1184.0'/>
+          <atom id='PYRUVATE-atom3' elementType='C' x2='-3786.0' y2='-2553.0'/>
+          <atom id='PYRUVATE-atom4' elementType='O' x2='3835.0' y2='9434.0'/>
+          <atom id='PYRUVATE-atom5' elementType='O' x2='-3786.0' y2='-10803.0'/>
+          <atom id='PYRUVATE-atom6' elementType='O' x2='-10631.0' y2='2035.0' formalCharge='-1'/>
+        </atomArray>
+        <bondArray>
+          <bond id='PYRUVATE-bond1' atomRefs='PYRUVATE-atom6 PYRUVATE-atom3' order='1'/>
+          <bond id='PYRUVATE-bond2' atomRefs='PYRUVATE-atom5 PYRUVATE-atom3' order='2'/>
+          <bond id='PYRUVATE-bond3' atomRefs='PYRUVATE-atom2 PYRUVATE-atom3' order='1'/>
+          <bond id='PYRUVATE-bond4' atomRefs='PYRUVATE-atom4 PYRUVATE-atom2' order='2'/>
+          <bond id='PYRUVATE-bond5' atomRefs='PYRUVATE-atom1 PYRUVATE-atom2' order='1'/>
+        </bondArray>
+        <formula concise='C 3 H 3 O 3'/>
+        <float title='molecularWeight' units='g/mol'>87.055</float>
+        <string title='smiles'>CC(=O)C(=O)[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>alpha-ketopropionic acid</synonym>
+    <synonym datatype='string'>BTS</synonym>
+    <synonym datatype='string'>&amp;alpha;-ketopropionic acid</synonym>
+    <synonym datatype='string'>acetylformic acid</synonym>
+    <synonym datatype='string'>pyroracemic acid</synonym>
+    <synonym datatype='string'>2-oxopropanoic acid</synonym>
+    <synonym datatype='string'>pyruvic acid</synonym>
+    <synonym datatype='string'>2-oxopropanoate</synonym>
+    <synonym datatype='string'>2-oxo-propionic acid</synonym>
+    <common-name datatype='string'>pyruvate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:ANTHRANILATE' orgid='ECOLI' frameid='ANTHRANILATE' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Aminobenzoates' orgid='ECOLI' frameid='Aminobenzoates' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Aryl-Amines' orgid='ECOLI' frameid='Aryl-Amines' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='ANTHRANILATE' title='anthranilate' formalCharge='-1'>
+        <atomArray>
+          <atom id='ANTHRANILATE-atom1' elementType='C' x2='-18659.0' y2='-2774.0'/>
+          <atom id='ANTHRANILATE-atom2' elementType='C' x2='-11513.0' y2='1351.0'/>
+          <atom id='ANTHRANILATE-atom3' elementType='C' x2='-18657.0' y2='-11024.0'/>
+          <atom id='ANTHRANILATE-atom4' elementType='C' x2='-4368.0' y2='-2774.0'/>
+          <atom id='ANTHRANILATE-atom5' elementType='C' x2='-11513.0' y2='-15149.0'/>
+          <atom id='ANTHRANILATE-atom6' elementType='C' x2='-4368.0' y2='-11025.0'/>
+          <atom id='ANTHRANILATE-atom7' elementType='C' x2='-11513.0' y2='-23399.0'/>
+          <atom id='ANTHRANILATE-atom8' elementType='N' x2='2776.0' y2='-15150.0'/>
+          <atom id='ANTHRANILATE-atom9' elementType='O' x2='-18658.0' y2='-27525.0' formalCharge='-1'/>
+          <atom id='ANTHRANILATE-atom10' elementType='O' x2='-4368.0' y2='-27524.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='ANTHRANILATE-bond1' atomRefs='ANTHRANILATE-atom6 ANTHRANILATE-atom8' order='1'/>
+          <bond id='ANTHRANILATE-bond2' atomRefs='ANTHRANILATE-atom7 ANTHRANILATE-atom9' order='1'/>
+          <bond id='ANTHRANILATE-bond3' atomRefs='ANTHRANILATE-atom7 ANTHRANILATE-atom10' order='2'/>
+          <bond id='ANTHRANILATE-bond4' atomRefs='ANTHRANILATE-atom5 ANTHRANILATE-atom7' order='1'/>
+          <bond id='ANTHRANILATE-bond5' atomRefs='ANTHRANILATE-atom2 ANTHRANILATE-atom4' order='1'/>
+          <bond id='ANTHRANILATE-bond6' atomRefs='ANTHRANILATE-atom1 ANTHRANILATE-atom2' order='2'/>
+          <bond id='ANTHRANILATE-bond7' atomRefs='ANTHRANILATE-atom3 ANTHRANILATE-atom1' order='1'/>
+          <bond id='ANTHRANILATE-bond8' atomRefs='ANTHRANILATE-atom5 ANTHRANILATE-atom3' order='2'/>
+          <bond id='ANTHRANILATE-bond9' atomRefs='ANTHRANILATE-atom6 ANTHRANILATE-atom4' order='2'/>
+          <bond id='ANTHRANILATE-bond10' atomRefs='ANTHRANILATE-atom6 ANTHRANILATE-atom5' order='1'/>
+        </bondArray>
+        <formula concise='C 7 H 6 N 1 O 2'/>
+        <float title='molecularWeight' units='g/mol'>136.13</float>
+        <string title='smiles'>C(C1(\C(\N)=C/C=C\C=1))(=O)[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>anthranilic acid</synonym>
+    <synonym datatype='string'>2-aminobenzoic acid</synonym>
+    <synonym datatype='string'>vitamin L1</synonym>
+    <synonym datatype='string'>&lt;i&gt;o&lt;/i&gt;-aminobenzoic acid</synonym>
+    <synonym datatype='string'>2-aminobenzoate</synonym>
+    <synonym datatype='string'>&lt;i&gt;o&lt;/i&gt;-aminobenzoate</synonym>
+    <common-name datatype='string'>anthranilate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:PROTON' orgid='ECOLI' frameid='PROTON' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Monovalent-Inorganic-Cations' orgid='ECOLI' frameid='Monovalent-Inorganic-Cations' class='true'/>
+    </parent>
+    <parent>a subatomic particle</parent>
+    <cml>
+      <molecule id='PROTON' title='H%2b' formalCharge='1'>
+        <atomArray>
+          <atom id='PROTON-atom1' elementType='H' x2='-1768.0' y2='-4714.0' formalCharge='1'/>
+        </atomArray>
+        <bondArray/>
+        <formula concise='H 1'/>
+        <float title='molecularWeight' units='g/mol'>1.008</float>
+        <string title='smiles'>[H+]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>hydrogen ion</synonym>
+    <synonym datatype='string'>proton</synonym>
+    <common-name datatype='string'>H&lt;SUP&gt;+&lt;/SUP&gt;</common-name>
+  </Compound>
+  <Compound ID='ECOLI:CHORISMATE' orgid='ECOLI' frameid='CHORISMATE' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:dicarboxylate' orgid='ECOLI' frameid='dicarboxylate' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='CHORISMATE' title='chorismate' formalCharge='-2'>
+        <atomArray>
+          <atom id='CHORISMATE-atom1' elementType='C' x2='2858.0' y2='1650.0'/>
+          <atom id='CHORISMATE-atom2' elementType='C' x2='0.0' y2='1650.0'/>
+          <atom id='CHORISMATE-atom3' elementType='C' x2='0.0' y2='2475.0'/>
+          <atom id='CHORISMATE-atom4' elementType='C' x2='1429.0' y2='1650.0'/>
+          <atom id='CHORISMATE-atom5' elementType='C' x2='2858.0' y2='2475.0'/>
+          <atom id='CHORISMATE-atom6' elementType='C' x2='714.0' y2='1238.0'/>
+          <atom id='CHORISMATE-atom7' elementType='C' x2='714.0' y2='2888.0'/>
+          <atom id='CHORISMATE-atom8' elementType='C' x2='1429.0' y2='2475.0'/>
+          <atom id='CHORISMATE-atom9' elementType='C' x2='3572.0' y2='2888.0'/>
+          <atom id='CHORISMATE-atom10' elementType='C' x2='714.0' y2='413.0'/>
+          <atom id='CHORISMATE-atom11' elementType='O' x2='714.0' y2='3712.0'/>
+          <atom id='CHORISMATE-atom12' elementType='O' x2='3572.0' y2='3712.0'/>
+          <atom id='CHORISMATE-atom13' elementType='O' x2='4270.0' y2='2475.0' formalCharge='-1'/>
+          <atom id='CHORISMATE-atom14' elementType='O' x2='1429.0' y2='0.0'/>
+          <atom id='CHORISMATE-atom15' elementType='O' x2='0.0' y2='0.0' formalCharge='-1'/>
+          <atom id='CHORISMATE-atom16' elementType='O' x2='2143.0' y2='2888.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='CHORISMATE-bond1' atomRefs='CHORISMATE-atom6 CHORISMATE-atom4' order='2'/>
+          <bond id='CHORISMATE-bond2' atomRefs='CHORISMATE-atom8 CHORISMATE-atom4' order='1'/>
+          <bond id='CHORISMATE-bond3' atomRefs='CHORISMATE-atom8 CHORISMATE-atom16' order='1'/>
+          <bond id='CHORISMATE-bond4' atomRefs='CHORISMATE-atom5 CHORISMATE-atom16' order='1'/>
+          <bond id='CHORISMATE-bond5' atomRefs='CHORISMATE-atom9 CHORISMATE-atom13' order='1'/>
+          <bond id='CHORISMATE-bond6' atomRefs='CHORISMATE-atom9 CHORISMATE-atom5' order='1'/>
+          <bond id='CHORISMATE-bond7' atomRefs='CHORISMATE-atom2 CHORISMATE-atom6' order='1'/>
+          <bond id='CHORISMATE-bond8' atomRefs='CHORISMATE-atom7 CHORISMATE-atom8' order='1'/>
+          <bond id='CHORISMATE-bond9' atomRefs='CHORISMATE-atom3 CHORISMATE-atom2' order='2'/>
+          <bond id='CHORISMATE-bond10' atomRefs='CHORISMATE-atom3 CHORISMATE-atom7' order='1'/>
+          <bond id='CHORISMATE-bond11' atomRefs='CHORISMATE-atom6 CHORISMATE-atom10' order='1'/>
+          <bond id='CHORISMATE-bond12' atomRefs='CHORISMATE-atom10 CHORISMATE-atom14' order='2'/>
+          <bond id='CHORISMATE-bond13' atomRefs='CHORISMATE-atom10 CHORISMATE-atom15' order='1'/>
+          <bond id='CHORISMATE-bond14' atomRefs='CHORISMATE-atom7 CHORISMATE-atom11' order='1'/>
+          <bond id='CHORISMATE-bond15' atomRefs='CHORISMATE-atom5 CHORISMATE-atom1' order='2'/>
+          <bond id='CHORISMATE-bond16' atomRefs='CHORISMATE-atom9 CHORISMATE-atom12' order='2'/>
+        </bondArray>
+        <formula concise='C 10 H 8 O 6'/>
+        <float title='molecularWeight' units='g/mol'>224.17</float>
+        <string title='smiles'>C=C(C(=O)[O-])O[C@H]1([C@H](O)\C=C/C(/C([O-])=O)=C\1)</string>
+        <string title='systematicName'>(3R,4R)-3-[(1-carboxylatoethenyl)oxy]-4-hydroxycyclohexa-1,5-diene-1-carboxylate</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>chorismic acid</synonym>
+    <common-name datatype='string'>chorismate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:GLN' orgid='ECOLI' frameid='GLN' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Amino-Acids-20' orgid='ECOLI' frameid='Amino-Acids-20' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:L-Amino-Acids' orgid='ECOLI' frameid='L-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Neutral-Amino-Acids' orgid='ECOLI' frameid='Neutral-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Uncharged-polar-amino-acids' orgid='ECOLI' frameid='Uncharged-polar-amino-acids' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='GLN' title='L-glutamine' formalCharge='0'>
+        <atomArray>
+          <atom id='GLN-atom1' elementType='C' x2='1465.0' y2='988.0'/>
+          <atom id='GLN-atom2' elementType='C' x2='1536.0' y2='947.0'/>
+          <atom id='GLN-atom3' elementType='C' x2='1465.0' y2='1070.0'/>
+          <atom id='GLN-atom4' elementType='C' x2='1536.0' y2='864.0'/>
+          <atom id='GLN-atom5' elementType='C' x2='1536.0' y2='1112.0'/>
+          <atom id='GLN-atom6' elementType='N' x2='1394.0' y2='1112.0' formalCharge='1'/>
+          <atom id='GLN-atom7' elementType='N' x2='1608.0' y2='823.0'/>
+          <atom id='GLN-atom8' elementType='O' x2='1465.0' y2='823.0'/>
+          <atom id='GLN-atom9' elementType='O' x2='1536.0' y2='1194.0'/>
+          <atom id='GLN-atom10' elementType='O' x2='1608.0' y2='1070.0' formalCharge='-1'/>
+        </atomArray>
+        <bondArray>
+          <bond id='GLN-bond1' atomRefs='GLN-atom3 GLN-atom1' order='1'/>
+          <bond id='GLN-bond2' atomRefs='GLN-atom3 GLN-atom5' order='1'/>
+          <bond id='GLN-bond3' atomRefs='GLN-atom3 GLN-atom6' order='1'/>
+          <bond id='GLN-bond4' atomRefs='GLN-atom1 GLN-atom2' order='1'/>
+          <bond id='GLN-bond5' atomRefs='GLN-atom5 GLN-atom9' order='2'/>
+          <bond id='GLN-bond6' atomRefs='GLN-atom5 GLN-atom10' order='1'/>
+          <bond id='GLN-bond7' atomRefs='GLN-atom2 GLN-atom4' order='1'/>
+          <bond id='GLN-bond8' atomRefs='GLN-atom4 GLN-atom7' order='1'/>
+          <bond id='GLN-bond9' atomRefs='GLN-atom4 GLN-atom8' order='2'/>
+        </bondArray>
+        <formula concise='C 5 H 10 N 2 O 3'/>
+        <float title='molecularWeight' units='g/mol'>146.146</float>
+        <string title='smiles'>C(=O)(N)CC[C@H]([NH3+])C([O-])=O</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>Q</synonym>
+    <synonym datatype='string'>proglumide</synonym>
+    <synonym datatype='string'>glum</synonym>
+    <synonym datatype='string'>glutamine</synonym>
+    <synonym datatype='string'>glumin</synonym>
+    <synonym datatype='string'>2-aminoglutaramic acid</synonym>
+    <synonym datatype='string'>glutamic acid 5-amide</synonym>
+    <synonym datatype='string'>L-Gln</synonym>
+    <common-name datatype='string'>L-glutamine</common-name>
+  </Compound>
+  <Compound ID='ECOLI:GAP' orgid='ECOLI' frameid='GAP' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:CPD0-2032' orgid='ECOLI' frameid='CPD0-2032' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='GAP' title='D-glyceraldehyde+3-phosphate' formalCharge='-2'>
+        <atomArray>
+          <atom id='GAP-atom1' elementType='C' x2='4110.0' y2='-29312.0'/>
+          <atom id='GAP-atom2' elementType='C' x2='18401.0' y2='-29463.0'/>
+          <atom id='GAP-atom3' elementType='C' x2='11300.0' y2='-25264.0'/>
+          <atom id='GAP-atom4' elementType='O' x2='4110.0' y2='-37562.0'/>
+          <atom id='GAP-atom5' elementType='O' x2='11300.0' y2='-17013.0'/>
+          <atom id='GAP-atom6' elementType='O' x2='42088.0' y2='-25414.0' formalCharge='-1'/>
+          <atom id='GAP-atom7' elementType='O' x2='33838.0' y2='-33664.0' formalCharge='-1'/>
+          <atom id='GAP-atom8' elementType='O' x2='33838.0' y2='-17164.0'/>
+          <atom id='GAP-atom9' elementType='O' x2='25588.0' y2='-25414.0'/>
+          <atom id='GAP-atom10' elementType='P' x2='33838.0' y2='-25414.0'/>
+          <atom id='GAP-atom11' elementType='H' x2='-3034.0' y2='-25188.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='GAP-bond1' atomRefs='GAP-atom2 GAP-atom3' order='1'/>
+          <bond id='GAP-bond2' atomRefs='GAP-atom2 GAP-atom9' order='1'/>
+          <bond id='GAP-bond3' atomRefs='GAP-atom1 GAP-atom3' order='1'/>
+          <bond id='GAP-bond4' atomRefs='GAP-atom3 GAP-atom5' order='1'/>
+          <bond id='GAP-bond5' atomRefs='GAP-atom1 GAP-atom11' order='1'/>
+          <bond id='GAP-bond6' atomRefs='GAP-atom9 GAP-atom10' order='1'/>
+          <bond id='GAP-bond7' atomRefs='GAP-atom10 GAP-atom6' order='1'/>
+          <bond id='GAP-bond8' atomRefs='GAP-atom10 GAP-atom7' order='1'/>
+          <bond id='GAP-bond9' atomRefs='GAP-atom10 GAP-atom8' order='2'/>
+          <bond id='GAP-bond10' atomRefs='GAP-atom1 GAP-atom4' order='2'/>
+        </bondArray>
+        <formula concise='C 3 H 5 O 6 P 1'/>
+        <float title='molecularWeight' units='g/mol'>168.043</float>
+        <string title='smiles'>C(=O)[C@H](O)COP(=O)([O-])[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>3-phosphoglyceraldehyde</synonym>
+    <synonym datatype='string'>D-glyceraldehyde-3-P</synonym>
+    <synonym datatype='string'>glyceraldehyde 3-phosphate</synonym>
+    <synonym datatype='string'>GAP</synonym>
+    <synonym datatype='string'>glyceraldehyde-phosphate</synonym>
+    <synonym datatype='string'>glyceraldehyde-P</synonym>
+    <synonym datatype='string'>glyceraldehyde-3-P</synonym>
+    <synonym datatype='string'>(2&lt;i&gt;R&lt;/i&gt;)-2-hydroxy-3-(phosphooxy)-propanal</synonym>
+    <synonym datatype='string'>triose phosphate</synonym>
+    <common-name datatype='string'>D-glyceraldehyde 3-phosphate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:INDOLE-3-GLYCEROL-P' orgid='ECOLI' frameid='INDOLE-3-GLYCEROL-P' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Indole-Containing-Compounds' orgid='ECOLI' frameid='Indole-Containing-Compounds' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='INDOLE-3-GLYCEROL-P' title='(1S,2R)-1-C-(indol-3-yl)glycerol+3-phosphate' formalCharge='-2'>
+        <atomArray>
+          <atom id='INDOLE-3-GLYCEROL-P-atom1' elementType='C' x2='4851.0' y2='21757.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom2' elementType='C' x2='0.0' y2='15075.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom3' elementType='C' x2='13047.0' y2='20886.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom4' elementType='C' x2='3343.0' y2='7542.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom5' elementType='C' x2='24250.0' y2='2542.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom6' elementType='C' x2='45686.0' y2='14922.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom7' elementType='C' x2='16411.0' y2='13345.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom8' elementType='C' x2='24250.0' y2='10797.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom9' elementType='C' x2='11560.0' y2='6673.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom10' elementType='C' x2='38546.0' y2='10802.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom11' elementType='C' x2='31395.0' y2='14922.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom12' elementType='N' x2='16401.0' y2='0.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom13' elementType='O' x2='38546.0' y2='2551.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom14' elementType='O' x2='31395.0' y2='23173.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom15' elementType='O' x2='69339.0' y2='10802.0' formalCharge='-1'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom16' elementType='O' x2='61088.0' y2='19063.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom17' elementType='O' x2='61098.0' y2='2561.0' formalCharge='-1'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom18' elementType='O' x2='52837.0' y2='10802.0'/>
+          <atom id='INDOLE-3-GLYCEROL-P-atom19' elementType='P' x2='61088.0' y2='10802.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='INDOLE-3-GLYCEROL-P-bond1' atomRefs='INDOLE-3-GLYCEROL-P-atom5 INDOLE-3-GLYCEROL-P-atom12' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond2' atomRefs='INDOLE-3-GLYCEROL-P-atom9 INDOLE-3-GLYCEROL-P-atom12' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond3' atomRefs='INDOLE-3-GLYCEROL-P-atom7 INDOLE-3-GLYCEROL-P-atom9' order='2'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond4' atomRefs='INDOLE-3-GLYCEROL-P-atom4 INDOLE-3-GLYCEROL-P-atom9' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond5' atomRefs='INDOLE-3-GLYCEROL-P-atom3 INDOLE-3-GLYCEROL-P-atom7' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond6' atomRefs='INDOLE-3-GLYCEROL-P-atom2 INDOLE-3-GLYCEROL-P-atom4' order='2'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond7' atomRefs='INDOLE-3-GLYCEROL-P-atom1 INDOLE-3-GLYCEROL-P-atom3' order='2'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond8' atomRefs='INDOLE-3-GLYCEROL-P-atom2 INDOLE-3-GLYCEROL-P-atom1' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond9' atomRefs='INDOLE-3-GLYCEROL-P-atom11 INDOLE-3-GLYCEROL-P-atom14' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond10' atomRefs='INDOLE-3-GLYCEROL-P-atom11 INDOLE-3-GLYCEROL-P-atom10' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond11' atomRefs='INDOLE-3-GLYCEROL-P-atom10 INDOLE-3-GLYCEROL-P-atom13' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond12' atomRefs='INDOLE-3-GLYCEROL-P-atom10 INDOLE-3-GLYCEROL-P-atom6' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond13' atomRefs='INDOLE-3-GLYCEROL-P-atom6 INDOLE-3-GLYCEROL-P-atom18' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond14' atomRefs='INDOLE-3-GLYCEROL-P-atom18 INDOLE-3-GLYCEROL-P-atom19' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond15' atomRefs='INDOLE-3-GLYCEROL-P-atom19 INDOLE-3-GLYCEROL-P-atom15' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond16' atomRefs='INDOLE-3-GLYCEROL-P-atom19 INDOLE-3-GLYCEROL-P-atom16' order='2'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond17' atomRefs='INDOLE-3-GLYCEROL-P-atom19 INDOLE-3-GLYCEROL-P-atom17' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond18' atomRefs='INDOLE-3-GLYCEROL-P-atom11 INDOLE-3-GLYCEROL-P-atom8' order='1'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond19' atomRefs='INDOLE-3-GLYCEROL-P-atom8 INDOLE-3-GLYCEROL-P-atom5' order='2'/>
+          <bond id='INDOLE-3-GLYCEROL-P-bond20' atomRefs='INDOLE-3-GLYCEROL-P-atom8 INDOLE-3-GLYCEROL-P-atom7' order='1'/>
+        </bondArray>
+        <formula concise='C 11 H 12 N 1 O 6 P 1'/>
+        <float title='molecularWeight' units='g/mol'>285.193</float>
+        <string title='smiles'>C1(/NC2(/C=C\C=C/C(/C(/[C@@H]([C@@H](COP([O-])(=O)[O-])O)O)=1)=2))</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>C&lt;sup&gt;1&lt;/sup&gt;-(3-Indolyl)-glycerol 3-phosphate</synonym>
+    <synonym datatype='string'>indole-3-glycerol-P</synonym>
+    <synonym datatype='string'>1-(indol-3-yl)glycerol-3-P</synonym>
+    <synonym datatype='string'>1-(indol-3-yl)glycerol 3-phosphate</synonym>
+    <synonym datatype='string'>indoleglycerol phosphate</synonym>
+    <synonym datatype='string'>indole-3-glycerol phosphate</synonym>
+    <common-name datatype='string'>(1&lt;i&gt;S&lt;/i&gt;,2&lt;i&gt;R&lt;/i&gt;)-1-C-(indol-3-yl)glycerol 3-phosphate</common-name>
+  </Compound>
+  <Compound ID='ECOLI:WATER' orgid='ECOLI' frameid='WATER' detail='low'>
+    <cml>
+      <molecule id='WATER' title='H2O' formalCharge='0'>
+        <atomArray>
+          <atom id='WATER-atom1' elementType='O' x2='428.0' y2='-999.0'/>
+          <atom id='WATER-atom2' elementType='H' x2='429.0' y2='-1000.0'/>
+          <atom id='WATER-atom3' elementType='H' x2='427.0' y2='-1000.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='WATER-bond1' atomRefs='WATER-atom1 WATER-atom2' order='1'/>
+          <bond id='WATER-bond2' atomRefs='WATER-atom1 WATER-atom3' order='1'/>
+        </bondArray>
+        <formula concise='H 2 O 1'/>
+        <float title='molecularWeight' units='g/mol'>18.015</float>
+        <string title='smiles'>O</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>H2O</synonym>
+    <synonym datatype='string'>hydrogen oxide</synonym>
+    <synonym datatype='string'>water</synonym>
+    <common-name datatype='string'>H&lt;sub&gt;2&lt;/sub&gt;O</common-name>
+  </Compound>
+  <Compound ID='ECOLI:TRP' orgid='ECOLI' frameid='TRP' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Amino-Acids-20' orgid='ECOLI' frameid='Amino-Acids-20' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Aromatic-L-Amino-Acids' orgid='ECOLI' frameid='Aromatic-L-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Neutral-Amino-Acids' orgid='ECOLI' frameid='Neutral-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Non-polar-amino-acids' orgid='ECOLI' frameid='Non-polar-amino-acids' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='TRP' title='L-tryptophan' formalCharge='0'>
+        <atomArray>
+          <atom id='TRP-atom1' elementType='C' x2='10913.0' y2='-20595.0'/>
+          <atom id='TRP-atom2' elementType='C' x2='18983.0' y2='-22310.0'/>
+          <atom id='TRP-atom3' elementType='C' x2='8364.0' y2='-12748.0'/>
+          <atom id='TRP-atom4' elementType='C' x2='24503.0' y2='-16180.0'/>
+          <atom id='TRP-atom5' elementType='C' x2='5877.0' y2='5712.0'/>
+          <atom id='TRP-atom6' elementType='C' x2='20559.0' y2='4943.0'/>
+          <atom id='TRP-atom7' elementType='C' x2='13022.0' y2='1587.0'/>
+          <atom id='TRP-atom8' elementType='C' x2='13885.0' y2='-6618.0'/>
+          <atom id='TRP-atom9' elementType='C' x2='5877.0' y2='13961.0'/>
+          <atom id='TRP-atom10' elementType='C' x2='21954.0' y2='-8333.0'/>
+          <atom id='TRP-atom11' elementType='C' x2='13021.0' y2='18087.0'/>
+          <atom id='TRP-atom12' elementType='N' x2='-1268.0' y2='18086.0' formalCharge='1'/>
+          <atom id='TRP-atom13' elementType='N' x2='26079.0' y2='-1189.0'/>
+          <atom id='TRP-atom14' elementType='O' x2='20166.0' y2='13962.0' formalCharge='-1'/>
+          <atom id='TRP-atom15' elementType='O' x2='13022.0' y2='26337.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='TRP-bond1' atomRefs='TRP-atom7 TRP-atom6' order='2'/>
+          <bond id='TRP-bond2' atomRefs='TRP-atom7 TRP-atom8' order='1'/>
+          <bond id='TRP-bond3' atomRefs='TRP-atom6 TRP-atom13' order='1'/>
+          <bond id='TRP-bond4' atomRefs='TRP-atom13 TRP-atom10' order='1'/>
+          <bond id='TRP-bond5' atomRefs='TRP-atom10 TRP-atom8' order='2'/>
+          <bond id='TRP-bond6' atomRefs='TRP-atom10 TRP-atom4' order='1'/>
+          <bond id='TRP-bond7' atomRefs='TRP-atom8 TRP-atom3' order='1'/>
+          <bond id='TRP-bond8' atomRefs='TRP-atom3 TRP-atom1' order='2'/>
+          <bond id='TRP-bond9' atomRefs='TRP-atom4 TRP-atom2' order='2'/>
+          <bond id='TRP-bond10' atomRefs='TRP-atom2 TRP-atom1' order='1'/>
+          <bond id='TRP-bond11' atomRefs='TRP-atom11 TRP-atom14' order='1'/>
+          <bond id='TRP-bond12' atomRefs='TRP-atom15 TRP-atom11' order='2'/>
+          <bond id='TRP-bond13' atomRefs='TRP-atom9 TRP-atom11' order='1'/>
+          <bond id='TRP-bond14' atomRefs='TRP-atom9 TRP-atom12' order='1'/>
+          <bond id='TRP-bond15' atomRefs='TRP-atom5 TRP-atom9' order='1'/>
+          <bond id='TRP-bond16' atomRefs='TRP-atom7 TRP-atom5' order='1'/>
+        </bondArray>
+        <formula concise='C 11 H 12 N 2 O 2'/>
+        <float title='molecularWeight' units='g/mol'>204.228</float>
+        <string title='smiles'>C1(\NC2(/C=C\C=C/C(/C(\C[C@H]([NH3+])C(=O)[O-])=1)=2))</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>W</synonym>
+    <synonym datatype='string'>tryptacin</synonym>
+    <synonym datatype='string'>trofan</synonym>
+    <synonym datatype='string'>tryptophan</synonym>
+    <synonym datatype='string'>2-amino-3-indolylpropanic acid</synonym>
+    <synonym datatype='string'>L-Trp</synonym>
+    <common-name datatype='string'>L-tryptophan</common-name>
+  </Compound>
+  <Compound ID='ECOLI:INDOLE' orgid='ECOLI' frameid='INDOLE' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Indoles' orgid='ECOLI' frameid='Indoles' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='INDOLE' title='indole' formalCharge='0'>
+        <atomArray>
+          <atom id='INDOLE-atom1' elementType='C' x2='0.0' y2='12376.0'/>
+          <atom id='INDOLE-atom2' elementType='C' x2='0.0' y2='4125.0'/>
+          <atom id='INDOLE-atom3' elementType='C' x2='7146.0' y2='16501.0'/>
+          <atom id='INDOLE-atom4' elementType='C' x2='7146.0' y2='0.0'/>
+          <atom id='INDOLE-atom5' elementType='C' x2='22136.0' y2='14925.0'/>
+          <atom id='INDOLE-atom6' elementType='C' x2='26985.0' y2='8251.0'/>
+          <atom id='INDOLE-atom7' elementType='C' x2='14290.0' y2='12376.0'/>
+          <atom id='INDOLE-atom8' elementType='C' x2='14290.0' y2='4125.0'/>
+          <atom id='INDOLE-atom9' elementType='N' x2='22136.0' y2='1576.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='INDOLE-bond1' atomRefs='INDOLE-atom3 INDOLE-atom1' order='2'/>
+          <bond id='INDOLE-bond2' atomRefs='INDOLE-atom1 INDOLE-atom2' order='1'/>
+          <bond id='INDOLE-bond3' atomRefs='INDOLE-atom2 INDOLE-atom4' order='2'/>
+          <bond id='INDOLE-bond4' atomRefs='INDOLE-atom4 INDOLE-atom8' order='1'/>
+          <bond id='INDOLE-bond5' atomRefs='INDOLE-atom3 INDOLE-atom7' order='1'/>
+          <bond id='INDOLE-bond6' atomRefs='INDOLE-atom5 INDOLE-atom7' order='1'/>
+          <bond id='INDOLE-bond7' atomRefs='INDOLE-atom8 INDOLE-atom9' order='1'/>
+          <bond id='INDOLE-bond8' atomRefs='INDOLE-atom9 INDOLE-atom6' order='1'/>
+          <bond id='INDOLE-bond9' atomRefs='INDOLE-atom5 INDOLE-atom6' order='2'/>
+          <bond id='INDOLE-bond10' atomRefs='INDOLE-atom7 INDOLE-atom8' order='2'/>
+        </bondArray>
+        <formula concise='C 8 H 7 N 1'/>
+        <float title='molecularWeight' units='g/mol'>117.15</float>
+        <string title='smiles'>C1(\C=C/C2(N\C=C/C(\C=1)=2))</string>
+      </molecule>
+    </cml>
+    <common-name datatype='string'>indole</common-name>
+  </Compound>
+  <Compound ID='ECOLI:SER' orgid='ECOLI' frameid='SER' detail='low'>
+    <parent>
+      <Compound resource='getxml?ECOLI:Amino-Acids-20' orgid='ECOLI' frameid='Amino-Acids-20' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:L-Amino-Acids' orgid='ECOLI' frameid='L-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Neutral-Amino-Acids' orgid='ECOLI' frameid='Neutral-Amino-Acids' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Serines' orgid='ECOLI' frameid='Serines' class='true'/>
+    </parent>
+    <parent>
+      <Compound resource='getxml?ECOLI:Uncharged-polar-amino-acids' orgid='ECOLI' frameid='Uncharged-polar-amino-acids' class='true'/>
+    </parent>
+    <cml>
+      <molecule id='SER' title='L-serine' formalCharge='0'>
+        <atomArray>
+          <atom id='SER-atom1' elementType='C' x2='1369.0' y2='940.0'/>
+          <atom id='SER-atom2' elementType='C' x2='1369.0' y2='1022.0'/>
+          <atom id='SER-atom3' elementType='C' x2='1442.0' y2='1060.0'/>
+          <atom id='SER-atom4' elementType='N' x2='1296.0' y2='1061.0' formalCharge='1'/>
+          <atom id='SER-atom5' elementType='O' x2='1441.0' y2='899.0'/>
+          <atom id='SER-atom6' elementType='O' x2='1513.0' y2='1017.0' formalCharge='-1'/>
+          <atom id='SER-atom7' elementType='O' x2='1442.0' y2='1143.0'/>
+        </atomArray>
+        <bondArray>
+          <bond id='SER-bond1' atomRefs='SER-atom2 SER-atom3' order='1'/>
+          <bond id='SER-bond2' atomRefs='SER-atom2 SER-atom1' order='1'/>
+          <bond id='SER-bond3' atomRefs='SER-atom2 SER-atom4' order='1'/>
+          <bond id='SER-bond4' atomRefs='SER-atom3 SER-atom6' order='1'/>
+          <bond id='SER-bond5' atomRefs='SER-atom1 SER-atom5' order='1'/>
+          <bond id='SER-bond6' atomRefs='SER-atom3 SER-atom7' order='2'/>
+        </bondArray>
+        <formula concise='C 3 H 7 N 1 O 3'/>
+        <float title='molecularWeight' units='g/mol'>105.093</float>
+        <string title='smiles'>C(O)[C@H]([NH3+])C(=O)[O-]</string>
+      </molecule>
+    </cml>
+    <synonym datatype='string'>S</synonym>
+    <synonym datatype='string'>serine</synonym>
+    <synonym datatype='string'>L-Ser</synonym>
+    <common-name datatype='string'>L-serine</common-name>
+  </Compound>
+</ptools-xml>
